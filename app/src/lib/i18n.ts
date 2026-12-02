@@ -1,7 +1,7 @@
 import type { Lang } from '../types'
 
 const fa = {
-  appTitle: 'عادت‌ها',
+  appTitle: 'Habits',
   libSum: '{a} در جریان · {b} بعداً · {c} تمام', libSearch: 'جستجو', libNoMatch: 'چیزی پیدا نشد.', libStart: 'شروع',
   libEmptyTitle: 'کتابخانهٔ تو', libSomedayEmpty: 'لیست «بعداً» خالیه.', libDoneEmpty: 'هنوز چیزی تموم نکردی.',
   libEdit: 'ویرایش', libLinkPh: 'لینک (اختیاری)', libKind: 'نوع', libTrack: 'پیشرفت رو چطور بشمارم؟',
@@ -224,7 +224,7 @@ const en: Dict = {
 const DICTS: Record<Lang, Dict> = { fa, en }
 
 /** Current UI language. Set once per render by the App from saved settings. */
-let current: Lang = 'fa'
+let current: Lang = 'en'
 
 export function setLang(l: Lang) {
   current = l
