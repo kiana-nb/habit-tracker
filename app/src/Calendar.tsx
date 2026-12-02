@@ -6,6 +6,7 @@ import { getLang, isRtl, num, t } from './lib/i18n'
 import { isDoneOn, minutesOf, occursOn } from './lib/reminderItems'
 import { sortHabits, type useStore } from './lib/store'
 import { Badge, DayCell, moodEmoji } from './parts'
+import { HabitIcon } from './lib/icons'
 import { TaskRow } from './Reminders'
 
 type Store = ReturnType<typeof useStore>
@@ -237,7 +238,7 @@ function ProgressCard({ habits, checkIns, cal, anchor, month }: {
             <div className="prog-rows">
               {rows.map(({ h, r }) => (
                 <div key={h.id} className="prog-row">
-                  <span className="prog-name">{h.name}</span>
+                  <span className="prog-name"><span className="prog-ico" style={{ background: h.color + '30', color: h.color }}><HabitIcon icon={h.icon} size={17} /></span><span>{h.name}</span></span>
                   <span className="prog-line"><i style={{ width: `${(r ?? 0) * 100}%`, background: h.color }} /></span>
                   <span className="prog-pct">{pctText(r)}</span>
                 </div>
