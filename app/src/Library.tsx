@@ -172,23 +172,28 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
       {doing.length > 0 && (
         <section className="lib-sec">
           <h2>{t('libDoing')} <span className="count">{num(doing.length)}</span></h2>
-          <div className="lib-doing">
+          <div className="lib-rows">
             {doing.map((item) => {
               const p = progressOf(item, progress)
               const lk = look(item, categories)
+              const canLog = trackOf(item) !== 'none'
               return (
-                <article key={item.id} className="lib-card" style={tint(lk.color)}>
-                  <button className="lib-card-main" onClick={() => onOpen(item.id)}>
-                    <span className="lib-card-top">
-                      <Tile icon={lk.icon} color={lk.color} size={46} />
-                      {p.pct !== null && <b className="lib-pct">{pctText(p.pct)}</b>}
+                <article key={item.id} className="lib-row" style={tint(lk.color)}>
+                  <button className="lib-row-main" onClick={() => onOpen(item.id)}>
+                    <Tile icon={lk.icon} color={lk.color} size={44} />
+                    <span className="lib-row-text">
+                      <b dir="auto">{item.title}</b>
+                      <small>
+                        {amountText(item, p) || kindLabel(item.kind)}
+                        {p.pct !== null && <em>{pctText(p.pct)}</em>}
+                      </small>
+                      {p.pct !== null && <Bar pct={p.pct} color={lk.color} />}
                     </span>
-                    <b dir="auto" className="lib-card-title">{item.title}</b>
-                    <small>{amountText(item, p) || kindLabel(item.kind)}</small>
-                    {p.pct !== null && <Bar pct={p.pct} color={lk.color} />}
                   </button>
-                  {trackOf(item) !== 'none' && (
-                    <button className="lib-card-log" onClick={() => onLog(item.id)}><Plus size={14} />{t('libLog')}</button>
+                  {canLog && (
+                    <button className="lib-row-log" onClick={() => onLog(item.id)} aria-label={t('libLog')} title={t('libLog')}>
+                      <Plus size={18} />
+                    </button>
                   )}
                 </article>
               )
