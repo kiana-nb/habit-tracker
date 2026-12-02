@@ -53,7 +53,10 @@ export function IconPicker({ value, onChange, color, allowNone }: {
   )
 }
 
-/** Pixel sprites, one group per page: two rows, swipe sideways or tap a group name to move. */
+const PER_ROW = 6
+const PER_PAGE = PER_ROW * 2
+
+/** Pixel sprites in pages of two rows: swipe sideways, or tap a group name to jump to it. */
 function SpritePager({ groups, value, onChange, selStyle, allowNone }: {
   groups: { key: string; names: string[] }[]
   value?: string
@@ -63,20 +66,29 @@ function SpritePager({ groups, value, onChange, selStyle, allowNone }: {
 }) {
   const pager = useRef<HTMLDivElement>(null)
   const chips = useRef<HTMLDivElement>(null)
-  const start = Math.max(0, groups.findIndex((g) => value && g.names.includes(value.slice(2))))
+  // Each page holds two rows of PER_ROW icons; a group longer than that spans more than one page.
+  const pages = groups.flatMap((g, gi) => {
+    const out: { key: string; group: number; names: string[] }[] = []
+    for (let k = 0; k < g.names.length; k += PER_PAGE) out.push({ key: g.key + k, group: gi, names: g.names.slice(k, k + PER_PAGE) })
+    return out
+  })
+  const firstPage = (gi: number) => pages.findIndex((pg) => pg.group === gi)
+  const start = Math.max(0, pages.findIndex((pg) => value && pg.names.includes(value.slice(2))))
   const [page, setPage] = useState(start)
+  const group = pages[page]?.group ?? 0
+  const groupPages = pages.map((pg, i) => ({ ...pg, i })).filter((pg) => pg.group === group)
 
   const go = (i: number, smooth = true) => {
     const el = pager.current?.children[i] as HTMLElement | undefined
     el?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', inline: 'start', block: 'nearest' })
   }
-  // Open on the group that holds the current icon.
+  // Open on the page that holds the current icon.
   useEffect(() => { go(start, false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Keep the active group name in view.
   useEffect(() => {
-    const chip = chips.current?.querySelector<HTMLElement>(`[data-i="${page}"]`)
+    const chip = chips.current?.querySelector<HTMLElement>(`[data-g="${group}"]`)
     chip?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
-  }, [page])
+  }, [group])
 
   // scrollLeft is negative in RTL, so use its size.
   const onScroll = () => {
@@ -92,16 +104,16 @@ function SpritePager({ groups, value, onChange, selStyle, allowNone }: {
         {allowNone && (
           <button className={`none ${!value ? 'on' : ''}`} onClick={() => onChange(undefined)}><Ban size={13} />{t('noIcon')}</button>
         )}
-        {groups.map((g, i) => (
-          <button key={g.key} data-i={i} className={page === i ? 'on' : ''} onClick={() => go(i)}>
+        {groups.map((g, gi) => (
+          <button key={g.key} data-g={gi} className={group === gi ? 'on' : ''} onClick={() => go(firstPage(gi))}>
             {t(('grp' + g.key) as Parameters<typeof t>[0])}
           </button>
         ))}
       </div>
       <div className="pager" ref={pager} onScroll={onScroll}>
-        {groups.map((g) => (
-          <div className="icons pager-page" key={g.key}>
-            {g.names.map(spriteId).map((i) => (
+        {pages.map((pg) => (
+          <div className="icons pager-page" key={pg.key}>
+            {pg.names.map(spriteId).map((i) => (
               <button key={i} className={value === i ? 'sel' : ''} style={selStyle(value === i)} onClick={() => onChange(i)}>
                 <HabitIcon icon={i} size={20} />
               </button>
@@ -110,7 +122,7 @@ function SpritePager({ groups, value, onChange, selStyle, allowNone }: {
         ))}
       </div>
       <div className="pager-dots" aria-hidden>
-        {groups.map((g, i) => <i key={g.key} className={page === i ? 'on' : ''} />)}
+        {groupPages.map((pg) => <i key={pg.key} className={page === pg.i ? 'on' : ''} />)}
       </div>
     </div>
   )

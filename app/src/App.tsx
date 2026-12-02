@@ -301,8 +301,6 @@ function Today({ store, onOpen, onAdd, onJournal, onEditTask }: {
         </div>
       </section>
 
-      <JournalCard entry={data.journal[tKey]} onOpen={onJournal} />
-
       {usedCats.length > 0 && (
         <div className="cat-filter" role="tablist">
           <button role="tab" aria-selected={!cat} className={!cat ? 'on' : ''} onClick={() => setCat(null)}>{t('all')}</button>
@@ -379,6 +377,8 @@ function Today({ store, onOpen, onAdd, onJournal, onEditTask }: {
         ))}
         {habits.length > 1 && canDrag && !dnd.dragId && !isGrid && <p className="hint"><GripVertical size={13} />{t('dragHint')}</p>}
       </div>
+
+      <JournalCard entry={data.journal[tKey]} onOpen={onJournal} />
 
       <section className="tasks">
         <div className="sec-head">
@@ -901,32 +901,53 @@ function SettingsScreen({ store }: { store: Store }) {
 function CategoriesPanel({ store }: { store: Store }) {
   const [name, setName] = useState('')
   const [confirm, setConfirm] = useState<string | null>(null)
+  /** Which row has its colour palette open: a category id, or 'new' for the add row. */
+  const [open, setOpen] = useState<string | null>(null)
   const cats = store.data.categories
+  const [newColor, setNewColor] = useState(COLORS[cats.length % COLORS.length])
   const add = () => {
     if (!name.trim()) return
-    store.upsertCategory({ name: name.trim(), color: COLORS[cats.length % COLORS.length] })
+    store.upsertCategory({ name: name.trim(), color: newColor })
     setName('')
+    setOpen(null)
+    setNewColor(COLORS[(cats.length + 1) % COLORS.length])
   }
-  /** Tapping the dot moves the category to the next colour. */
-  const nextColor = (c: Category) => COLORS[(COLORS.indexOf(c.color) + 1) % COLORS.length]
+  const toggle = (id: string) => setOpen((o) => (o === id ? null : id))
+  const Palette = ({ value, onPick }: { value: string; onPick: (c: string) => void }) => (
+    <div className="cat-colors">
+      {COLORS.map((col) => (
+        <button key={col} type="button" className={value === col ? 'sel' : ''} style={{ background: col }} onClick={() => onPick(col)} aria-label={col} aria-pressed={value === col}>
+          {value === col && <Check size={13} strokeWidth={3} />}
+        </button>
+      ))}
+    </div>
+  )
   return (
     <section className="panel">
       <h3><Ico I={Tags} />{t('categories')}</h3>
       <p className="muted small cat-hint">{t('categoriesHint')}</p>
       <div className="cat-list">
         {cats.map((c) => (
-          <div key={c.id} className="cat-row">
-            <button className="cat-swatch" style={{ background: c.color }} onClick={() => store.upsertCategory({ id: c.id, name: c.name, color: nextColor(c) })} aria-label={t('color')} />
-            <input value={c.name} onChange={(e) => store.upsertCategory({ id: c.id, name: e.target.value })} aria-label={t('category')} />
-            {confirm === c.id
-              ? <button className="chip danger-chip" onClick={() => { store.removeCategory(c.id); setConfirm(null) }}>{t('deleteSure')}</button>
-              : <button className="icon-btn" onClick={() => setConfirm(c.id)} aria-label={t('catDelete')}><Trash2 size={16} /></button>}
+          <div key={c.id} className="cat-item">
+            <div className="cat-row">
+              <button className={`cat-swatch ${open === c.id ? 'open' : ''}`} style={{ background: c.color }} onClick={() => toggle(c.id)} aria-label={t('color')} aria-expanded={open === c.id} />
+              <input value={c.name} onChange={(e) => store.upsertCategory({ id: c.id, name: e.target.value })} aria-label={t('category')} />
+              {confirm === c.id
+                ? <button className="chip danger-chip" onClick={() => { store.removeCategory(c.id); setConfirm(null) }}>{t('deleteSure')}</button>
+                : <button className="icon-btn" onClick={() => setConfirm(c.id)} aria-label={t('catDelete')}><Trash2 size={16} /></button>}
+            </div>
+            {open === c.id && <Palette value={c.color} onPick={(col) => store.upsertCategory({ id: c.id, name: c.name, color: col })} />}
           </div>
         ))}
-        <form className="cat-row cat-add" onSubmit={(e) => { e.preventDefault(); add() }}>
-          <span className="cat-swatch add"><Plus size={14} /></span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('newCategory')} />
-          {name.trim() && <button type="submit" className="chip sel">{t('add')}</button>}
+        <form className="cat-item cat-add" onSubmit={(e) => { e.preventDefault(); add() }}>
+          <div className="cat-row">
+            {name.trim()
+              ? <button type="button" className={`cat-swatch ${open === 'new' ? 'open' : ''}`} style={{ background: newColor }} onClick={() => toggle('new')} aria-label={t('color')} aria-expanded={open === 'new'} />
+              : <span className="cat-swatch add"><Plus size={14} /></span>}
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('newCategory')} />
+            {name.trim() && <button type="submit" className="chip sel">{t('add')}</button>}
+          </div>
+          {open === 'new' && name.trim() && <Palette value={newColor} onPick={setNewColor} />}
         </form>
       </div>
     </section>
