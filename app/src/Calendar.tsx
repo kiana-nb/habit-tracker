@@ -24,7 +24,7 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
   onEditReminder: (r: Reminder) => void
   onOpenJournal: (key: string) => void
 }) {
-  const { habits, reminders, checkIns, settings, journal, categories } = store.data
+  const { habits, reminders, checkIns, settings, journal, categories, items, progress: logs, notes } = store.data
   const cal = settings.calendar
   const tday = today()
   const tKey = toKey(tday)
@@ -51,6 +51,7 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
   // Rest days stay listed (with a moon) so a rest can be seen and undone.
   const selHabits = sorted.filter((h) => isDue(h, sel) || restReason(h, sel))
   const canCheck = diffDays(sel, tday) <= 0
+  const dayLogs = logs.filter((l) => l.date === selected)
   const goToday = () => { setAnchor(tday); onSelect(tKey) }
 
   return (
@@ -110,13 +111,27 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
           <article key={h.id} className="agenda-habit">
             <button className="agenda-habit-body" onClick={() => onOpenHabit(h.id)}>
               <Badge habit={h} />
-              <b>{h.name}</b>
+              <span className="agenda-habit-text">
+                <b>{h.name}</b>
+                {notes[h.id]?.[selected] && <small dir="auto">{notes[h.id][selected]}</small>}
+              </span>
             </button>
             {canCheck
               ? <DayCell habit={h} date={sel} count={checkIns[h.id]?.[selected] ?? 0} isToday={selected === tKey} onTap={() => store.cycle(h, selected)} />
               : <span className="cell na">·</span>}
           </article>
         ))}
+
+        {dayLogs.length > 0 && <h2 className="agenda-h">{t('libTab')}</h2>}
+        {dayLogs.map((l) => {
+          const it = items.find((x) => x.id === l.itemId)
+          return it && (
+            <article key={l.id} className="agenda-habit">
+              <span className="agenda-habit-body"><b dir="auto">{it.title}</b></span>
+              <span className="muted small">{l.amount > 0 ? '+' : ''}{num(l.amount)}</span>
+            </article>
+          )
+        })}
 
         {canCheck && (<>
           <button className={`journal-row ${journal[selected] ? 'has-text' : ''}`} onClick={() => onOpenJournal(selected)}>

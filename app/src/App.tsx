@@ -6,17 +6,19 @@ import {
   ArrowLeft, ArrowRight, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, Download, FileSpreadsheet,
   FlaskConical, Flame, GripVertical, HardDrive, House, Languages, ListTodo, Moon, NotebookPen, Pencil, Plus, Settings, Sparkles,
   Sun, Sunset, Tags, Trash2, Trophy, TrendingUp, Upload, X, type UiIcon,
-  Settings2,
+  Settings2, Library as LibraryIcon,
 } from './lib/ui-icons'
 import type { AppData, CalendarMode, Category, Theme, Habit, HomeView, Lang, Priority, Reminder, Schedule } from './types'
 import { RemindersScreen, ReminderSheet, TaskRow } from './Reminders'
 import { Badge, CategoryPicker, DayCell, IconPicker } from './parts'
 import { JournalCard, JournalSheet } from './Journal'
 import { CalendarScreen } from './Calendar'
+import { ItemAddSheet, ItemPage, LibraryScreen, LogSheet, doingItems } from './Library'
+import { KindMini, progressLabel } from './Library'
 import { TimePicker } from './TimePicker'
 import {
   addDays, dayNum, fromKey, gregDayNum, isDue, longDate, monthDays, monthLabel, restReason,
-  satIndex, scheduleLabel, toKey, today, weekHeaders, weekdayName, weekdayShort,
+  satIndex, scheduleLabel, shortDate, toKey, today, weekHeaders, weekdayName, weekdayShort,
 } from './lib/date'
 import { digits, isRtl, num, setLang, t, type TKey } from './lib/i18n'
 import { HABIT_SPRITES, HabitIcon, spriteId } from './lib/icons'
@@ -55,7 +57,7 @@ export default function App() {
   setLang(store.data.settings.lang)
   useReminderLoop(store.data)
   useTheme(store.data.settings.theme)
-  const [tab, setTab] = useState<'today' | 'calendar' | 'reminders' | 'settings'>('today')
+  const [tab, setTab] = useState<'today' | 'calendar' | 'library' | 'reminders' | 'settings'>('today')
   const [detailId, setDetailId] = useState<string | null>(null)
   const [sheet, setSheet] = useState<{ habit?: Habit; startDate?: string; categoryId?: string } | null>(null)
   const [remSheet, setRemSheet] = useState<{ reminder?: Reminder; date?: string; categoryId?: string } | null>(null)
@@ -64,6 +66,10 @@ export default function App() {
   const activeCat = store.data.categories.some((c) => c.id === todayCat) ? todayCat : null
   const newIn = tab === 'today' && activeCat ? activeCat : undefined
   const [manageCats, setManageCats] = useState(false)
+  /** Library: the open item page, the item whose progress is being logged, and the add sheet. */
+  const [itemId, setItemId] = useState<string | null>(null)
+  const [logId, setLogId] = useState<string | null>(null)
+  const [addItem, setAddItem] = useState(false)
   const [calDate, setCalDate] = useState(() => toKey(today()))
   /** Date for the "add a habit or a reminder" chooser, when open. */
   const [addFor, setAddFor] = useState<string | null>(null)
@@ -76,9 +82,12 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [detailId, tab])
 
+  const openItem = store.data.items.find((i) => i.id === itemId)
+  const logItem = store.data.items.find((i) => i.id === logId)
   const overlay = !!detail
   const onAdd = () => {
-    if (tab === 'reminders') setRemSheet({})
+    if (tab === 'library') setAddItem(true)
+    else if (tab === 'reminders') setRemSheet({})
     else setAddFor(tab === 'calendar' ? calDate : toKey(today()))
   }
 
@@ -92,10 +101,13 @@ export default function App() {
         ) : tab === 'today' ? (
           <Today store={store} cat={activeCat} onCat={setTodayCat} onManageCats={() => setManageCats(true)}
             onOpen={setDetailId} onAdd={() => setSheet({ categoryId: activeCat ?? undefined })}
-            onJournal={() => setJournalFor(toKey(today()))} onEditTask={(r) => setRemSheet({ reminder: r })} />
+            onJournal={() => setJournalFor(toKey(today()))} onEditTask={(r) => setRemSheet({ reminder: r })}
+            onLog={setLogId} onOpenItem={(id) => { setItemId(id); setTab('library') }} />
         ) : tab === 'calendar' ? (
           <CalendarScreen store={store} selected={calDate} onSelect={setCalDate} onAddFor={setAddFor}
             onOpenHabit={setDetailId} onEditReminder={(r) => setRemSheet({ reminder: r })} onOpenJournal={setJournalFor} />
+        ) : tab === 'library' ? (
+          <LibraryScreen store={store} onOpen={setItemId} onAdd={() => setAddItem(true)} onLog={setLogId} />
         ) : (
           <RemindersScreen store={store} onEdit={(r) => setRemSheet({ reminder: r })} onAdd={() => setRemSheet({})} />
         )}
@@ -109,6 +121,9 @@ export default function App() {
               <CalendarDays size={21} />{t('calTab')}
             </button>
             <button className="nav-add" onClick={onAdd} aria-label={t('add')}><Plus size={26} /></button>
+            <button className={tab === 'library' ? 'on' : ''} onClick={() => setTab('library')}>
+              <LibraryIcon size={21} />{t('libTab')}
+            </button>
             <button className={tab === 'reminders' ? 'on' : ''} onClick={() => setTab('reminders')}>
               <ListTodo size={21} />{t('remTab')}
             </button>
@@ -149,6 +164,12 @@ export default function App() {
             onDelete={remSheet.reminder ? () => { store.deleteReminder(remSheet.reminder!.id); setRemSheet(null) } : undefined}
           />
         )}
+        {addItem && (
+          <ItemAddSheet onClose={() => setAddItem(false)}
+            onSave={(it) => { const id = store.upsertItem(it); setAddItem(false); setTab('library'); if (it.parts?.length || it.status === 'doing') setItemId(id) }} />
+        )}
+        {openItem && <ItemPage item={openItem} store={store} onBack={() => setItemId(null)} onLog={() => setLogId(openItem.id)} />}
+        {logItem && <LogSheet item={logItem} store={store} onClose={() => setLogId(null)} />}
         {manageCats && (
           <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && setManageCats(false)}>
             <div className="sheet cat-sheet">
@@ -239,11 +260,23 @@ function Ring({ pct }: { pct: number }) {
   )
 }
 
-function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask }: {
+function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask, onLog, onOpenItem }: {
   store: Store; cat: string | null; onCat: (id: string | null) => void; onManageCats: () => void
   onOpen: (id: string) => void; onAdd: () => void; onJournal: () => void; onEditTask: (r: Reminder) => void
+  onLog: (itemId: string) => void; onOpenItem: (itemId: string) => void
 }) {
   const { data } = store
+  const continuing = doingItems(data)
+  /** Check-in; finishing a habit that has a linked library item offers to log progress on it. */
+  const tap = (h: Habit, d: Date) => {
+    const key = toKey(d)
+    const next = ((data.checkIns[h.id]?.[key] ?? 0) + 1) % (h.schedule.timesPerDay + 1)
+    store.cycle(h, key)
+    if (next === h.schedule.timesPerDay && key === toKey(today())) {
+      const linked = continuing.find((it) => it.habitId === h.id)
+      if (linked) onLog(linked.id)
+    }
+  }
   const tday = today()
   const view = data.settings.homeView
   const isGrid = view === 'grid'
@@ -366,7 +399,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
               style={{ '--hc': h.color } as CSSProperties}>
               <div className="tile-top">
                 <Badge habit={h} />
-                <DayCell habit={h} date={tday} count={c} isToday onTap={() => store.cycle(h, k)} />
+                <DayCell habit={h} date={tday} count={c} isToday onTap={() => tap(h, tday)} />
               </div>
               <button className="tile-body" onClick={() => onOpen(h.id)}>
                 <b>{h.name}</b>
@@ -397,7 +430,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
             </button>
             {days.map((d, i) => (
               <DayCell key={i} habit={h} date={d} count={data.checkIns[h.id]?.[toKey(d)] ?? 0} isToday={i === span - 1}
-                onTap={() => store.cycle(h, toKey(d))} />
+                onTap={() => tap(h, d)} />
             ))}
           </article>
         ))}
@@ -405,6 +438,23 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
       </div>
 
       <JournalCard entry={data.journal[tKey]} onOpen={onJournal} />
+
+      {continuing.length > 0 && (
+        <section className="continue">
+          <div className="sec-head"><h2><LibraryIcon size={18} />{t('libContinue')}</h2></div>
+          <div className="continue-row">
+            {continuing.map((it) => (
+              <article key={it.id} className="continue-card">
+                <button className="continue-main" onClick={() => onOpenItem(it.id)}>
+                  <KindMini kind={it.kind} />
+                  <span><b dir="auto">{it.title}</b><small>{progressLabel(it, data.progress)}</small></span>
+                </button>
+                <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="tasks">
         <div className="sec-head">
@@ -626,6 +676,8 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
         </p>
       </section>
 
+      <DayNote habit={habit} store={store} />
+
       <section className="panel">
         <h3><Ico I={NotebookPen} />{t('note')}</h3>
         <p className="note">{habit.note || <span className="muted">{t('noNote')}</span>}</p>
@@ -641,6 +693,28 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
       </section>
       <div style={{ height: 40 }} />
     </main>
+  )
+}
+
+/** A note for today on this habit, saved as you type, with the recent ones below. */
+function DayNote({ habit, store }: { habit: Habit; store: Store }) {
+  const key = toKey(today())
+  const mine = store.data.notes[habit.id] ?? {}
+  const recent = Object.keys(mine).filter((k) => k !== key).sort().reverse().slice(0, 5)
+  const cal = store.data.settings.calendar
+  return (
+    <section className="panel">
+      <h3><Ico I={NotebookPen} />{t('noteToday')}</h3>
+      <textarea className="day-note" rows={3} dir="auto" value={mine[key] ?? ''} onChange={(e) => store.setNote(habit.id, key, e.target.value)} placeholder={t('noteTodayPh')} />
+      {recent.length > 0 && (
+        <div className="notes-recent">
+          <small className="muted">{t('notesRecent')}</small>
+          {recent.map((k) => (
+            <p key={k}><em>{shortDate(fromKey(k), cal)}</em><span dir="auto">{mine[k]}</span></p>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 
