@@ -21,7 +21,7 @@ function relDate(d: Date, cal: CalendarMode) {
 
 const byTime = (a: Reminder, b: Reminder) => minutesOf(a.time) - minutesOf(b.time)
 
-/** One task or reminder row with a round check, its category, repeat and time. */
+/** One task row, laid out like a habit row: icon tile, title and details, time, then the check. */
 export function TaskRow({ r, day, label, categories, onToggle, onEdit }: {
   r: Reminder
   day: Date
@@ -32,25 +32,35 @@ export function TaskRow({ r, day, label, categories, onToggle, onEdit }: {
 }) {
   const isDone = isDoneOn(r, day)
   const canCheck = diffDays(day, today()) <= 0
+  const isToday = diffDays(day, today()) === 0
   const cat = categories.find((c) => c.id === r.categoryId)
   return (
     <article className={`rem ${isDone ? 'done' : ''}`}>
-      {canCheck
-        ? <button className="rem-check" onClick={onToggle} aria-label={t('remDone')}>{isDone && <Check size={15} strokeWidth={3} />}</button>
-        : <span className="rem-check future"><AlarmClock size={15} /></span>}
-      {r.icon && <span className="rem-ico" aria-hidden><HabitIcon icon={r.icon} size={18} /></span>}
-      <button className="rem-body" onClick={onEdit}>
-        <b>{r.title}</b>
-        {r.note && <span className="rem-note">{r.note}</span>}
-        {(cat || r.repeat !== 'none' || label) && (
-          <span className="rem-meta">
-            {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
-            {r.repeat !== 'none' && <><Repeat size={12} />{repeatLabel(r)}</>}
-            {label && <em>{label}</em>}
-          </span>
-        )}
+      <button className="rem-main" onClick={onEdit}>
+        <span className="badge rem-tile" style={cat ? { background: cat.color + '30', color: cat.color } : undefined}>
+          {r.icon ? <HabitIcon icon={r.icon} size={21} /> : <ListTodo size={18} />}
+        </span>
+        <span className="rem-body">
+          <b>{r.title}</b>
+          {r.note && <span className="rem-note">{r.note}</span>}
+          {(cat || r.repeat !== 'none' || label) && (
+            <span className="rem-meta">
+              {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
+              {r.repeat !== 'none' && <><Repeat size={12} />{repeatLabel(r)}</>}
+              {label && <em>{label}</em>}
+            </span>
+          )}
+        </span>
       </button>
       {r.time && <span className="rem-time"><Bell size={11} />{fmtTime(r.time)}</span>}
+      {canCheck
+        ? (
+          <button className={`cell ${isDone ? 'done' : 'todo'} ${isToday ? 'is-today' : ''}`} style={isDone ? { background: 'var(--accent)' } : undefined}
+            onClick={onToggle} aria-label={t('remDone')} aria-pressed={isDone}>
+            {isDone && <Check size={14} strokeWidth={3} />}
+          </button>
+        )
+        : <span className="cell na"><AlarmClock size={14} /></span>}
     </article>
   )
 }

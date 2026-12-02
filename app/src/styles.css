@@ -270,13 +270,12 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .rem-sec { margin-top: 22px; display: flex; flex-direction: column; }
 .rem-sec h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 2px 4px; }
 .rem-sec h2.warn-h { color: var(--danger); }
-.rem { display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); margin-bottom: 8px; }
-.rem-check { width: 22px; height: 22px; flex: none; border-radius: 99px; display: grid; place-items: center; color: var(--on-accent); box-shadow: inset 0 0 0 1.5px var(--faint); margin-top: 1px; transition: background-color .15s; }
-.rem-check:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.rem-check.future { box-shadow: none; color: var(--faint); }
-.rem.done .rem-check { background: var(--accent); box-shadow: none; }
-.rem-body { flex: 1; min-width: 0; text-align: start; display: flex; flex-direction: column; gap: 3px; }
-.rem-body b { font-size: 15px; font-weight: 500; }
+.rem { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); margin-bottom: 8px; }
+.rem-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: start; }
+.rem-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rem-body b { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rem-tile { background: var(--surface); color: var(--muted); }
+.rem.done .rem-tile { opacity: .5; }
 .rem.done .rem-body b { color: var(--muted); text-decoration: line-through; }
 .rem-note { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rem-meta { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
@@ -502,5 +501,3 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .pager-dots i.on { width: 14px; background: var(--faint); }
 
 /* Task icons */
-.rem-ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; margin-top: -4px; }
-.rem.done .rem-ico { opacity: .45; }
