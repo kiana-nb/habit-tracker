@@ -146,6 +146,8 @@ export interface LibItem {
   /** Pixel icon id (same format as habit icons) and optional category for colour. */
   icon?: string
   categoryId?: string
+  /** Optional "by when" date for someday items (YYYY-MM-DD). */
+  dueDate?: string
   createdAt: number
   doneAt?: number
 }

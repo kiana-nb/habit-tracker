@@ -1,11 +1,12 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import {
-  Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, ListTodo, Pencil, Play, Plus, Search, Sparkles, Trash2, X,
+  CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, ListTodo, Pencil, Play, Plus, Search, Sparkles, Trash2, X,
 } from './lib/ui-icons'
-import type { AppData, Category, Habit, ItemKind, ItemStatus, ItemUnit, LibItem, Part, ProgressLog, Reminder } from './types'
+import type { AppData, CalendarMode, Category, Habit, ItemKind, ItemStatus, ItemUnit, LibItem, Part, ProgressLog, Reminder } from './types'
 import { HabitIcon } from './lib/icons'
 import { CategoryPicker, IconPicker } from './parts'
-import { fromKey, shortDate } from './lib/date'
+import { DatePicker } from './DatePicker'
+import { addDays, diffDays, fromKey, shortDate, toKey, today } from './lib/date'
 import { isRtl, num, t, type TKey } from './lib/i18n'
 import {
   KIND_UNIT, KINDS, UNITS, guessKind, hostOf, leaves, looksLikeUrl, normUrl, partDone, progressOf, togglePart, type Progress,
@@ -64,22 +65,33 @@ export const progressLabel = (item: LibItem, logs: ProgressLog[]) => {
 }
 
 /** Small tags naming the library items linked to a habit or task. */
+/**
+ * One quiet line on a habit or task: the linked items' icons stacked, the first item's name
+ * and progress, and "+N" for the rest. The full list is in the tooltip and on the habit page.
+ */
 export function LinkedItems({ items, logs, cats }: { items: LibItem[]; logs: ProgressLog[]; cats: Category[] }) {
   if (!items.length) return null
+  const first = items[0]
+  const lk = look(first, cats)
+  const pct = progressOf(first, logs).pct
+  const rest = items.length - 1
   return (
-    <>
-      {items.map((it) => {
-        const lk = look(it, cats)
-        const pct = progressOf(it, logs).pct
-        return (
-          <span key={it.id} className="lib-tag" style={{ background: lk.color + '24', color: lk.color }}>
-            <HabitIcon icon={lk.icon} size={11} />
-            <span dir="auto">{it.title}</span>
-            {pct !== null && <em>{pctText(pct)}</em>}
-          </span>
-        )
-      })}
-    </>
+    <span className="lib-line" title={items.map((i) => i.title).join(' · ')}>
+      <span className="lib-stack">
+        {items.slice(0, 3).map((it) => {
+          const l = look(it, cats)
+          return <span key={it.id} style={{ background: l.color + '33' }}><HabitIcon icon={l.icon} size={12} /></span>
+        })}
+      </span>
+      <span className="lib-line-name" dir="auto">{first.title}</span>
+      {pct !== null && (
+        <span className="lib-line-prog">
+          <span className="lib-line-bar"><i style={{ width: `${pct * 100}%`, background: lk.color }} /></span>
+          {pctText(pct)}
+        </span>
+      )}
+      {rest > 0 && <em className="lib-line-more">+{num(rest)}</em>}
+    </span>
   )
 }
 
@@ -102,7 +114,10 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
   const shown = items.filter((i) => (!kind || i.kind === kind) && (!query || i.title.toLowerCase().includes(query)))
   const byNew = (a: LibItem, b: LibItem) => b.createdAt - a.createdAt
   const doing = shown.filter((i) => i.status === 'doing').sort(byNew)
-  const someday = shown.filter((i) => i.status === 'someday').sort(byNew)
+  const byDue = (a: LibItem, b: LibItem) =>
+    a.dueDate && b.dueDate ? a.dueDate.localeCompare(b.dueDate) : a.dueDate ? -1 : b.dueDate ? 1 : byNew(a, b)
+  const someday = shown.filter((i) => i.status === 'someday').sort(byDue)
+  const cal = store.data.settings.calendar
   const done = shown.filter((i) => i.status === 'done').sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0))
   const usedKinds = KINDS.filter((k) => items.some((i) => i.kind === k))
   const rows = list === 'someday' ? someday : done
@@ -119,6 +134,7 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
           <span className="lib-row-body">
             <b dir="auto">{item.title}</b>
             <span>{kindLabel(item.kind)}{sub && <> · {sub}</>}</span>
+            {item.status === 'someday' && item.dueDate && <DueTag date={item.dueDate} cal={cal} />}
           </span>
         </button>
         {item.status === 'someday' && (
@@ -219,7 +235,8 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
 /* ------------------------------------------------------- Add / edit sheet */
 
 /** Add or edit an item: what it is, how progress is measured, and its look. */
-export function ItemSheet({ item, categories, onCreateCategory, onClose, onSave }: {
+export function ItemSheet({ item, categories, cal, onCreateCategory, onClose, onSave }: {
+  cal: CalendarMode
   item?: LibItem
   categories: Category[]
   onCreateCategory: (name: string) => string
@@ -240,6 +257,8 @@ export function ItemSheet({ item, categories, onCreateCategory, onClose, onSave 
   const [icon, setIcon] = useState<string | undefined>(item?.icon)
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
   const [more, setMore] = useState(false)
+  const [due, setDue] = useState<string | undefined>(item?.dueDate)
+  const [picking, setPicking] = useState(false)
   const shown = look({ kind, icon, categoryId }, categories)
   const hasParts = !!item?.parts?.length
 
@@ -260,6 +279,7 @@ export function ItemSheet({ item, categories, onCreateCategory, onClose, onSave 
     if (!finalTitle) return
     const base: Partial<LibItem> & Pick<LibItem, 'title'> = {
       id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, categoryId, status,
+      dueDate: status === 'someday' ? due : undefined,
     }
     if (track === 'amount') onSave({ ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit, parts: undefined })
     else if (track === 'steps') {
@@ -336,6 +356,8 @@ export function ItemSheet({ item, categories, onCreateCategory, onClose, onSave 
           </>
         )}
 
+        {status === 'someday' && <DuePick value={due} onChange={setDue} cal={cal} picking={picking} setPicking={setPicking} />}
+
         <button className="lib-more" onClick={() => setMore(!more)} aria-expanded={more}>
           <span><Tile icon={shown.icon} color={shown.color} size={24} />{t('libLook')}</span>
           <ChevronDown size={15} className={more ? 'flip' : ''} />
@@ -351,6 +373,49 @@ export function ItemSheet({ item, categories, onCreateCategory, onClose, onSave 
         <button className="primary" disabled={!finalTitle} onClick={save}>{editing ? t('saveChanges') : t('libSave')}</button>
       </div>
     </div>
+  )
+}
+
+/** "By when" for someday items: no date, a quick choice, or any day from the calendar. */
+function DuePick({ value, onChange, cal, picking, setPicking }: {
+  value?: string; onChange: (k: string | undefined) => void; cal: CalendarMode; picking: boolean; setPicking: (v: boolean) => void
+}) {
+  const tday = today()
+  const quick: { k: string; label: TKey }[] = [
+    { k: toKey(addDays(tday, 7)), label: 'libDueWeek' },
+    { k: toKey(addDays(tday, 30)), label: 'libDueMonth' },
+  ]
+  const isQuick = quick.some((q) => q.k === value)
+  return (
+    <>
+      <label className="lbl">{t('libDue')}</label>
+      <div className="chips">
+        <button className={`chip ${!value ? 'sel' : ''}`} onClick={() => { onChange(undefined); setPicking(false) }}>{t('libDueNone')}</button>
+        {quick.map((q) => (
+          <button key={q.k} className={`chip ${value === q.k ? 'sel' : ''}`} onClick={() => { onChange(q.k); setPicking(false) }}>{t(q.label)}</button>
+        ))}
+        <button className={`chip ${value && !isQuick ? 'sel' : ''}`} onClick={() => setPicking(!picking)} aria-expanded={picking}>
+          <CalendarDays size={14} />{value && !isQuick ? shortDate(fromKey(value), cal) : t('dPick')}
+        </button>
+      </div>
+      {picking && <DatePicker value={value ?? toKey(tday)} cal={cal} minDate={toKey(tday)} onChange={(k) => { onChange(k); setPicking(false) }} />}
+      {value && !picking && <p className="date-hint">{shortDate(fromKey(value), cal)} · {dueText(value)}</p>}
+    </>
+  )
+}
+
+/** "in 3 days", "today", "2 days late". */
+function dueText(k: string) {
+  const n = diffDays(fromKey(k), today())
+  return n === 0 ? t('libDueToday') : n > 0 ? t('libDueIn', { n: num(n) }) : t('libDueLate', { n: num(-n) })
+}
+
+function DueTag({ date, cal }: { date: string; cal: CalendarMode }) {
+  const n = diffDays(fromKey(date), today())
+  return (
+    <span className={`lib-due ${n < 0 ? 'late' : n <= 7 ? 'soon' : ''}`} title={shortDate(fromKey(date), cal)}>
+      <CalendarDays size={11} />{n > 30 || n < -30 ? shortDate(fromKey(date), cal) : dueText(date)}
+    </span>
   )
 }
 
@@ -617,6 +682,7 @@ export function ItemPage({ item, store, onBack, onLog, onEdit, onNewHabit, onNew
             <h1 dir="auto">{item.title}</h1>
             <span className="lib-hero-meta">
               <span>{kindLabel(item.kind)}</span>
+              {item.status === 'someday' && item.dueDate && <DueTag date={item.dueDate} cal={store.data.settings.calendar} />}
               {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
               {item.url && <a className="lib-link" href={item.url} target="_blank" rel="noreferrer noopener"><ExternalLink size={12} />{hostOf(item.url)}</a>}
             </span>

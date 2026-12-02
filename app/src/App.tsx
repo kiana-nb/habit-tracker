@@ -174,7 +174,7 @@ export default function App() {
           />
         )}
         {itemSheet && (
-          <ItemSheet item={itemSheet.item} categories={store.data.categories} onCreateCategory={newCategory} onClose={() => setItemSheet(null)}
+          <ItemSheet item={itemSheet.item} categories={store.data.categories} cal={store.data.settings.calendar} onCreateCategory={newCategory} onClose={() => setItemSheet(null)}
             onSave={(it) => { const id = store.upsertItem(it); setItemSheet(null); setTab('library'); if (!itemSheet.item) setItemId(id) }} />
         )}
         {logItem && <LogSheet item={logItem} store={store} onClose={() => setLogId(null)} />}

@@ -850,3 +850,31 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .lib-row-log { flex: none; width: 34px; height: 34px; border-radius: 99px; display: grid; place-items: center;
   border: 1.5px dashed color-mix(in srgb, var(--ic, var(--accent)) 55%, var(--line)); color: var(--ink); background: none; }
 .lib-row-log:hover { background: color-mix(in srgb, var(--ic, var(--accent)) 16%, transparent); border-style: solid; }
+
+/* Someday / Done lists share the habit-list card look */
+.lib-list { gap: 0; background: var(--card); border-radius: 18px; padding: 0 12px; box-shadow: var(--shadow); }
+.lib-list .lib-row { padding: 10px 4px; }
+.lib-list .lib-start { flex: none; }
+
+/* "By when" tag on someday items */
+.lib-due { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; margin-top: 2px; padding: 2px 8px; border-radius: 99px;
+  font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--surface); }
+.lib-due.soon { color: var(--accent-ink); background: var(--accent-soft); }
+.lib-due.late { color: #c0533a; background: color-mix(in srgb, #e3895f 18%, transparent); }
+.lib-hero-meta .lib-due { margin-top: 0; }
+
+/* Linked library items on habit cards and task rows: one compact line */
+.lib-tags { display: flex; margin-top: 3px; min-width: 0; }
+.lib-line { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: 11.5px; color: var(--muted); }
+.lib-stack { display: inline-flex; flex: none; }
+.lib-stack > span { width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--card); }
+.lib-stack > span + span { margin-inline-start: -6px; }
+.lib-stack .sprite { width: 14px; height: 14px; }
+.lib-line-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink-2, var(--ink)); }
+.lib-line-prog { flex: none; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.lib-line-bar { width: 28px; height: 4px; border-radius: 99px; background: var(--surface); overflow: hidden; }
+.lib-line-bar i { display: block; height: 100%; border-radius: inherit; }
+.lib-line-more { flex: none; font-style: normal; font-weight: 700; padding: 0 5px; border-radius: 99px; background: var(--surface); }
+.card-text .lib-line-name { display: block; flex: 0 1 auto; }
+.card-text .lib-line-prog { display: none; }
+.card-text .lib-tags, .card-text .lib-line { overflow: visible; }
