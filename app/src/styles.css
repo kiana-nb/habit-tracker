@@ -62,7 +62,8 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
-.sprite { image-rendering: pixelated; flex: none; }
+/* Sprites are drawn larger than they are shown, so smooth downscaling keeps them crisp. */
+.sprite { image-rendering: auto; flex: none; }
 body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antialiased; }
 @media (hover: hover) { button:hover { transition: background-color .12s; } }
 
@@ -117,10 +118,10 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .card-text span { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
 .pri { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 0 5px; border-radius: 4px; direction: ltr; line-height: 1.6; }
 
-.badge { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; flex: none; position: relative; }
-.badge .sprite { width: 30px; height: 30px; }
-.badge.big { width: 76px; height: 76px; border-radius: 20px; font-size: 38px; }
-.badge.big .sprite { width: 60px; height: 60px; }
+.badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex: none; position: relative; }
+.badge .sprite { width: 40px; height: 40px; }
+.badge.big { width: 84px; height: 84px; border-radius: 22px; font-size: 40px; }
+.badge.big .sprite { width: 74px; height: 74px; }
 
 /* Check cells: rounded squares like Notion checkboxes */
 .cell {
@@ -196,7 +197,8 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .grab { width: 36px; height: 5px; border-radius: 99px; background: var(--line-2); margin: 2px auto 12px; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; }
 .sheet-head b { font-size: 17px; font-weight: 700; }
-.sheet-head .badge { width: 36px; height: 36px; }
+.sheet-head .badge { width: 40px; height: 40px; }
+.sheet-head .badge .sprite { width: 36px; height: 36px; }
 .rem-badge { background: var(--accent-soft); color: var(--accent-ink); }
 .habit-badge { background: var(--warm-soft); color: var(--warm); }
 .lbl { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 18px 0 8px; }
@@ -210,7 +212,7 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .icons { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 .icons button { aspect-ratio: 1; border-radius: 10px; background: var(--surface); border: 1.5px solid transparent; font-size: 19px; display: grid; place-items: center; padding: 0; min-width: 0; color: var(--ink-2); }
 .icons button:hover { background: var(--surface-2); }
-.icons button .sprite { width: 78%; height: 78%; }
+.icons button .sprite { width: 92%; height: 92%; }
 .colors { display: flex; gap: 12px; flex-wrap: wrap; }
 .colors button { width: 28px; height: 28px; border-radius: 99px; }
 .colors .sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
@@ -508,7 +510,7 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .pager-chips button.none.on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .pager::-webkit-scrollbar { display: none; }
-.pager-page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.pager-page { gap: 4px; flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .pager-dots { display: flex; justify-content: center; gap: 5px; }
 .pager-dots i { width: 5px; height: 5px; border-radius: 99px; background: var(--line); transition: width .2s, background-color .2s; }
 .pager-dots i.on { width: 14px; background: var(--faint); }
