@@ -36,6 +36,8 @@
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
+/* English UI uses the system font (as in the mockups); Persian text still falls back to Vazirmatn */
+:root:lang(en) { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, Vazirmatn, sans-serif; }
 :root[data-theme='dark'] {
   --bg: #161616; --page: #0c0c0c; --card: #212121; --surface: #2a2a2a; --surface-2: #323232; --hover: rgba(255, 255, 255, .055);
   --ink: #e6e6e5; --ink-2: #cfcfcd; --muted: #9b9b9b; --faint: #5a5a5a; --line: rgba(255, 255, 255, .094); --line-2: rgba(255, 255, 255, .15);
@@ -81,17 +83,17 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 /* ------------------------------------------------------------------ Header: large title + activity card */
 .hero { padding: 16px 2px 0; }
 .hero-date { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.hero h1 { display: flex; align-items: center; gap: 10px; font-size: 32px; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; }
+.hero h1 { display: flex; align-items: center; gap: 10px; font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; }
 .greet-ico { color: var(--sun); flex: none; }
 .summary { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 14px 16px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); }
 .ring { position: relative; flex: none; }
 .ring svg { display: block; }
 .ring-in { position: absolute; inset: 0; display: grid; place-items: center; }
-.ring-in b { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ring-in b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ring-in small { font-size: 11px; font-weight: 700; color: var(--muted); margin-inline-start: 1px; }
 .summary-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .summary-text small { font-size: 12px; font-weight: 600; color: var(--muted); }
-.summary-text b { font-size: 20px; font-weight: 800; }
+.summary-text b { font-size: 20px; font-weight: 700; }
 .summary-text span { font-size: 13px; color: var(--accent-ink); font-weight: 600; }
 
 /* ------------------------------------------------------------------ Strip + habit rows (a Notion table) */
@@ -161,7 +163,7 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .icon-btn:hover:not(:disabled) { background: var(--hover); }
 .icon-btn:active:not(:disabled) { transform: scale(.94); }
 .detail-head { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 18px 2px 8px; }
-.detail-head h1 { font-size: 28px; font-weight: 800; letter-spacing: -.01em; }
+.detail-head h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
 .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
 .stat { padding: 12px 8px; background: var(--card); box-shadow: var(--shadow); border-radius: var(--r); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .stat b { font-size: 22px; font-weight: 700; }
@@ -247,7 +249,7 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 
 /* ------------------------------------------------------------------ Settings (grouped list) */
 .plain-head { padding: 22px 2px 6px; }
-.plain-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -.01em; }
+.plain-head h1 { font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
 .btn-col { display: flex; flex-direction: column; gap: 8px; }
 .soft { padding: 12px 14px; text-align: start; font-size: 14.5px; display: flex; align-items: center; gap: 10px; color: var(--ink); background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); }
 .soft:hover { background: var(--surface-2); }
@@ -393,7 +395,7 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .summary-week small { font-size: 9.5px; color: var(--muted); line-height: 1; }
 .summary-week .is-today small { color: var(--accent-ink); font-weight: 700; }
 /* Partial check-ins: tinted cell with the count in the habit colour */
-.cell.part { font-weight: 800; }
+.cell.part { font-weight: 700; }
 
 /* ------------------------------------------------------------------ Rest days */
 .cell.rest { color: var(--faint); background: var(--surface); }
@@ -573,7 +575,7 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .lib-ring { position: relative; display: inline-block; flex: none; }
 .lib-ring svg { display: block; }
 .lib-ring-in { position: absolute; inset: 0; display: grid; place-items: center; }
-.lib-ring-in b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lib-ring-in b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lib-ring-in small { font-size: 9px; color: var(--muted); margin-inline-start: 1px; }
 .lib-doing { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px 6px; }
 .lib-doing::-webkit-scrollbar { display: none; }
@@ -670,7 +672,7 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .lib-tile { overflow: hidden; }
 .lib-card { position: relative; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--ic, var(--accent)) 14%, var(--card)), var(--card) 70%); width: 158px; }
 .lib-card-top { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; }
-.lib-pct { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ic); }
+.lib-pct { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ic); }
 .lib-pct small { font-size: 10px; color: var(--muted); margin-inline-start: 1px; }
 .lib-card-main { width: 100%; }
 .lib-card .lib-bar { width: 100%; margin-top: 4px; }
@@ -678,7 +680,7 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .lib-hero-tile { flex: none; border-radius: 22px; transition: transform .15s; }
 .lib-hero-tile:active { transform: scale(.95); }
 .lib-hero-pct { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.lib-hero-pct b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lib-hero-pct b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lib-hero-pct .lib-bar { flex: 1; height: 8px; margin: 0; }
 .lib-look { background: var(--surface); border-radius: 16px; padding: 4px 14px 14px; margin-bottom: 12px; }
 .lib-sec > h2 { padding-top: 4px; }
@@ -776,11 +778,11 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .lib-hero { display: flex; align-items: center; gap: 14px; padding: 4px 0 14px; }
 .lib-hero-tile { flex: none; border-radius: 20px; }
 .lib-hero-text { flex: 1; min-width: 0; gap: 6px; }
-.lib-hero h1 { font-size: 22px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.lib-hero h1 { font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .lib-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--muted); }
 .lib-progress { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: linear-gradient(160deg, color-mix(in srgb, var(--ic) 14%, var(--surface)), var(--surface) 75%); }
 .lib-progress-top { display: flex; align-items: baseline; gap: 10px; }
-.lib-progress-top b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.lib-progress-top b { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .lib-progress-top > span { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); }
 .lib-log-btn { align-self: center; display: inline-flex; align-items: center; gap: 4px; padding: 8px 14px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 13.5px; font-weight: 600; }
 .lib-log-btn:active { transform: scale(.96); }
@@ -814,7 +816,7 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .detail-head2 { display: flex; align-items: center; gap: 16px; padding: 6px 2px 4px; }
 .detail-head2 .badge.big { flex: none; }
 .detail-head2-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.detail-head2 h1 { font-size: 24px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; overflow-wrap: anywhere; }
+.detail-head2 h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow-wrap: anywhere; }
 .detail-head2 p { font-size: 14px; margin: 0; }
 .detail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
 .mini-chip { padding: 3px 9px; font-size: 12px; }
