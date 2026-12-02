@@ -315,6 +315,10 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
     .sort((a, b) => Number(isDoneOn(a, tday)) - Number(isDoneOn(b, tday)) || minutesOf(a.time) - minutesOf(b.time) || a.createdAt - b.createdAt)
   const tasksDone = tasks.filter((r) => isDoneOn(r, tday)).length
   const [quick, setQuick] = useState('')
+  /** Habits whose linked library items are expanded under the card (closed by default). */
+  const [libOpen, setLibOpen] = useState<Set<string>>(new Set())
+  const toggleLib = (id: string) => setLibOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const trackable = (it: LibItem) => doingItems(data).some((x) => x.id === it.id)
   const addQuick = () => {
     if (!quick.trim()) return
     store.upsertReminder({ title: quick.trim(), date: tKey, time: '', repeat: 'none', categoryId: cat ?? undefined })
@@ -434,28 +438,50 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
                 </article>
               )
             })}
-            {!isGrid && habits.map((h) => (
-              <article key={h.id} className={`card ${isDue(h, tday) ? '' : 'not-due'} ${dnd.dragId === h.id ? 'dragging' : ''}`}
-                style={{ ...grid, ...dnd.styleFor(h.id) }} {...(canDrag ? dnd.bind(h.id) : {})}>
-                <button className="card-main" onClick={() => onOpen(h.id)}>
-                  <Badge habit={h} />
-                  <div className="card-text">
-                    <b>{h.name}</b>
-                    <span>
-                      <Pri p={h.priority} />
-                      {scheduleLabel(h)}
-                    </span>
-                    {data.items.some((i) => i.habitIds?.includes(h.id)) && (
-                      <span className="lib-tags"><LinkedItems items={data.items.filter((i) => i.habitIds?.includes(h.id))} logs={data.progress} cats={data.categories} /></span>
-                    )}
+            {!isGrid && habits.map((h) => {
+              const linkedLib = data.items.filter((i) => i.habitIds?.includes(h.id))
+              const libIsOpen = libOpen.has(h.id) && linkedLib.length > 0
+              return (
+                <article key={h.id} className={`card ${isDue(h, tday) ? '' : 'not-due'} ${dnd.dragId === h.id ? 'dragging' : ''}`}
+                  style={{ ...grid, ...dnd.styleFor(h.id) }} {...(canDrag ? dnd.bind(h.id) : {})}>
+                  <div className="card-main" role="button" tabIndex={0} onClick={() => onOpen(h.id)}
+                    onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(h.id) } }}>
+                    <Badge habit={h} />
+                    <div className="card-text">
+                      <b>{h.name}</b>
+                      <span>
+                        <Pri p={h.priority} />
+                        {scheduleLabel(h)}
+                      </span>
+                      {linkedLib.length > 0 && (
+                        <span className="lib-tags">
+                          <LinkedItems items={linkedLib} logs={data.progress} cats={data.categories} open={libIsOpen} onToggle={() => toggleLib(h.id)} />
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </button>
-                {days.map((d, i) => (
-                  <DayCell key={i} habit={h} date={d} count={data.checkIns[h.id]?.[toKey(d)] ?? 0} isToday={i === span - 1}
-                    onTap={() => tap(h, d)} />
-                ))}
-              </article>
-            ))}
+                  {days.map((d, i) => (
+                    <DayCell key={i} habit={h} date={d} count={data.checkIns[h.id]?.[toKey(d)] ?? 0} isToday={i === span - 1}
+                      onTap={() => tap(h, d)} />
+                  ))}
+                  {libIsOpen && (
+                    <div className="card-libs">
+                      {linkedLib.map((it) => (
+                        <div key={it.id} className="card-lib">
+                          <button className="card-lib-main" onClick={() => onOpenItem(it.id)}>
+                            <KindMini item={it} cats={data.categories} />
+                            <span><b dir="auto">{it.title}</b><small>{progressLabel(it, data.progress)}</small></span>
+                          </button>
+                          {it.status === 'doing' && trackable(it) && (
+                            <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              )
+            })}
             {habits.length > 1 && canDrag && !dnd.dragId && !isGrid && <p className="hint"><GripVertical size={13} />{t('dragHint')}</p>}
           </div>
           </Fragment>

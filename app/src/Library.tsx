@@ -66,32 +66,40 @@ export const progressLabel = (item: LibItem, logs: ProgressLog[]) => {
 
 /** Small tags naming the library items linked to a habit or task. */
 /**
- * One quiet line on a habit or task: the linked items' icons stacked, the first item's name
+ * One quiet line on a habit or task: the linked items' icons stacked; with a single item, its name
  * and progress, and "+N" for the rest. The full list is in the tooltip and on the habit page.
  */
-export function LinkedItems({ items, logs, cats }: { items: LibItem[]; logs: ProgressLog[]; cats: Category[] }) {
+export function LinkedItems({ items, logs, cats, open, onToggle }: {
+  items: LibItem[]; logs: ProgressLog[]; cats: Category[]
+  /** When given, the line becomes a toggle with a chevron. */
+  open?: boolean; onToggle?: () => void
+}) {
   if (!items.length) return null
   const first = items[0]
   const lk = look(first, cats)
   const pct = progressOf(first, logs).pct
-  const rest = items.length - 1
+  const rest = items.length - 3
+  const single = items.length === 1
+  const Tag = onToggle ? 'button' : 'span'
   return (
-    <span className="lib-line" title={items.map((i) => i.title).join(' · ')}>
+    <Tag className={`lib-line ${onToggle ? 'toggle' : ''} ${open ? 'open' : ''}`} title={items.map((i) => i.title).join(' · ')}
+      {...(onToggle ? { type: 'button' as const, 'aria-expanded': !!open, onClick: (e: { stopPropagation: () => void }) => { e.stopPropagation(); onToggle() } } : {})}>
       <span className="lib-stack">
         {items.slice(0, 3).map((it) => {
           const l = look(it, cats)
           return <span key={it.id} style={{ background: l.color + '33' }}><HabitIcon icon={l.icon} size={12} /></span>
         })}
       </span>
-      <span className="lib-line-name" dir="auto">{first.title}</span>
-      {pct !== null && (
+      {single && <span className="lib-line-name" dir="auto">{first.title}</span>}
+      {single && pct !== null && (
         <span className="lib-line-prog">
           <span className="lib-line-bar"><i style={{ width: `${pct * 100}%`, background: lk.color }} /></span>
           {pctText(pct)}
         </span>
       )}
       {rest > 0 && <em className="lib-line-more">+{num(rest)}</em>}
-    </span>
+      {onToggle && <ChevronDown size={13} className="lib-line-chev" />}
+    </Tag>
   )
 }
 
