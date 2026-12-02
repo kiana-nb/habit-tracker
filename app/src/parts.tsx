@@ -1,9 +1,49 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { Check, Moon, Plus, X } from './lib/ui-icons'
+import { Ban, Check, Moon, Plus, X } from './lib/ui-icons'
 import type { Category, Habit, Mood } from './types'
 import { isDue, restReason } from './lib/date'
 import { num, t } from './lib/i18n'
-import { HabitIcon } from './lib/icons'
+import { HABIT_EMOJIS, HABIT_ICONS, HABIT_SPRITES, HabitIcon, iconId, spriteId } from './lib/icons'
+
+type IconTab = 'pixel' | 'icons' | 'emojis'
+const tabOf = (icon?: string): IconTab => (!icon || icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : 'emojis')
+
+/** Icon chooser shared by habits and tasks: pixel sprites, line icons or emoji. Tasks may also have no icon. */
+export function IconPicker({ value, onChange, color, allowNone }: {
+  value?: string
+  onChange: (icon: string | undefined) => void
+  color?: string
+  allowNone?: boolean
+}) {
+  const [tab, setTab] = useState<IconTab>(tabOf(value))
+  const choices = tab === 'pixel' ? HABIT_SPRITES.map(spriteId) : tab === 'icons' ? Object.keys(HABIT_ICONS).map(iconId) : HABIT_EMOJIS
+  const selStyle = (on: boolean): CSSProperties | undefined =>
+    on && color ? { background: color + '40', borderColor: color, color } : undefined
+  return (
+    <>
+      <div className="lbl-row">
+        <label className="lbl">{t('icon')}</label>
+        <div className="seg mini">
+          <button className={tab === 'pixel' ? 'on' : ''} onClick={() => setTab('pixel')}>{t('pixelArt')}</button>
+          <button className={tab === 'icons' ? 'on' : ''} onClick={() => setTab('icons')}>{t('icons')}</button>
+          <button className={tab === 'emojis' ? 'on' : ''} onClick={() => setTab('emojis')}>{t('emojis')}</button>
+        </div>
+      </div>
+      <div className="icons">
+        {allowNone && (
+          <button className={!value ? 'sel' : ''} onClick={() => onChange(undefined)} aria-label={t('noIcon')} title={t('noIcon')}>
+            <Ban size={18} />
+          </button>
+        )}
+        {choices.map((i) => (
+          <button key={i} className={value === i ? 'sel' : ''} style={selStyle(value === i)} onClick={() => onChange(i)}>
+            <HabitIcon icon={i} size={20} />
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
 
 /**
  * One check-in cell: done, partial (count of times per day), missed, still to do, a rest day, or not scheduled.

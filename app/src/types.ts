@@ -79,10 +79,11 @@ export interface Reminder {
   note: string
   /** First occurrence, local date key YYYY-MM-DD. */
   date: string
-  /** HH:mm */
   /** HH:mm, or '' for a task with no reminder time. */
   time: string
   categoryId?: string
+  /** Optional icon, same format as a habit icon. */
+  icon?: string
   repeat: ReminderRepeat
   /** For 'everyN'. */
   everyDays?: number

@@ -7,7 +7,8 @@ import { TimePicker } from './TimePicker'
 import { num, t, type TKey } from './lib/i18n'
 import { fmtTime, isDoneOn, minutesOf, nextOccurrence, occursOn, repeatLabel } from './lib/reminderItems'
 import type { useStore } from './lib/store'
-import { CategoryPicker } from './parts'
+import { CategoryPicker, IconPicker } from './parts'
+import { HabitIcon } from './lib/icons'
 
 type Store = ReturnType<typeof useStore>
 
@@ -37,6 +38,7 @@ export function TaskRow({ r, day, label, categories, onToggle, onEdit }: {
       {canCheck
         ? <button className="rem-check" onClick={onToggle} aria-label={t('remDone')}>{isDone && <Check size={15} strokeWidth={3} />}</button>
         : <span className="rem-check future"><AlarmClock size={15} /></span>}
+      {r.icon && <span className="rem-ico" aria-hidden><HabitIcon icon={r.icon} size={18} /></span>}
       <button className="rem-body" onClick={onEdit}>
         <b>{r.title}</b>
         {r.note && <span className="rem-note">{r.note}</span>}
@@ -144,6 +146,7 @@ export function ReminderSheet({ reminder, initialDate, cal, categories, onCreate
   /** A task only gets a notification when it has a time. */
   const [timed, setTimed] = useState(!!reminder?.time)
   const [categoryId, setCategoryId] = useState(reminder?.categoryId)
+  const [icon, setIcon] = useState(reminder?.icon)
   const [repeat, setRepeat] = useState<ReminderRepeat>(reminder?.repeat ?? 'none')
   const [everyDays, setEveryDays] = useState(reminder?.everyDays ?? 2)
   const [note, setNote] = useState(reminder?.note ?? '')
@@ -152,7 +155,7 @@ export function ReminderSheet({ reminder, initialDate, cal, categories, onCreate
 
   const save = () => {
     if (!title.trim()) return
-    onSave({ id: reminder?.id, title: title.trim(), date, time: timed ? time : '', categoryId, repeat, everyDays: repeat === 'everyN' ? everyDays : undefined, note })
+    onSave({ id: reminder?.id, title: title.trim(), date, time: timed ? time : '', categoryId, icon, repeat, everyDays: repeat === 'everyN' ? everyDays : undefined, note })
   }
 
   return (
@@ -162,11 +165,13 @@ export function ReminderSheet({ reminder, initialDate, cal, categories, onCreate
         <div className="sheet-head">
           <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
           <b>{reminder ? t('editReminder') : t('newReminder')}</b>
-          <span className="badge rem-badge"><ListTodo size={19} /></span>
+          <span className="badge rem-badge">{icon ? <HabitIcon icon={icon} size={19} /> : <ListTodo size={19} />}</span>
         </div>
 
         <label className="lbl">{t('remTitle')}</label>
         <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('remTitlePh')} />
+
+        <IconPicker value={icon} onChange={setIcon} allowNone />
 
         <label className="lbl">{t('date')}</label>
         <div className="chips">

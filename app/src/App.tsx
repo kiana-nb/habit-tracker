@@ -9,7 +9,7 @@ import {
 } from './lib/ui-icons'
 import type { AppData, CalendarMode, Category, Theme, Habit, HomeView, Lang, Priority, Reminder, Schedule } from './types'
 import { RemindersScreen, ReminderSheet, TaskRow } from './Reminders'
-import { Badge, CategoryPicker, DayCell } from './parts'
+import { Badge, CategoryPicker, DayCell, IconPicker } from './parts'
 import { JournalCard, JournalSheet } from './Journal'
 import { CalendarScreen } from './Calendar'
 import { TimePicker } from './TimePicker'
@@ -18,7 +18,7 @@ import {
   satIndex, scheduleLabel, toKey, today, weekHeaders, weekdayName, weekdayShort,
 } from './lib/date'
 import { digits, isRtl, num, setLang, t, type TKey } from './lib/i18n'
-import { HABIT_EMOJIS, HABIT_ICONS, HABIT_SPRITES, HabitIcon, iconId, spriteId } from './lib/icons'
+import { HABIT_SPRITES, HabitIcon, spriteId } from './lib/icons'
 import { exportCSV, exportJSON, parseImport, sortHabits, stats, useStore } from './lib/store'
 import { isDoneOn, minutesOf, occursOn } from './lib/reminderItems'
 import { nextReminder, requestPermission, sendTest, useNotifState, useReminderLoop } from './lib/reminders'
@@ -620,7 +620,6 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
 
 /* ------------------------------------------------------------ Habit sheet */
 
-const ICON_NAMES = Object.keys(HABIT_ICONS)
 // Muted, earthy colours that sit well next to the sage accent and the pixel sprites.
 const COLORS = ['#8fae84', '#6fa3a0', '#7f9cc2', '#a092c4', '#d4919c', '#d39b76', '#c9a85c', '#9a958c']
 const PRESETS: { key: TKey; s: Schedule }[] = [
@@ -662,7 +661,6 @@ function HabitSheet({ habit, startDate, categories, onCreateCategory, onClose, o
 }) {
   const [name, setName] = useState(habit?.name ?? '')
   const [icon, setIcon] = useState(habit?.icon ?? spriteId(HABIT_SPRITES[0]))
-  const [iconTab, setIconTab] = useState<'pixel' | 'icons' | 'emojis'>(icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : 'emojis')
   const [color, setColor] = useState(habit?.color ?? COLORS[0])
   const [priority, setPriority] = useState<Priority | undefined>(habit ? habit.priority : undefined)
   const [schedule, setSchedule] = useState<Schedule>(habit?.schedule ?? PRESETS[0].s)
@@ -685,7 +683,6 @@ function HabitSheet({ habit, startDate, categories, onCreateCategory, onClose, o
     if (!name.trim()) return
     onSave({ id: habit?.id, name: name.trim(), icon, color, priority, schedule, note, reminders, categoryId, linkJournal, ...(!habit && startDate ? { startDate } : {}) })
   }
-  const choices = iconTab === 'pixel' ? HABIT_SPRITES.map(spriteId) : iconTab === 'icons' ? ICON_NAMES.map(iconId) : HABIT_EMOJIS
 
   return (
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -700,20 +697,7 @@ function HabitSheet({ habit, startDate, categories, onCreateCategory, onClose, o
         <label className="lbl">{t('name')}</label>
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('namePh')} />
 
-        <div className="lbl-row">
-          <label className="lbl">{t('icon')}</label>
-          <div className="seg mini">
-            <button className={iconTab === 'pixel' ? 'on' : ''} onClick={() => setIconTab('pixel')}>{t('pixelArt')}</button>
-            <button className={iconTab === 'icons' ? 'on' : ''} onClick={() => setIconTab('icons')}>{t('icons')}</button>
-            <button className={iconTab === 'emojis' ? 'on' : ''} onClick={() => setIconTab('emojis')}>{t('emojis')}</button>
-          </div>
-        </div>
-        <div className="icons">
-          {choices.map((i) => (
-            <button key={i} className={icon === i ? 'sel' : ''} style={icon === i ? { background: color + '40', borderColor: color, color } : {}}
-              onClick={() => setIcon(i)}><HabitIcon icon={i} size={20} /></button>
-          ))}
-        </div>
+        <IconPicker value={icon} onChange={(i?: string) => i && setIcon(i)} color={color} />
 
         <label className="lbl">{t('color')}</label>
         <div className="colors">

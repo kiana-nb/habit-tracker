@@ -486,3 +486,7 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .sheet .switch-row input.switch { width: 46px; height: 28px; padding: 0; border: 0; border-radius: 99px; background: var(--track); box-shadow: none; }
 .sheet .switch-row input.switch:checked { background: var(--accent); }
 .sheet .switch-row input.switch:focus { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Task icons */
+.rem-ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; margin-top: -4px; }
+.rem.done .rem-ico { opacity: .45; }
