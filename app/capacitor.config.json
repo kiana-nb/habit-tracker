@@ -1,0 +1,6 @@
+{
+  "appId": "app.habits.tracker",
+  "appName": "Habits",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#f4f3ef" }
+}
