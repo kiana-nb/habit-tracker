@@ -878,3 +878,10 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .card-text .lib-line-name { display: block; flex: 0 1 auto; }
 .card-text .lib-line-prog { display: none; }
 .card-text .lib-tags, .card-text .lib-line { overflow: visible; }
+
+/* Calendar: dated someday items */
+.cal-ev.lib { background: color-mix(in srgb, #c9a24a 22%, transparent); color: var(--ink); }
+.agenda-lib { width: 100%; text-align: start; gap: 12px; }
+.agenda-lib .lib-tile, .agenda-lib > span:first-child { flex: none; }
+.agenda-lib .agenda-habit-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.agenda-lib .agenda-habit-body small { font-size: 12px; color: var(--muted); }

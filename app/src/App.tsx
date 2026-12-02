@@ -108,7 +108,7 @@ export default function App() {
             onLog={setLogId} onOpenItem={(id) => { setItemId(id); setTab('library') }} onSettings={() => setTab('settings')} />
         ) : tab === 'calendar' ? (
           <CalendarScreen store={store} selected={calDate} onSelect={setCalDate} onAddFor={setAddFor}
-            onOpenHabit={setDetailId} onEditReminder={(r) => setRemSheet({ reminder: r })} onOpenJournal={setJournalFor} />
+            onOpenHabit={setDetailId} onOpenItem={setItemId} onEditReminder={(r) => setRemSheet({ reminder: r })} onOpenJournal={setJournalFor} />
         ) : tab === 'library' ? (
           <LibraryScreen store={store} onOpen={setItemId} onAdd={() => setItemSheet({})} onLog={setLogId} />
         ) : (
