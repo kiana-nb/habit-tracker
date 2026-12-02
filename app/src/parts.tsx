@@ -21,7 +21,7 @@ export function DayCell({ habit, date, count, isToday, onTap }: { habit: Habit; 
   } else if (count > 0) {
     cls += ' part'
     content = num(count)
-    style = { background: `conic-gradient(${habit.color} ${(count / target) * 360}deg, var(--track) 0)` }
+    style = { background: habit.color + '24', color: habit.color, boxShadow: `inset 0 0 0 1.5px ${habit.color}` }
   } else if (!isToday) {
     cls += ' miss'
     content = <X size={13} strokeWidth={2.5} />

@@ -213,6 +213,11 @@ function Today({ store, onOpen, onAdd }: { store: Store; onOpen: (id: string) =>
   const doneToday = dueToday.filter((h) => (data.checkIns[h.id]?.[toKey(tday)] ?? 0) >= h.schedule.timesPerDay)
   const pct = dueToday.length ? doneToday.length / dueToday.length : 0
   const cal = data.settings.calendar
+  const weekPct = week.map((d) => {
+    const due = habits.filter((h) => isDue(h, d))
+    const k = toKey(d)
+    return { d, p: due.length ? due.filter((h) => (data.checkIns[h.id]?.[k] ?? 0) >= h.schedule.timesPerDay).length / due.length : 0 }
+  })
   const g = greeting()
   const greetIcon = data.settings.greetIcon
   const [pickGreet, setPickGreet] = useState(false)
@@ -244,6 +249,14 @@ function Today({ store, onOpen, onAdd }: { store: Store; onOpen: (id: string) =>
               : doneToday.length >= dueToday.length ? t('allDoneMsg')
               : t('leftMsg', { n: dueToday.length - doneToday.length })}
           </span>
+        </div>
+        <div className="summary-week" aria-hidden>
+          {weekPct.map(({ d, p }, i) => (
+            <div key={i} className={i === 6 ? "is-today" : ""}>
+              <span className="wk-bar"><i style={{ height: `${Math.max(p, 0.04) * 100}%` }} /></span>
+              <small>{weekdayName(d.getDay(), "narrow")}</small>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -521,7 +534,8 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
 /* ------------------------------------------------------------ Habit sheet */
 
 const ICON_NAMES = Object.keys(HABIT_ICONS)
-const COLORS = ['#5fb35a', '#3fb59a', '#5aa9e6', '#9b7fe0', '#ee8fa8', '#f08c5a', '#e8b931', '#7a9b3b']
+// Muted, earthy colours that sit well next to the sage accent and the pixel sprites.
+const COLORS = ['#8fae84', '#6fa3a0', '#7f9cc2', '#a092c4', '#d4919c', '#d39b76', '#c9a85c', '#9a958c']
 const PRESETS: { key: TKey; s: Schedule }[] = [
   { key: 'pEveryDay', s: { type: 'daily', timesPerDay: 1 } },
   { key: 'pTwice', s: { type: 'daily', timesPerDay: 2 } },

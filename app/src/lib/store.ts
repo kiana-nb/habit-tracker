@@ -21,11 +21,11 @@ function seed(): AppData {
     ...h,
   })
   const habits: Habit[] = [
-    mk({ name: t('seedMeditate'), icon: spriteId('meditate'), color: '#ee8fa8', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['07:30', '22:00'], note: t('seedMorningNight') }),
-    mk({ name: t('seedSkin'), icon: spriteId('skincare'), color: '#3fb59a', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['08:00', '22:30'], note: t('seedMorningNight') }),
-    mk({ name: t('seedTeeth'), icon: spriteId('toothbrush'), color: '#5aa9e6', schedule: { type: 'daily', timesPerDay: 3 }, reminders: ['08:00', '14:30', '23:00'] }),
-    mk({ name: t('seedJournal'), icon: spriteId('journal'), color: '#e8b931', schedule: { type: 'daily', timesPerDay: 1 }, reminders: ['22:15'], note: t('seedJournalNote') }),
-    mk({ name: t('seedLearn'), icon: spriteId('laptop'), color: '#9b7fe0', schedule: { type: 'daily', timesPerDay: 1 }, reminders: ['18:00'], note: t('seedLearnNote') }),
+    mk({ name: t('seedMeditate'), icon: spriteId('meditate'), color: '#d4919c', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['07:30', '22:00'], note: t('seedMorningNight') }),
+    mk({ name: t('seedSkin'), icon: spriteId('skincare'), color: '#6fa3a0', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['08:00', '22:30'], note: t('seedMorningNight') }),
+    mk({ name: t('seedTeeth'), icon: spriteId('toothbrush'), color: '#7f9cc2', schedule: { type: 'daily', timesPerDay: 3 }, reminders: ['08:00', '14:30', '23:00'] }),
+    mk({ name: t('seedJournal'), icon: spriteId('journal'), color: '#c9a85c', schedule: { type: 'daily', timesPerDay: 1 }, reminders: ['22:15'], note: t('seedJournalNote') }),
+    mk({ name: t('seedLearn'), icon: spriteId('laptop'), color: '#a092c4', schedule: { type: 'daily', timesPerDay: 1 }, reminders: ['18:00'], note: t('seedLearnNote') }),
   ]
   const checkIns: AppData['checkIns'] = {}
   for (const h of habits) {
@@ -48,12 +48,15 @@ const SEED_RENAMES: Record<string, string> = {
   "مدیتیشن": "Meditation", "اسکین‌کر": "Skin care", "مسواک زدن": "Brush teeth", "ژورنال‌نویسی": "Journaling", "یادگیری در LinkedIn Learning": "LinkedIn Learning",
 }
 
+/** Earlier bright habit colours, mapped to the muted palette that matches the sage accent. */
+const COLOR_RENAMES: Record<string, string> = {"#5fb35a": "#8fae84", "#3fb59a": "#6fa3a0", "#5aa9e6": "#7f9cc2", "#9b7fe0": "#a092c4", "#ee8fa8": "#d4919c", "#f08c5a": "#d39b76", "#e8b931": "#c9a85c", "#7a9b3b": "#9a958c"}
+
 function load(): AppData {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const d = JSON.parse(raw) as AppData
-      const habits = d.habits.map((h) => (SEED_RENAMES[h.name] ? { ...h, name: SEED_RENAMES[h.name] } : h))
+      const habits = d.habits.map((h) => ({ ...h, name: SEED_RENAMES[h.name] ?? h.name, color: COLOR_RENAMES[h.color.toLowerCase()] ?? h.color }))
       return { ...d, habits, reminders: d.reminders ?? [], settings: { ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) } }
     }
   } catch {
@@ -73,7 +76,7 @@ export function useStore() {
     setData((d) => {
       if (h.id) return { ...d, habits: d.habits.map((x) => (x.id === h.id ? { ...x, ...h } as Habit : x)) }
       const full: Habit = {
-        icon: spriteId('plant'), color: '#5fb35a', schedule: { type: 'daily', timesPerDay: 1 },
+        icon: spriteId('plant'), color: '#8fae84', schedule: { type: 'daily', timesPerDay: 1 },
         note: '', reminders: [], startDate: toKey(today()), ...h, id: uid(), createdAt: Date.now(),
       }
       return { ...d, habits: [...d.habits, full] }

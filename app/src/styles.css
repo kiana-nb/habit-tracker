@@ -379,3 +379,15 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .greet-btn:active { transform: scale(.92); }
 .greet-icons { grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .icons button.sel { background: var(--accent-soft); border-color: var(--accent); }
+
+/* Summary card: last 7 days as small bars */
+.summary-text { flex: 1; }
+.summary-week { display: flex; align-items: flex-end; gap: 5px; flex: none; }
+.summary-week > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.wk-bar { position: relative; display: block; width: 8px; height: 44px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.wk-bar i { position: absolute; inset-inline: 0; bottom: 0; border-radius: inherit; background: color-mix(in srgb, var(--accent) 55%, var(--track)); }
+.summary-week .is-today .wk-bar i { background: var(--accent); }
+.summary-week small { font-size: 9.5px; color: var(--muted); line-height: 1; }
+.summary-week .is-today small { color: var(--accent-ink); font-weight: 700; }
+/* Partial check-ins: tinted cell with the count in the habit colour */
+.cell.part { font-weight: 800; }
