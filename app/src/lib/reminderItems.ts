@@ -40,7 +40,9 @@ export function repeatLabel(r: Pick<Reminder, 'repeat' | 'everyDays'>) {
   }
 }
 
+/** Minutes since midnight; a task with no time sorts after the timed ones. */
 export const minutesOf = (hhmm: string) => {
+  if (!hhmm) return 24 * 60
   const [h, m] = hhmm.split(':').map(Number)
   return h * 60 + m
 }

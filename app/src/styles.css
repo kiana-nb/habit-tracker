@@ -391,3 +391,98 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .summary-week .is-today small { color: var(--accent-ink); font-weight: 700; }
 /* Partial check-ins: tinted cell with the count in the habit colour */
 .cell.part { font-weight: 800; }
+
+/* ------------------------------------------------------------------ Rest days */
+.cell.rest { color: var(--faint); background: var(--surface); }
+.cell.rest:hover { color: var(--muted); }
+.mday.rest { background: repeating-linear-gradient(135deg, var(--surface), var(--surface) 4px, var(--surface-2) 4px, var(--surface-2) 8px); color: var(--faint); }
+.lg.rest { background: repeating-linear-gradient(135deg, var(--surface), var(--surface) 2px, var(--line-2) 2px, var(--line-2) 4px); }
+.rest-wd button.on { background: var(--surface-2); border-color: var(--line-2); color: var(--muted); font-weight: 600; }
+.rest-today { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.rest-today small { font-size: 11.5px; color: var(--muted); }
+
+/* ------------------------------------------------------------------ Categories */
+.cat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; flex: none; font-style: normal; }
+.cat-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.cat-filter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 18px -18px 0; padding: 0 18px 2px; }
+.cat-filter::-webkit-scrollbar { display: none; }
+.cat-filter button {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 500;
+  color: var(--ink-2); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); white-space: nowrap;
+}
+.cat-filter button.on { font-weight: 700; }
+.cat-filter button:first-child.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ghost-chip { border-style: dashed; color: var(--muted); }
+.cat-new { display: inline-flex; align-items: center; gap: 6px; }
+.sheet .cat-new input:not([type=time]):not([type=date]) { width: 140px; padding: 5px 10px; font-size: 13px; }
+.cat-hint { margin: -4px 0 12px; }
+.cat-list { display: flex; flex-direction: column; }
+.cat-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cat-row:last-child { border-bottom: 0; }
+.cat-row input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 15px; padding: 6px 0; }
+.cat-swatch { width: 22px; height: 22px; border-radius: 99px; flex: none; display: grid; place-items: center; }
+.cat-swatch.add { background: var(--surface-2); color: var(--muted); }
+.danger-chip { background: var(--danger-soft); color: var(--danger); border-color: transparent; font-weight: 600; }
+
+/* ------------------------------------------------------------------ Switch rows */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 12px 14px; background: var(--surface); border-radius: var(--r); font-size: 14px; cursor: pointer; }
+.switch-row > span { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.switch-row > span svg { color: var(--accent-ink); flex: none; }
+.switch { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; border-radius: 99px; background: var(--track); position: relative; cursor: pointer; transition: background-color .2s; }
+.switch::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 22px; height: 22px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(18px); }
+[dir='rtl'] .switch:checked::after { transform: translateX(-18px); }
+.switch-row + .tp { margin-top: 10px; }
+
+/* ------------------------------------------------------------------ Journal */
+.journal-card, .journal-row {
+  width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px 16px; text-align: start;
+  background: var(--card); border-radius: 18px; box-shadow: var(--shadow);
+}
+.journal-card:active, .journal-row:active { transform: scale(.99); }
+.journal-ico { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--warm-soft); color: var(--warm); }
+.journal-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.journal-body b { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
+.journal-body b em { font-style: normal; font-size: 15px; }
+.journal-body > span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.journal-card.has-text .journal-body > span, .journal-row.has-text .journal-body > span { color: var(--ink-2); }
+.journal-go { color: var(--faint); flex: none; }
+.journal-row { margin: 0 0 10px; }
+.journal-badge { background: var(--warm-soft); color: var(--warm); }
+.journal-sheet { min-height: 82dvh; display: flex; flex-direction: column; }
+.journal-title { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.journal-title small { font-size: 12px; color: var(--muted); }
+.moods { display: flex; justify-content: space-between; gap: 6px; }
+.moods button { flex: 1; aspect-ratio: 1; max-width: 58px; border-radius: 16px; font-size: 26px; background: var(--surface); filter: grayscale(.85); opacity: .7; transition: transform .15s, filter .15s, opacity .15s, background-color .15s; }
+.moods button:hover { opacity: 1; }
+.moods button.sel { filter: none; opacity: 1; background: var(--accent-soft); transform: scale(1.08); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sheet textarea.journal-text { flex: 1; min-height: 240px; margin-top: 16px; font-size: 16px; line-height: 2; padding: 14px 16px; border-radius: 14px; }
+.journal-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* ------------------------------------------------------------------ Today's tasks */
+.tasks { margin-top: 26px; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 10px; }
+.sec-head h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
+.sec-head h2 svg { color: var(--accent-ink); }
+.task-list { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 0 14px; }
+.task-list .rem { background: none; box-shadow: none; border-radius: 0; margin: 0; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.task-quick { display: flex; align-items: center; gap: 10px; padding: 8px 0; color: var(--muted); }
+.task-quick svg { flex: none; margin-inline: 2px; color: var(--accent); }
+.task-quick input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 15px; padding: 6px 0; }
+.task-quick input::placeholder { color: var(--muted); }
+.rem-time { display: inline-flex; align-items: center; gap: 3px; }
+.rem-meta { flex-wrap: wrap; }
+.rem-meta .cat-tag + svg { margin-inline-start: 6px; }
+
+/* ------------------------------------------------------------------ Chooser with journal */
+.chooser-opts .wide { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; text-align: start; padding: 14px 16px; gap: 12px; }
+.chooser-text { display: flex; flex-direction: column; gap: 2px; }
+
+/* Calendar: a small pen on days with a journal entry */
+.cal-day { position: relative; }
+.cal-jr { position: absolute; top: 4px; inset-inline-end: 4px; color: var(--warm); line-height: 0; }
+/* The switch is an <input>, so undo the sheet's text-field styling. */
+.sheet .switch-row input.switch { width: 46px; height: 28px; padding: 0; border: 0; border-radius: 99px; background: var(--track); box-shadow: none; }
+.sheet .switch-row input.switch:checked { background: var(--accent); }
+.sheet .switch-row input.switch:focus { box-shadow: 0 0 0 3px var(--accent-soft); }

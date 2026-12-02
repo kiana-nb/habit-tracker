@@ -1,11 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { AppData, Habit, Reminder } from '../types'
+import type { AppData, Category, Habit, JournalEntry, Lang, Reminder } from '../types'
 import { addDays, diffDays, fromKey, isDue, toKey, today } from './date'
-import { getLang, t } from './i18n'
+import { getLang, setLang, t } from './i18n'
 import { spriteId } from './icons'
 
 const KEY = 'habit-tracker:v1'
 const DEFAULT_SETTINGS: AppData['settings'] = { calendar: 'jalali', lang: 'fa', homeView: '4d', theme: 'system' }
+
+/** Starter categories, named in the given language (the saved one, which may not be applied yet). */
+const defaultCategories = (lang: Lang = getLang()): Category[] => {
+  const prev = getLang()
+  setLang(lang)
+  const cats = [
+    { id: 'self', name: t('catSelf'), color: '#d4919c' },
+    { id: 'growth', name: t('catGrowth'), color: '#a092c4' },
+    { id: 'work', name: t('catWork'), color: '#7f9cc2' },
+  ]
+  setLang(prev)
+  return cats
+}
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 
@@ -21,11 +34,11 @@ function seed(): AppData {
     ...h,
   })
   const habits: Habit[] = [
-    mk({ name: t('seedMeditate'), icon: spriteId('meditate'), color: '#d4919c', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['07:30', '22:00'], note: t('seedMorningNight') }),
-    mk({ name: t('seedSkin'), icon: spriteId('skincare'), color: '#6fa3a0', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['08:00', '22:30'], note: t('seedMorningNight') }),
-    mk({ name: t('seedTeeth'), icon: spriteId('toothbrush'), color: '#7f9cc2', schedule: { type: 'daily', timesPerDay: 3 }, reminders: ['08:00', '14:30', '23:00'] }),
-    mk({ name: t('seedJournal'), icon: spriteId('journal'), color: '#c9a85c', schedule: { type: 'daily', timesPerDay: 1 }, reminders: ['22:15'], note: t('seedJournalNote') }),
-    mk({ name: t('seedLearn'), icon: spriteId('laptop'), color: '#a092c4', schedule: { type: 'daily', timesPerDay: 1 }, reminders: ['18:00'], note: t('seedLearnNote') }),
+    mk({ name: t('seedMeditate'), icon: spriteId('meditate'), color: '#d4919c', categoryId: 'self', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['07:30', '22:00'], note: t('seedMorningNight') }),
+    mk({ name: t('seedSkin'), icon: spriteId('skincare'), color: '#6fa3a0', categoryId: 'self', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['08:00', '22:30'], note: t('seedMorningNight') }),
+    mk({ name: t('seedTeeth'), icon: spriteId('toothbrush'), color: '#7f9cc2', categoryId: 'self', schedule: { type: 'daily', timesPerDay: 3 }, reminders: ['08:00', '14:30', '23:00'] }),
+    mk({ name: t('seedJournal'), icon: spriteId('journal'), color: '#c9a85c', categoryId: 'growth', linkJournal: true, schedule: { type: 'daily', timesPerDay: 1, restDays: [4, 5] }, reminders: ['22:15'], note: t('seedJournalNote') }),
+    mk({ name: t('seedLearn'), icon: spriteId('laptop'), color: '#a092c4', categoryId: 'growth', schedule: { type: 'daily', timesPerDay: 1 }, reminders: ['18:00'], note: t('seedLearnNote') }),
   ]
   const checkIns: AppData['checkIns'] = {}
   for (const h of habits) {
@@ -39,8 +52,9 @@ function seed(): AppData {
   const reminders: Reminder[] = [
     { id: uid(), title: t('seedRem1'), note: '', date: toKey(addDays(t0, 1)), time: '10:00', repeat: 'none', createdAt: Date.now() },
     { id: uid(), title: t('seedRem2'), note: t('seedRem2Note'), date: toKey(addDays(t0, -2)), time: '20:30', repeat: 'weekly', createdAt: Date.now() },
+    { id: uid(), title: t('seedTask'), note: '', date: toKey(t0), time: '', repeat: 'none', categoryId: 'work', createdAt: Date.now() },
   ]
-  return { version: 1, habits, checkIns, reminders, settings: { ...DEFAULT_SETTINGS, lang: getLang() } }
+  return { version: 1, habits, checkIns, reminders, settings: { ...DEFAULT_SETTINGS, lang: getLang() }, categories: defaultCategories(), journal: {} }
 }
 
 /** Seeded habits were first named in Persian; their titles are now English in both languages. */
@@ -56,8 +70,14 @@ function load(): AppData {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const d = JSON.parse(raw) as AppData
-      const habits = d.habits.map((h) => ({ ...h, name: SEED_RENAMES[h.name] ?? h.name, color: COLOR_RENAMES[h.color.toLowerCase()] ?? h.color }))
-      return { ...d, habits, reminders: d.reminders ?? [], settings: { ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) } }
+      const habits = d.habits.map((h) => ({
+        ...h,
+        name: SEED_RENAMES[h.name] ?? h.name,
+        color: COLOR_RENAMES[h.color.toLowerCase()] ?? h.color,
+        // The journal habit ticks itself when an entry is written, unless the user turned that off.
+        linkJournal: h.linkJournal ?? h.icon === spriteId('journal'),
+      }))
+      return { ...d, habits, reminders: d.reminders ?? [], categories: d.categories ?? defaultCategories(d.settings?.lang), journal: d.journal ?? {}, settings: { ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) } }
     }
   } catch {
     /* fall through to seed data */
@@ -99,7 +119,11 @@ export function useStore() {
       const forHabit = { ...(d.checkIns[h.id] ?? {}) }
       if (next === 0) delete forHabit[key]
       else forHabit[key] = next
-      return { ...d, checkIns: { ...d.checkIns, [h.id]: forHabit } }
+      // Checking in on a skipped day means it was not a rest day after all.
+      const habits = next > 0
+        ? d.habits.map((x) => (x.id === h.id && x.skips?.includes(key) ? { ...x, skips: x.skips.filter((k) => k !== key) } : x))
+        : d.habits
+      return { ...d, habits, checkIns: { ...d.checkIns, [h.id]: forHabit } }
     })
   }, [])
 
@@ -138,10 +162,75 @@ export function useStore() {
     }))
   }, [])
 
+  /** Marks or unmarks one day as a rest day for a habit (and clears that day's check-ins). */
+  const toggleSkip = useCallback((id: string, key: string) => {
+    setData((d) => {
+      const h = d.habits.find((x) => x.id === id)
+      if (!h) return d
+      const skipping = !h.skips?.includes(key)
+      const skips = skipping ? [...(h.skips ?? []), key] : (h.skips ?? []).filter((k) => k !== key)
+      const forHabit = { ...(d.checkIns[id] ?? {}) }
+      if (skipping) delete forHabit[key]
+      return { ...d, habits: d.habits.map((x) => (x.id === id ? { ...x, skips } : x)), checkIns: { ...d.checkIns, [id]: forHabit } }
+    })
+  }, [])
+
+  /** Adds a category (no id) or renames / recolours one; returns the id. */
+  const upsertCategory = useCallback((c: Partial<Category> & Pick<Category, 'name'>) => {
+    const id = c.id ?? uid()
+    setData((d) => c.id
+      ? { ...d, categories: d.categories.map((x) => (x.id === c.id ? { ...x, ...c } : x)) }
+      : { ...d, categories: [...d.categories, { color: '#9a958c', ...c, id }] })
+    return id
+  }, [])
+
+  /** Removes a category; its habits and tasks become uncategorised. */
+  const removeCategory = useCallback((id: string) => {
+    setData((d) => ({
+      ...d,
+      categories: d.categories.filter((c) => c.id !== id),
+      habits: d.habits.map((h) => (h.categoryId === id ? { ...h, categoryId: undefined } : h)),
+      reminders: d.reminders.map((r) => (r.categoryId === id ? { ...r, categoryId: undefined } : r)),
+    }))
+  }, [])
+
+  /**
+   * Saves the journal entry for a day. A non-empty entry also checks off the habits linked to the
+   * journal for that day; an entry with no text and no mood is dropped.
+   */
+  const saveJournal = useCallback((key: string, entry: Partial<JournalEntry>) => {
+    setData((d) => {
+      const merged: JournalEntry = { ...(d.journal[key] ?? { text: '' }), ...entry, updatedAt: Date.now() }
+      const journal = { ...d.journal }
+      if (!merged.text.trim() && !merged.mood) delete journal[key]
+      else journal[key] = merged
+      let checkIns = d.checkIns
+      if (merged.text.trim()) {
+        for (const h of d.habits) {
+          if (!h.linkJournal) continue
+          const cur = checkIns[h.id]?.[key] ?? 0
+          if (cur < h.schedule.timesPerDay) checkIns = { ...checkIns, [h.id]: { ...(checkIns[h.id] ?? {}), [key]: h.schedule.timesPerDay } }
+        }
+      }
+      return { ...d, journal, checkIns }
+    })
+  }, [])
+
+  const clearJournal = useCallback((key: string) => {
+    setData((d) => {
+      const journal = { ...d.journal }
+      delete journal[key]
+      return { ...d, journal }
+    })
+  }, [])
+
   const replaceAll = useCallback((next: AppData) => setData(next), [])
   const resetDemo = useCallback(() => setData(seed()), [])
 
-  return { data, upsertHabit, deleteHabit, cycle, setSettings, reorder, upsertReminder, deleteReminder, toggleReminder, replaceAll, resetDemo }
+  return {
+    data, upsertHabit, deleteHabit, cycle, setSettings, reorder, upsertReminder, deleteReminder, toggleReminder,
+    toggleSkip, upsertCategory, removeCategory, saveJournal, clearJournal, replaceAll, resetDemo,
+  }
 }
 
 /** Manual order when set, otherwise priority, then creation time. New habits go last. */
@@ -200,5 +289,8 @@ export function exportCSV(data: AppData) {
 export function parseImport(text: string): AppData {
   const j = JSON.parse(text)
   if (!Array.isArray(j.habits) || typeof j.checkIns !== 'object') throw new Error('invalid backup file')
-  return { version: 1, habits: j.habits, checkIns: j.checkIns, reminders: Array.isArray(j.reminders) ? j.reminders : [], settings: { ...DEFAULT_SETTINGS, ...(j.settings as Partial<AppData['settings']>) } }
+  return { version: 1, habits: j.habits, checkIns: j.checkIns, reminders: Array.isArray(j.reminders) ? j.reminders : [],
+    categories: Array.isArray(j.categories) ? j.categories : defaultCategories(j.settings?.lang),
+    journal: j.journal && typeof j.journal === 'object' ? j.journal : {},
+    settings: { ...DEFAULT_SETTINGS, ...(j.settings as Partial<AppData['settings']>) } }
 }

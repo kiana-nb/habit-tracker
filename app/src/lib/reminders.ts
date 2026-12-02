@@ -62,7 +62,7 @@ function tick(data: AppData) {
   }
   // Standalone reminders.
   for (const r of data.reminders ?? []) {
-    if (!occursOn(r, today()) || isDoneOn(r, today())) continue
+    if (!r.time || !occursOn(r, today()) || isDoneOn(r, today())) continue
     const key = `rem:${r.id}|${dayKey}|${r.time}`
     const diff = nowMin - minutesOf(r.time)
     if (fired[key] || diff < 0 || diff > GRACE_MIN) continue
@@ -101,7 +101,7 @@ export function nextReminder(data: AppData): { habit: Habit; time: string } | nu
     }
   }
   for (const r of data.reminders ?? []) {
-    if (!occursOn(r, today()) || isDoneOn(r, today())) continue
+    if (!r.time || !occursOn(r, today()) || isDoneOn(r, today())) continue
     const m = minutesOf(r.time)
     if (m > nowMin && (!best || m < best.m)) best = { habit: { name: r.title } as Habit, time: r.time, m }
   }

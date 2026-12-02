@@ -107,13 +107,26 @@ export const satIndex = (d: Date) => (d.getDay() + 1) % 7
 export const weekHeaders = () =>
   getLang() === 'fa' ? ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'] : ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr']
 
-export function isDue(h: Habit, d: Date) {
+/** Due by the repeat rule alone, before rest days and one-off skips. */
+function scheduledOn(h: Habit, d: Date) {
   const start = fromKey(h.startDate)
   if (diffDays(d, start) < 0) return false
   const s = h.schedule
   if (s.type === 'daily') return true
   if (s.type === 'interval') return diffDays(d, start) % Math.max(1, s.everyDays ?? 1) === 0
   return (s.weekdays ?? []).includes(d.getDay())
+}
+
+/** Why a normally scheduled day is off: a weekly rest day or a one-off skip. */
+export function restReason(h: Habit, d: Date): 'rest' | 'skip' | null {
+  if (!scheduledOn(h, d)) return null
+  if (h.skips?.includes(toKey(d))) return 'skip'
+  if (h.schedule.type !== 'weekdays' && h.schedule.restDays?.includes(d.getDay())) return 'rest'
+  return null
+}
+
+export function isDue(h: Habit, d: Date) {
+  return scheduledOn(h, d) && !restReason(h, d)
 }
 
 /** Weekday name for a JS weekday number (0 = Sunday). 2023-01-01 was a Sunday. */
@@ -128,5 +141,8 @@ export function scheduleLabel(h: Habit) {
     const w = s.weekdays ?? []
     base = w.length === 1 ? t('sWeeklyOn', { d: weekdayName(w[0]) }) : w.length === 7 ? t('sEveryDay') : t('sWeeklyN', { n: w.length })
   }
-  return s.timesPerDay > 1 ? `${base} · ${t('sTimes', { n: s.timesPerDay })}` : base
+  if (s.timesPerDay > 1) base = `${base} · ${t('sTimes', { n: s.timesPerDay })}`
+  const rest = s.type !== 'weekdays' ? s.restDays ?? [] : []
+  if (rest.length) base = `${base} · ${t('restOn', { d: [...rest].sort((a, b) => ((a + 1) % 7) - ((b + 1) % 7)).map((n) => weekdayName(n)).join(getLang() === 'fa' ? '، ' : ', ') })}`
+  return base
 }

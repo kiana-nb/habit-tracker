@@ -8,6 +8,8 @@ export interface Schedule {
   weekdays?: number[]
   /** How many check-ins make a day "done" (e.g. 2 = twice a day). */
   timesPerDay: number
+  /** For 'daily' and 'interval': JS weekdays with no check-in expected (rest days). */
+  restDays?: number[]
 }
 
 export type Priority = 1 | 2 | 3 | 4
@@ -28,6 +30,25 @@ export interface Habit {
   createdAt: number
   /** Manual position in the list (set by long-press drag). */
   order?: number
+  /** One-off rest days (date keys): not expected, and they don't break the streak. */
+  skips?: string[]
+  categoryId?: string
+  /** Writing a journal entry for a day checks this habit off for that day. */
+  linkJournal?: boolean
+}
+
+export interface Category {
+  id: string
+  name: string
+  color: string
+}
+
+export type Mood = 1 | 2 | 3 | 4 | 5
+
+export interface JournalEntry {
+  text: string
+  mood?: Mood
+  updatedAt: number
 }
 
 /** checkIns[habitId][dateKey] = count */
@@ -59,7 +80,9 @@ export interface Reminder {
   /** First occurrence, local date key YYYY-MM-DD. */
   date: string
   /** HH:mm */
+  /** HH:mm, or '' for a task with no reminder time. */
   time: string
+  categoryId?: string
   repeat: ReminderRepeat
   /** For 'everyN'. */
   everyDays?: number
@@ -76,4 +99,7 @@ export interface AppData {
   checkIns: CheckIns
   reminders: Reminder[]
   settings: Settings
+  categories: Category[]
+  /** journal[dateKey] */
+  journal: Record<string, JournalEntry>
 }

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { AlarmClock, Check, ChevronLeft, ChevronRight, Plus } from './lib/ui-icons'
+import { ChevronLeft, ChevronRight, NotebookPen, Plus } from './lib/ui-icons'
 import type { Reminder } from './types'
-import { addDays, dayNum, diffDays, fromKey, gregDayNum, isDue, longDate, monthDays, monthLabel, satIndex, toKey, today, weekHeaders } from './lib/date'
+import { addDays, dayNum, diffDays, fromKey, gregDayNum, isDue, longDate, monthDays, monthLabel, restReason, satIndex, toKey, today, weekHeaders } from './lib/date'
 import { isRtl, num, t } from './lib/i18n'
-import { fmtTime, isDoneOn, minutesOf, occursOn } from './lib/reminderItems'
+import { isDoneOn, minutesOf, occursOn } from './lib/reminderItems'
 import { sortHabits, type useStore } from './lib/store'
-import { Badge, DayCell } from './parts'
+import { Badge, DayCell, moodEmoji } from './parts'
+import { TaskRow } from './Reminders'
 
 type Store = ReturnType<typeof useStore>
 
@@ -13,15 +14,16 @@ type Store = ReturnType<typeof useStore>
  * Month calendar. Each day shows its reminders as small bars and how much of the day's habits were done.
  * Tapping a day shows that day's plan below; tapping the selected day again opens "add for this day".
  */
-export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabit, onEditReminder }: {
+export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabit, onEditReminder, onOpenJournal }: {
   store: Store
   selected: string
   onSelect: (key: string) => void
   onAddFor: (key: string) => void
   onOpenHabit: (id: string) => void
   onEditReminder: (r: Reminder) => void
+  onOpenJournal: (key: string) => void
 }) {
-  const { habits, reminders, checkIns, settings } = store.data
+  const { habits, reminders, checkIns, settings, journal, categories } = store.data
   const cal = settings.calendar
   const tday = today()
   const tKey = toKey(tday)
@@ -45,7 +47,8 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
 
   const sel = fromKey(selected)
   const selRems = remindersOn(sel)
-  const selHabits = sorted.filter((h) => isDue(h, sel))
+  // Rest days stay listed (with a moon) so a rest can be seen and undone.
+  const selHabits = sorted.filter((h) => isDue(h, sel) || restReason(h, sel))
   const canCheck = diffDays(sel, tday) <= 0
   const goToday = () => { setAnchor(tday); onSelect(tKey) }
 
@@ -77,6 +80,7 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
                   <span key={r.id} className={`cal-ev ${isDoneOn(r, d) ? 'done' : ''}`}>{r.title}</span>
                 ))}
                 {rems.length > 2 && <span className="cal-more">+{num(rems.length - 2)}</span>}
+                {journal[k] && <span className="cal-jr" aria-hidden><NotebookPen size={9} /></span>}
                 {p !== null && <span className="cal-prog"><i style={{ width: `${Math.round(p * 100)}%` }} /></span>}
               </button>
             )
@@ -90,26 +94,25 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
           <button className="chip sel" onClick={() => onAddFor(selected)}><Plus size={14} />{t('add')}</button>
         </div>
 
+        {canCheck && (
+          <button className={`journal-row ${journal[selected] ? 'has-text' : ''}`} onClick={() => onOpenJournal(selected)}>
+            <span className="journal-ico"><NotebookPen size={17} /></span>
+            <span className="journal-body">
+              <b>{t('journal')}{journal[selected]?.mood && <em>{moodEmoji(journal[selected].mood)}</em>}</b>
+              <span dir="auto">{journal[selected]?.text.trim() || t('journalPrompt')}</span>
+            </span>
+          </button>
+        )}
+
         {!selRems.length && !selHabits.length && (
           <button className="empty small" onClick={() => onAddFor(selected)}>{t('dayEmpty')}</button>
         )}
 
         {selRems.length > 0 && <h2 className="agenda-h">{t('remTab')}</h2>}
-        {selRems.map((r) => {
-          const done = isDoneOn(r, sel)
-          return (
-            <article key={r.id} className={`rem ${done ? 'done' : ''}`}>
-              {canCheck
-                ? <button className="rem-check" onClick={() => store.toggleReminder(r.id, selected)} aria-label={t('remDone')}>{done && <Check size={15} strokeWidth={3} />}</button>
-                : <span className="rem-check future"><AlarmClock size={15} /></span>}
-              <button className="rem-body" onClick={() => onEditReminder(r)}>
-                <b>{r.title}</b>
-                {r.note && <span className="rem-note">{r.note}</span>}
-              </button>
-              <span className="rem-time">{fmtTime(r.time)}</span>
-            </article>
-          )
-        })}
+        {selRems.map((r) => (
+          <TaskRow key={r.id} r={r} day={sel} categories={categories}
+            onToggle={() => store.toggleReminder(r.id, selected)} onEdit={() => onEditReminder(r)} />
+        ))}
 
         {selHabits.length > 0 && <h2 className="agenda-h">{t('habitsH')}</h2>}
         {selHabits.map((h) => (

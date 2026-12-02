@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { AlarmClock, CalendarDays, Check, ChevronDown, Plus, Repeat, X } from './lib/ui-icons'
-import type { CalendarMode, Reminder, ReminderRepeat } from './types'
+import { AlarmClock, Bell, CalendarDays, Check, ChevronDown, ListTodo, Plus, Repeat, X } from './lib/ui-icons'
+import type { CalendarMode, Category, Reminder, ReminderRepeat } from './types'
 import { addDays, diffDays, fromKey, longDate, shortDate, toKey, today } from './lib/date'
 import { DatePicker } from './DatePicker'
 import { TimePicker } from './TimePicker'
 import { num, t, type TKey } from './lib/i18n'
 import { fmtTime, isDoneOn, minutesOf, nextOccurrence, occursOn, repeatLabel } from './lib/reminderItems'
 import type { useStore } from './lib/store'
+import { CategoryPicker } from './parts'
 
 type Store = ReturnType<typeof useStore>
 
@@ -18,6 +19,39 @@ function relDate(d: Date, cal: CalendarMode) {
 }
 
 const byTime = (a: Reminder, b: Reminder) => minutesOf(a.time) - minutesOf(b.time)
+
+/** One task or reminder row with a round check, its category, repeat and time. */
+export function TaskRow({ r, day, label, categories, onToggle, onEdit }: {
+  r: Reminder
+  day: Date
+  label?: string
+  categories: Category[]
+  onToggle: () => void
+  onEdit: () => void
+}) {
+  const isDone = isDoneOn(r, day)
+  const canCheck = diffDays(day, today()) <= 0
+  const cat = categories.find((c) => c.id === r.categoryId)
+  return (
+    <article className={`rem ${isDone ? 'done' : ''}`}>
+      {canCheck
+        ? <button className="rem-check" onClick={onToggle} aria-label={t('remDone')}>{isDone && <Check size={15} strokeWidth={3} />}</button>
+        : <span className="rem-check future"><AlarmClock size={15} /></span>}
+      <button className="rem-body" onClick={onEdit}>
+        <b>{r.title}</b>
+        {r.note && <span className="rem-note">{r.note}</span>}
+        {(cat || r.repeat !== 'none' || label) && (
+          <span className="rem-meta">
+            {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
+            {r.repeat !== 'none' && <><Repeat size={12} />{repeatLabel(r)}</>}
+            {label && <em>{label}</em>}
+          </span>
+        )}
+      </button>
+      {r.time && <span className="rem-time"><Bell size={11} />{fmtTime(r.time)}</span>}
+    </article>
+  )
+}
 
 export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit: (r: Reminder) => void; onAdd: () => void }) {
   const { reminders, settings } = store.data
@@ -35,26 +69,10 @@ export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit
     .sort((a, b) => a.d.getTime() - b.d.getTime() || byTime(a.r, b.r))
   const done = reminders.filter((r) => r.repeat === 'none' && r.done && !occursOn(r, tday))
 
-  const Row = ({ r, day, label }: { r: Reminder; day: Date; label?: string }) => {
-    const isDone = isDoneOn(r, day)
-    const canCheck = diffDays(day, tday) <= 0
-    return (
-      <article className={`rem ${isDone ? 'done' : ''}`}>
-        {canCheck
-          ? <button className="rem-check" onClick={() => store.toggleReminder(r.id, toKey(day))} aria-label={t('remDone')}>{isDone && <Check size={15} strokeWidth={3} />}</button>
-          : <span className="rem-check future"><AlarmClock size={15} /></span>}
-        <button className="rem-body" onClick={() => onEdit(r)}>
-          <b>{r.title}</b>
-          {r.note && <span className="rem-note">{r.note}</span>}
-          <span className="rem-meta">
-            {r.repeat !== 'none' && <><Repeat size={12} />{repeatLabel(r)}</>}
-            {label && <em>{label}</em>}
-          </span>
-        </button>
-        <span className="rem-time">{fmtTime(r.time)}</span>
-      </article>
-    )
-  }
+  const Row = ({ r, day, label }: { r: Reminder; day: Date; label?: string }) => (
+    <TaskRow r={r} day={day} label={label} categories={store.data.categories}
+      onToggle={() => store.toggleReminder(r.id, toKey(day))} onEdit={() => onEdit(r)} />
+  )
 
   const empty = reminders.length === 0
   const pending = todays.filter((r) => !isDoneOn(r, tday)).length + overdue.length
@@ -106,8 +124,10 @@ const REPEATS: { v: ReminderRepeat; k: TKey }[] = [
   { v: 'none', k: 'rOnce' }, { v: 'daily', k: 'rDaily' }, { v: 'weekly', k: 'rWeekly' }, { v: 'everyN', k: 'rEveryN' },
 ]
 
-export function ReminderSheet({ reminder, initialDate, cal, onClose, onSave, onDelete }: {
+export function ReminderSheet({ reminder, initialDate, cal, categories, onCreateCategory, onClose, onSave, onDelete }: {
   reminder?: Reminder
+  categories: Category[]
+  onCreateCategory: (name: string) => string
   /** Date for a new reminder, e.g. the day picked in the calendar. */
   initialDate?: string
   cal: CalendarMode
@@ -120,7 +140,10 @@ export function ReminderSheet({ reminder, initialDate, cal, onClose, onSave, onD
   const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
   const [title, setTitle] = useState(reminder?.title ?? '')
   const [date, setDate] = useState(reminder?.date ?? (initialDate && initialDate > tKey ? initialDate : tKey))
-  const [time, setTime] = useState(reminder?.time ?? nextHour)
+  const [time, setTime] = useState(reminder?.time || nextHour)
+  /** A task only gets a notification when it has a time. */
+  const [timed, setTimed] = useState(!!reminder?.time)
+  const [categoryId, setCategoryId] = useState(reminder?.categoryId)
   const [repeat, setRepeat] = useState<ReminderRepeat>(reminder?.repeat ?? 'none')
   const [everyDays, setEveryDays] = useState(reminder?.everyDays ?? 2)
   const [note, setNote] = useState(reminder?.note ?? '')
@@ -129,7 +152,7 @@ export function ReminderSheet({ reminder, initialDate, cal, onClose, onSave, onD
 
   const save = () => {
     if (!title.trim()) return
-    onSave({ id: reminder?.id, title: title.trim(), date, time, repeat, everyDays: repeat === 'everyN' ? everyDays : undefined, note })
+    onSave({ id: reminder?.id, title: title.trim(), date, time: timed ? time : '', categoryId, repeat, everyDays: repeat === 'everyN' ? everyDays : undefined, note })
   }
 
   return (
@@ -139,7 +162,7 @@ export function ReminderSheet({ reminder, initialDate, cal, onClose, onSave, onD
         <div className="sheet-head">
           <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
           <b>{reminder ? t('editReminder') : t('newReminder')}</b>
-          <span className="badge rem-badge"><AlarmClock size={19} /></span>
+          <span className="badge rem-badge"><ListTodo size={19} /></span>
         </div>
 
         <label className="lbl">{t('remTitle')}</label>
@@ -160,8 +183,14 @@ export function ReminderSheet({ reminder, initialDate, cal, onClose, onSave, onD
         )}
         {!picking && <p className="date-hint">{longDate(fromKey(date), cal)}</p>}
 
-        <label className="lbl">{t('time')}</label>
-        <TimePicker value={time} onChange={setTime} />
+        <label className="switch-row">
+          <span><Bell size={15} />{t('remindAt')}</span>
+          <input type="checkbox" className="switch" checked={timed} onChange={(e) => setTimed(e.target.checked)} />
+        </label>
+        {timed && <TimePicker value={time} onChange={setTime} />}
+
+        <label className="lbl">{t('category')}</label>
+        <CategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory} />
 
         <label className="lbl">{t('repeat')}</label>
         <div className="chips">
