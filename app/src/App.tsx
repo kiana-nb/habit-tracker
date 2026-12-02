@@ -6,7 +6,7 @@ import {
   ArrowLeft, ArrowRight, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, Download, FileSpreadsheet,
   FlaskConical, Flame, GripVertical, HardDrive, House, Languages, ListTodo, Moon, NotebookPen, Pencil, Plus, Settings, Sparkles,
   Sun, Sunset, Tags, Trash2, Trophy, TrendingUp, Upload, X, type UiIcon,
-  Settings2, Library as LibraryIcon,
+  Settings2, Library as LibraryIcon, Eye, EyeOff,
 } from './lib/ui-icons'
 import type { AppData, CalendarMode, Category, Theme, Habit, HomeSection, HomeView, Lang, LibItem, Priority, Reminder, Schedule } from './types'
 import { RemindersScreen, ReminderSheet, TaskRow } from './Reminders'
@@ -393,7 +393,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
         </div>
       )}
 
-      {homeOrder(data.settings.homeOrder).map((sec) => ({
+      {homeOrder(data.settings.homeOrder).filter((sec) => !data.settings.homeHidden?.includes(sec)).map((sec) => ({
         habits: (
           <Fragment key="habits">
           <div className={`strip v-${view}`} style={grid}>
@@ -1048,21 +1048,28 @@ function homeOrder(saved?: HomeSection[]): HomeSection[] {
 function HomeOrderPanel({ store }: { store: Store }) {
   const order = homeOrder(store.data.settings.homeOrder)
   const dnd = useLongPressReorder(order, (ids) => store.setSettings({ homeOrder: ids as HomeSection[] }))
-  const custom = order.some((x, i) => x !== HOME_SECTIONS[i])
+  const hidden = store.data.settings.homeHidden ?? []
+  const toggleHidden = (sec: HomeSection) =>
+    store.setSettings({ homeHidden: hidden.includes(sec) ? hidden.filter((x) => x !== sec) : [...hidden, sec] })
+  const custom = order.some((x, i) => x !== HOME_SECTIONS[i]) || hidden.length > 0
   return (
     <section className="panel">
       <h3><Ico I={House} />{t('homeOrder')}</h3>
       <p className="muted small">{t('homeOrderHint')}</p>
       <ol className="order-list">
         {(dnd.order as HomeSection[]).map((sec, i) => (
-          <li key={sec} className={dnd.dragId === sec ? 'dragging' : ''} style={dnd.styleFor(sec)} {...dnd.bind(sec)}>
+          <li key={sec} className={`${dnd.dragId === sec ? 'dragging' : ''} ${hidden.includes(sec) ? 'off' : ''}`} style={dnd.styleFor(sec)} {...dnd.bind(sec)}>
             <span className="order-n">{num(i + 1)}</span>
             <b>{t(HOME_LABEL[sec])}</b>
+            <button className="icon-btn order-eye" onClick={() => toggleHidden(sec)} aria-pressed={!hidden.includes(sec)}
+              aria-label={t(hidden.includes(sec) ? 'showSection' : 'hideSection')} title={t(hidden.includes(sec) ? 'showSection' : 'hideSection')}>
+              {hidden.includes(sec) ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
             <GripVertical size={18} className="order-grip" />
           </li>
         ))}
       </ol>
-      {custom && <button className="link-btn" onClick={() => store.setSettings({ homeOrder: undefined })}>{t('resetOrder')}</button>}
+      {custom && <button className="link-btn" onClick={() => store.setSettings({ homeOrder: undefined, homeHidden: undefined })}>{t('resetOrder')}</button>}
     </section>
   )
 }

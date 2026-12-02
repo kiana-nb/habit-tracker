@@ -70,6 +70,8 @@ export interface Settings {
   greetIcon?: string
   /** Order of the sections on Today, top to bottom. Missing sections are added at the end. */
   homeOrder?: HomeSection[]
+  /** Sections left off Today. */
+  homeHidden?: HomeSection[]
 }
 
 export type HomeSection = 'habits' | 'journal' | 'continue' | 'tasks'
