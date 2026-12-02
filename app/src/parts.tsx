@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Ban, Check, Moon, Plus, X } from './lib/ui-icons'
 import type { Category, Habit, Mood } from './types'
 import { isDue, restReason } from './lib/date'
@@ -31,7 +31,7 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           <button className={tab === 'emojis' ? 'on' : ''} onClick={() => setTab('emojis')}>{t('emojis')}</button>
         </div>
       </div>
-      {allowNone && (
+      {allowNone && tab !== 'pixel' && (
         <div className="icons">
           <button className={!value ? 'sel' : ''} onClick={() => onChange(undefined)} aria-label={t('noIcon')} title={t('noIcon')}>
             <Ban size={18} />
@@ -39,22 +39,7 @@ export function IconPicker({ value, onChange, color, allowNone }: {
         </div>
       )}
       {tab === 'pixel'
-        ? (
-          <div className="icon-groups">
-            {groups.map((g) => (
-              <section key={g.key}>
-                <h4>{t(('grp' + g.key) as Parameters<typeof t>[0])}</h4>
-                <div className="icons">
-                  {g.names.map(spriteId).map((i) => (
-                    <button key={i} className={value === i ? 'sel' : ''} style={selStyle(value === i)} onClick={() => onChange(i)}>
-                      <HabitIcon icon={i} size={20} />
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )
+        ? <SpritePager groups={groups} value={value} onChange={onChange} selStyle={selStyle} allowNone={allowNone} />
         : (
           <div className="icons">
             {choices.map((i) => (
@@ -65,6 +50,69 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           </div>
         )}
     </>
+  )
+}
+
+/** Pixel sprites, one group per page: two rows, swipe sideways or tap a group name to move. */
+function SpritePager({ groups, value, onChange, selStyle, allowNone }: {
+  groups: { key: string; names: string[] }[]
+  value?: string
+  onChange: (icon: string | undefined) => void
+  selStyle: (on: boolean) => CSSProperties | undefined
+  allowNone?: boolean
+}) {
+  const pager = useRef<HTMLDivElement>(null)
+  const chips = useRef<HTMLDivElement>(null)
+  const start = Math.max(0, groups.findIndex((g) => value && g.names.includes(value.slice(2))))
+  const [page, setPage] = useState(start)
+
+  const go = (i: number, smooth = true) => {
+    const el = pager.current?.children[i] as HTMLElement | undefined
+    el?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', inline: 'start', block: 'nearest' })
+  }
+  // Open on the group that holds the current icon.
+  useEffect(() => { go(start, false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Keep the active group name in view.
+  useEffect(() => {
+    const chip = chips.current?.querySelector<HTMLElement>(`[data-i="${page}"]`)
+    chip?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+  }, [page])
+
+  // scrollLeft is negative in RTL, so use its size.
+  const onScroll = () => {
+    const el = pager.current
+    if (!el) return
+    const i = Math.round(Math.abs(el.scrollLeft) / el.clientWidth)
+    if (i !== page) setPage(i)
+  }
+
+  return (
+    <div className="sprite-pager">
+      <div className="pager-chips" ref={chips}>
+        {allowNone && (
+          <button className={`none ${!value ? 'on' : ''}`} onClick={() => onChange(undefined)}><Ban size={13} />{t('noIcon')}</button>
+        )}
+        {groups.map((g, i) => (
+          <button key={g.key} data-i={i} className={page === i ? 'on' : ''} onClick={() => go(i)}>
+            {t(('grp' + g.key) as Parameters<typeof t>[0])}
+          </button>
+        ))}
+      </div>
+      <div className="pager" ref={pager} onScroll={onScroll}>
+        {groups.map((g) => (
+          <div className="icons pager-page" key={g.key}>
+            {g.names.map(spriteId).map((i) => (
+              <button key={i} className={value === i ? 'sel' : ''} style={selStyle(value === i)} onClick={() => onChange(i)}>
+                <HabitIcon icon={i} size={20} />
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="pager-dots" aria-hidden>
+        {groups.map((g, i) => <i key={g.key} className={page === i ? 'on' : ''} />)}
+      </div>
+    </div>
   )
 }
 
