@@ -4,7 +4,7 @@ import {
   Gamepad2, Gift, Globe, GripVertical, HardDrive, Heart, Hourglass, House, Languages, Laptop, LayoutGrid, Leaf, Lightbulb, Moon,
   Music, NotebookPen, Pencil, Phone, Plus, Repeat, Settings, Smile, Sparkles, Sun, Sunset, Target, TreePine, TrendingUp, Trophy,
   Upload, X, Zap, ListTodo, Tags, Trash2, type LucideIcon,
-  Ban, Settings2, Film, Tv, GraduationCap, Plane, Link2, Library, ExternalLink, Play, Bookmark,
+  Ban, Settings2, ChevronUp, Film, Tv, GraduationCap, Plane, Link2, Library, ExternalLink, Play, Bookmark, Search,
 } from 'lucide-react'
 
 export type UiIcon = LucideIcon
@@ -13,8 +13,8 @@ export type UiIcon = LucideIcon
 export {
   AlarmClock, ArrowLeft, ArrowRight, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, Download,
   FileSpreadsheet, Flame, FlaskConical, GripVertical, HardDrive, House, Languages, Moon, NotebookPen, Pencil, Plus, Repeat, Settings,
-  Sparkles, Sun, Sunset, Trophy, TrendingUp, Upload, X, LayoutGrid as Grid, ListTodo, Tags, Trash2, Ban, Settings2,
-  BookOpen, Film, Tv, GraduationCap, Plane, Link2, Library, ExternalLink, Play, Bookmark,
+  Sparkles, Sun, Sunset, Trophy, TrendingUp, Upload, X, LayoutGrid as Grid, ListTodo, Tags, Trash2, Ban, Settings2, ChevronUp,
+  BookOpen, Film, Tv, GraduationCap, Plane, Link2, Library, ExternalLink, Play, Bookmark, Search,
 }
 
 /** Line icons offered for habits. Keys are stored on habits as "i:<Key>". */

@@ -68,7 +68,11 @@ export interface Settings {
   theme: Theme
   /** Pixel sprite name shown next to the greeting; the time-of-day line icon when unset. */
   greetIcon?: string
+  /** Order of the sections on Today, top to bottom. Missing sections are added at the end. */
+  homeOrder?: HomeSection[]
 }
+
+export type HomeSection = 'habits' | 'journal' | 'continue' | 'tasks'
 
 export type ReminderRepeat = 'none' | 'daily' | 'weekly' | 'everyN'
 
@@ -135,8 +139,8 @@ export interface LibItem {
   unit?: ItemUnit
   /** Items tracked by steps (episodes, sections) use this instead of a total. */
   parts?: Part[]
-  /** A habit that goes with this item: finishing it offers to log progress here. */
-  habitId?: string
+  /** Habits that go with this item: finishing one offers to log progress here. */
+  habitIds?: string[]
   /** Tasks that go with this item, the same way. */
   taskIds?: string[]
   /** Pixel icon id (same format as habit icons) and optional category for colour. */

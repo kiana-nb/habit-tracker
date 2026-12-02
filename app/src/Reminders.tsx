@@ -141,8 +141,10 @@ const REPEATS: { v: ReminderRepeat; k: TKey }[] = [
   { v: 'none', k: 'rOnce' }, { v: 'daily', k: 'rDaily' }, { v: 'weekly', k: 'rWeekly' }, { v: 'everyN', k: 'rEveryN' },
 ]
 
-export function ReminderSheet({ reminder, initialDate, defaultCategoryId, cal, categories, onCreateCategory, onClose, onSave, onDelete }: {
+export function ReminderSheet({ reminder, presetTitle, initialDate, defaultCategoryId, cal, categories, onCreateCategory, onClose, onSave, onDelete }: {
   reminder?: Reminder
+  /** Starting title for a new task, e.g. the library item it is for. */
+  presetTitle?: string
   categories: Category[]
   onCreateCategory: (name: string) => string
   /** Date for a new reminder, e.g. the day picked in the calendar. */
@@ -157,7 +159,7 @@ export function ReminderSheet({ reminder, initialDate, defaultCategoryId, cal, c
   const tKey = toKey(today())
   const tomorrow = toKey(addDays(today(), 1))
   const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
-  const [title, setTitle] = useState(reminder?.title ?? '')
+  const [title, setTitle] = useState(reminder?.title ?? presetTitle ?? '')
   const [date, setDate] = useState(reminder?.date ?? (initialDate && initialDate > tKey ? initialDate : tKey))
   const [time, setTime] = useState(reminder?.time || nextHour)
   /** A task only gets a notification when it has a time. */

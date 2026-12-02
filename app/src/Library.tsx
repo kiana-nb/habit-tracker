@@ -1,6 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, ListTodo, Plus, Trash2, X } from './lib/ui-icons'
-import type { AppData, Category, Habit, ItemKind, ItemStatus, ItemUnit, LibItem, Part, ProgressLog } from './types'
+import { useMemo, useState, type CSSProperties } from 'react'
+import {
+  Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, ListTodo, Pencil, Play, Plus, Search, Sparkles, Trash2, X,
+} from './lib/ui-icons'
+import type { AppData, Category, Habit, ItemKind, ItemStatus, ItemUnit, LibItem, Part, ProgressLog, Reminder } from './types'
 import { HabitIcon } from './lib/icons'
 import { CategoryPicker, IconPicker } from './parts'
 import { fromKey, shortDate } from './lib/date'
@@ -11,73 +13,31 @@ import {
 import { uid, type useStore } from './lib/store'
 
 type Store = ReturnType<typeof useStore>
+type Track = 'amount' | 'steps' | 'none'
 
-const LOOK_COLORS = ['#8fae84', '#6fa3a0', '#7f9cc2', '#a092c4', '#d4919c', '#d39b76', '#c9a85c', '#9a958c']
 const KIND_COLOR: Record<ItemKind, string> = {
   book: '#c9a85c', course: '#7f9cc2', series: '#a092c4', movie: '#d4919c', video: '#d39b76', trip: '#6fa3a0', link: '#9a958c', custom: '#8fae84',
 }
-const kindLabel = (k: ItemKind) => t(('k' + k[0].toUpperCase() + k.slice(1)) as TKey)
-const unitLabel = (u?: ItemUnit) => (u ? t(('u' + u[0].toUpperCase() + u.slice(1)) as TKey) : '')
-const statusLabel = (s: ItemStatus) => t(s === 'someday' ? 'sSomeday' : s === 'doing' ? 'sDoing' : 'sDone')
-
-/** "120 / 320 pages", "3 / 16", or nothing when there is no target. */
-function amountText(item: LibItem, p: Progress) {
-  if (p.total === undefined) return p.done ? `${num(p.done)} ${unitLabel(item.unit)}`.trim() : ''
-  return `${num(p.done)} / ${num(p.total)} ${item.parts?.length ? '' : unitLabel(item.unit)}`.trim()
-}
-
-/** Circular progress; the middle shows the percentage or the kind's icon. */
-function MiniRing({ pct, size, color, children }: { pct: number | null; size: number; color: string; children?: ReactNode }) {
-  const stroke = Math.max(4, size / 9)
-  const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
-  return (
-    <span className="lib-ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={stroke} />
-        {pct !== null && (
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
-            strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            style={{ transition: 'stroke-dashoffset .5s cubic-bezier(.2,.8,.2,1)' }} />
-        )}
-      </svg>
-      <span className="lib-ring-in">{children}</span>
-    </span>
-  )
-}
-
-/** Compact kind icon for the Today row. */
-export const KindMini = ({ item, cats }: { item: LibItem; cats: Category[] }) => { const l = look(item, cats); return <KindTile icon={l.icon} color={l.color} size={40} /> }
-
-/** Small tag naming the library item linked to a habit or task; empty when there is none. */
-export function LinkedItems({ items, logs, cats, onOpen }: { items: LibItem[]; logs: ProgressLog[]; cats: Category[]; onOpen?: (id: string) => void }) {
-  if (!items.length) return null
-  return (
-    <>
-      {items.map((it) => {
-        const lk = look(it, cats)
-        const pct = progressOf(it, logs).pct
-        return (
-          <span key={it.id} className="lib-tag" style={{ background: lk.color + '24', color: lk.color }}
-            onClick={onOpen ? (e) => { e.stopPropagation(); onOpen(it.id) } : undefined}>
-            <HabitIcon icon={lk.icon} size={11} />
-            <span dir="auto">{it.title}</span>
-            {pct !== null && <em>{num(Math.round(pct * 100))}%</em>}
-          </span>
-        )
-      })}
-    </>
-  )
-}
-
-export const progressLabel = (item: LibItem, logs: ProgressLog[]) => {
-  const p = progressOf(item, logs)
-  return p.pct === null ? amountText(item, p) : `${num(Math.round(p.pct * 100))}% · ${amountText(item, p)}`
-}
-
 /** Pixel icon each kind starts with, until the user picks another. */
 const KIND_SPRITE: Record<ItemKind, string> = {
   book: 's:book', course: 's:study', series: 's:ticket', movie: 's:ticket', video: 's:camera', trip: 's:suitcase', link: 's:document', custom: 's:plant',
+}
+/** How each kind is measured by default. */
+const KIND_TRACK: Record<ItemKind, Track> = {
+  book: 'amount', course: 'amount', video: 'amount', series: 'steps', movie: 'none', trip: 'none', link: 'none', custom: 'none',
+}
+
+const kindLabel = (k: ItemKind) => t(('k' + k[0].toUpperCase() + k.slice(1)) as TKey)
+const unitLabel = (u?: ItemUnit) => (u ? t(('u' + u[0].toUpperCase() + u.slice(1)) as TKey) : '')
+const statusLabel = (s: ItemStatus) => t(s === 'someday' ? 'sSomeday' : s === 'doing' ? 'sDoing' : 'sDone')
+const trackOf = (it: Pick<LibItem, 'parts' | 'total'>): Track => (it.parts?.length ? 'steps' : it.total ? 'amount' : 'none')
+const pctText = (p: number) => num(Math.round(p * 100)) + '%'
+const tint = (c: string) => ({ '--ic': c }) as CSSProperties
+
+/** "120 / 320 pages", "3 / 16 steps", or nothing when there is no target. */
+function amountText(item: LibItem, p: Progress) {
+  if (p.total === undefined) return p.done ? `${num(p.done)} ${unitLabel(item.unit)}`.trim() : ''
+  return `${num(p.done)} / ${num(p.total)} ${item.parts?.length ? t('libStepsU') : unitLabel(item.unit)}`.trim()
 }
 
 /** Icon and colour of an item: its own pick, else its category's colour, else the kind's default. */
@@ -86,51 +46,104 @@ export function look(item: Pick<LibItem, 'kind' | 'icon' | 'categoryId'>, cats: 
   return { icon: item.icon ?? KIND_SPRITE[item.kind], color: cat?.color ?? KIND_COLOR[item.kind] }
 }
 
-const KindTile = ({ icon, color, size = 44 }: { icon: string; color: string; size?: number }) => (
-  <span className="lib-tile" style={{ width: size, height: size, background: color + '30', color }}>
+const Tile = ({ icon, color, size = 44 }: { icon: string; color: string; size?: number }) => (
+  <span className="lib-tile" style={{ width: size, height: size, background: color + '30', color, borderRadius: size * 0.3 }}>
     <HabitIcon icon={icon} size={size * 0.6} />
   </span>
 )
+
+/** Item icon for rows elsewhere in the app (Today, habit page). */
+export const KindMini = ({ item, cats }: { item: LibItem; cats: Category[] }) => {
+  const l = look(item, cats)
+  return <Tile icon={l.icon} color={l.color} size={40} />
+}
+
+export const progressLabel = (item: LibItem, logs: ProgressLog[]) => {
+  const p = progressOf(item, logs)
+  return p.pct === null ? amountText(item, p) || kindLabel(item.kind) : `${pctText(p.pct)} · ${amountText(item, p)}`
+}
+
+/** Small tags naming the library items linked to a habit or task. */
+export function LinkedItems({ items, logs, cats }: { items: LibItem[]; logs: ProgressLog[]; cats: Category[] }) {
+  if (!items.length) return null
+  return (
+    <>
+      {items.map((it) => {
+        const lk = look(it, cats)
+        const pct = progressOf(it, logs).pct
+        return (
+          <span key={it.id} className="lib-tag" style={{ background: lk.color + '24', color: lk.color }}>
+            <HabitIcon icon={lk.icon} size={11} />
+            <span dir="auto">{it.title}</span>
+            {pct !== null && <em>{pctText(pct)}</em>}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
+const Bar = ({ pct, color, thick }: { pct: number; color: string; thick?: boolean }) => (
+  <span className={`lib-bar ${thick ? 'thick' : ''}`}><i style={{ width: `${pct * 100}%`, background: color }} /></span>
+)
+
+export const doingItems = (data: AppData) => data.items.filter((i) => i.status === 'doing' && trackOf(i) !== 'none')
 
 /* ------------------------------------------------------------ Library tab */
 
 export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
   store: Store; onOpen: (id: string) => void; onAdd: () => void; onLog: (id: string) => void
 }) {
-  const { items, progress } = store.data
+  const { items, progress, categories } = store.data
   const [kind, setKind] = useState<ItemKind | null>(null)
-  const [showDone, setShowDone] = useState(false)
-  const shown = items.filter((i) => !kind || i.kind === kind)
-  const doing = shown.filter((i) => i.status === 'doing')
-  const someday = shown.filter((i) => i.status === 'someday')
-  const done = shown.filter((i) => i.status === 'done')
+  const [list, setList] = useState<'someday' | 'done'>('someday')
+  const [q, setQ] = useState('')
+  const query = q.trim().toLowerCase()
+  const shown = items.filter((i) => (!kind || i.kind === kind) && (!query || i.title.toLowerCase().includes(query)))
+  const byNew = (a: LibItem, b: LibItem) => b.createdAt - a.createdAt
+  const doing = shown.filter((i) => i.status === 'doing').sort(byNew)
+  const someday = shown.filter((i) => i.status === 'someday').sort(byNew)
+  const done = shown.filter((i) => i.status === 'done').sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0))
   const usedKinds = KINDS.filter((k) => items.some((i) => i.kind === k))
+  const rows = list === 'someday' ? someday : done
 
   const Row = ({ item }: { item: LibItem }) => {
     const p = progressOf(item, progress)
-    const lk = look(item, store.data.categories)
+    const lk = look(item, categories)
     const host = hostOf(item.url)
-    const canLog = item.status !== 'done' && (item.parts?.length || item.total)
+    const sub = amountText(item, p) || host
     return (
-      <article className="lib-row">
+      <article className={`lib-row ${item.status === 'done' ? 'is-done' : ''}`}>
         <button className="lib-row-main" onClick={() => onOpen(item.id)}>
-          <KindTile icon={lk.icon} color={lk.color} />
+          <Tile icon={lk.icon} color={lk.color} />
           <span className="lib-row-body">
             <b dir="auto">{item.title}</b>
-            <span>
-              {kindLabel(item.kind)}
-              {amountText(item, p) && <> · {amountText(item, p)}</>}
-              {!amountText(item, p) && host && <> · {host}</>}
-            </span>
-            {p.pct !== null && item.status !== 'someday' && (
-              <span className="lib-bar"><i style={{ width: `${p.pct * 100}%`, background: lk.color }} /></span>
-            )}
+            <span>{kindLabel(item.kind)}{sub && <> · {sub}</>}</span>
           </span>
         </button>
-        {canLog && (
-          <button className="lib-plus" onClick={() => onLog(item.id)} aria-label={t('libLog')}><Plus size={18} /></button>
+        {item.status === 'someday' && (
+          <button className="lib-start" onClick={() => store.upsertItem({ id: item.id, title: item.title, status: 'doing' })}>
+            <Play size={12} />{t('libStart')}
+          </button>
         )}
+        {item.status === 'done' && <span className="lib-done-mark"><Check size={15} strokeWidth={3} /></span>}
       </article>
+    )
+  }
+
+  if (!items.length) {
+    return (
+      <main className="screen">
+        <header className="plain-head"><h1>{t('libTab')}</h1></header>
+        <button className="lib-empty" onClick={onAdd}>
+          <span className="lib-empty-icons">
+            {(['book', 'course', 'series', 'trip'] as ItemKind[]).map((k) => <Tile key={k} icon={KIND_SPRITE[k]} color={KIND_COLOR[k]} size={50} />)}
+          </span>
+          <b>{t('libEmptyTitle')}</b>
+          <span>{t('libEmpty')}</span>
+          <span className="chip sel"><Plus size={14} />{t('libAdd')}</span>
+        </button>
+      </main>
     )
   }
 
@@ -138,39 +151,43 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
     <main className="screen">
       <header className="plain-head lib-head">
         <h1>{t('libTab')}</h1>
-        <button className="chip sel" onClick={onAdd}><Plus size={14} />{t('add')}</button>
+        <label className="lib-search">
+          <Search size={15} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('libSearch')} dir="auto" />
+          {q && <button onClick={() => setQ('')} aria-label="clear"><X size={13} /></button>}
+        </label>
       </header>
-
-      {items.length === 0 && <button className="empty" onClick={onAdd}>{t('libEmpty')}</button>}
 
       {usedKinds.length > 1 && (
         <div className="cat-filter lib-kinds" role="tablist">
           <button role="tab" className={!kind ? 'on' : ''} onClick={() => setKind(null)}>{t('libFilterAll')}</button>
           {usedKinds.map((k) => (
-            <button key={k} role="tab" className={kind === k ? 'on' : ''} onClick={() => setKind(kind === k ? null : k)}>{kindLabel(k)}</button>
+            <button key={k} role="tab" className={kind === k ? 'on' : ''} onClick={() => setKind(kind === k ? null : k)}>
+              <HabitIcon icon={KIND_SPRITE[k]} size={11} />{kindLabel(k)}
+            </button>
           ))}
         </div>
       )}
 
       {doing.length > 0 && (
         <section className="lib-sec">
-          <h2>{t('libDoing')}</h2>
+          <h2>{t('libDoing')} <span className="count">{num(doing.length)}</span></h2>
           <div className="lib-doing">
             {doing.map((item) => {
               const p = progressOf(item, progress)
-              const lk = look(item, store.data.categories)
+              const lk = look(item, categories)
               return (
-                <article key={item.id} className="lib-card" style={{ '--ic': lk.color } as React.CSSProperties}>
+                <article key={item.id} className="lib-card" style={tint(lk.color)}>
                   <button className="lib-card-main" onClick={() => onOpen(item.id)}>
                     <span className="lib-card-top">
-                      <KindTile icon={lk.icon} color={lk.color} size={46} />
-                      {p.pct !== null && <b className="lib-pct">{num(Math.round(p.pct * 100))}<small>%</small></b>}
+                      <Tile icon={lk.icon} color={lk.color} size={46} />
+                      {p.pct !== null && <b className="lib-pct">{pctText(p.pct)}</b>}
                     </span>
                     <b dir="auto" className="lib-card-title">{item.title}</b>
                     <small>{amountText(item, p) || kindLabel(item.kind)}</small>
-                    {p.pct !== null && <span className="lib-bar"><i style={{ width: `${p.pct * 100}%`, background: lk.color }} /></span>}
+                    {p.pct !== null && <Bar pct={p.pct} color={lk.color} />}
                   </button>
-                  {(item.parts?.length || item.total) && (
+                  {trackOf(item) !== 'none' && (
                     <button className="lib-card-log" onClick={() => onLog(item.id)}><Plus size={14} />{t('libLog')}</button>
                   )}
                 </article>
@@ -180,135 +197,153 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
         </section>
       )}
 
-      {someday.length > 0 && (
-        <section className="lib-sec">
-          <h2>{t('libSomeday')}</h2>
-          {someday.map((i) => <Row key={i.id} item={i} />)}
-        </section>
-      )}
-
-      {done.length > 0 && (
-        <section className="lib-sec">
-          <button className="lib-fold" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>
-            <h2>{t('libDone')} <span className="count">{num(done.length)}</span></h2>
-            <ChevronDown size={16} className={showDone ? 'flip' : ''} />
-          </button>
-          {showDone && done.map((i) => <Row key={i.id} item={i} />)}
-        </section>
-      )}
+      <section className="lib-sec">
+        <div className="seg lib-lists">
+          <button className={list === 'someday' ? 'on' : ''} onClick={() => setList('someday')}>{t('libSomeday')} <small>{num(someday.length)}</small></button>
+          <button className={list === 'done' ? 'on' : ''} onClick={() => setList('done')}>{t('libDone')} <small>{num(done.length)}</small></button>
+        </div>
+        {rows.length
+          ? <div className="lib-list">{rows.map((i) => <Row key={i.id} item={i} />)}</div>
+          : <p className="empty small">{query || kind ? t('libNoMatch') : list === 'someday' ? t('libSomedayEmpty') : t('libDoneEmpty')}</p>}
+      </section>
       <div style={{ height: 20 }} />
     </main>
   )
 }
 
-/* ---------------------------------------------------------------- Add sheet */
+/* ------------------------------------------------------- Add / edit sheet */
 
-/** Quick add: a title or a pasted link, what it is, and optionally how big it is. */
-export function ItemAddSheet({ categories, onCreateCategory, onClose, onSave }: {
-  categories: Category[]; onCreateCategory: (name: string) => string
-  onClose: () => void; onSave: (it: Omit<LibItem, 'id' | 'createdAt'>) => void
+/** Add or edit an item: what it is, how progress is measured, and its look. */
+export function ItemSheet({ item, categories, onCreateCategory, onClose, onSave }: {
+  item?: LibItem
+  categories: Category[]
+  onCreateCategory: (name: string) => string
+  onClose: () => void
+  onSave: (it: Partial<LibItem> & Pick<LibItem, 'title'>) => void
 }) {
-  const [title, setTitle] = useState('')
-  const [url, setUrl] = useState('')
-  const [kind, setKind] = useState<ItemKind>('book')
-  const [touched, setTouched] = useState(false)
-  const [total, setTotal] = useState('')
-  const [unit, setUnit] = useState<ItemUnit | undefined>('page')
-  const [seasons, setSeasons] = useState(1)
-  const [eps, setEps] = useState(10)
-  const [status, setStatus] = useState<ItemStatus>('someday')
-  /** Own icon pick; until then the icon follows the kind. */
-  const [icon, setIcon] = useState<string>()
-  const [categoryId, setCategoryId] = useState<string>()
-  const shownIcon = icon ?? KIND_SPRITE[kind]
-  const shownColor = look({ kind, categoryId }, categories).color
+  const editing = !!item
+  const [title, setTitle] = useState(item?.title ?? '')
+  const [url, setUrl] = useState(item?.url ?? '')
+  const [kind, setKind] = useState<ItemKind>(item?.kind ?? 'book')
+  const [kindTouched, setKindTouched] = useState(editing)
+  const [track, setTrack] = useState<Track>(item ? trackOf(item) : KIND_TRACK.book)
+  const [total, setTotal] = useState(item?.total ? String(item.total) : '')
+  const [unit, setUnit] = useState<ItemUnit>(item?.unit ?? 'page')
+  const [groups, setGroups] = useState(1)
+  const [per, setPer] = useState(10)
+  const [status, setStatus] = useState<ItemStatus>(item?.status ?? 'someday')
+  const [icon, setIcon] = useState<string | undefined>(item?.icon)
+  const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
+  const [more, setMore] = useState(false)
+  const shown = look({ kind, icon, categoryId }, categories)
+  const hasParts = !!item?.parts?.length
 
-  const pickKind = (k: ItemKind) => { setKind(k); setTouched(true); setUnit(KIND_UNIT[k] ?? (k === 'series' ? 'episode' : undefined)) }
-  // A pasted link fills the link field, and the host tells us what it probably is.
+  const applyKind = (k: ItemKind) => {
+    setKind(k)
+    if (!hasParts) setTrack(KIND_TRACK[k])
+    if (KIND_UNIT[k]) setUnit(KIND_UNIT[k]!)
+  }
+  const pickKind = (k: ItemKind) => { setKindTouched(true); applyKind(k) }
+  const guess = (v: string) => { const g = guessKind(v); if (g && !kindTouched) applyKind(g) }
+  // A link pasted into the title moves to the link field and hints at the kind.
   const onTitle = (v: string) => {
-    if (looksLikeUrl(v)) {
-      setUrl(normUrl(v)); setTitle('')
-      const g = guessKind(v)
-      if (g && !touched) { setKind(g); setUnit(KIND_UNIT[g] ?? (g === 'series' ? 'episode' : undefined)) }
-    } else setTitle(v)
+    if (looksLikeUrl(v)) { setUrl(normUrl(v)); setTitle(''); guess(v) } else setTitle(v)
   }
-  const onUrl = (v: string) => {
-    setUrl(v)
-    const g = guessKind(v)
-    if (g && !touched) { setKind(g); setUnit(KIND_UNIT[g] ?? (g === 'series' ? 'episode' : undefined)) }
-  }
-
-  const stepped = kind === 'series'
-  const measured = kind === 'book' || kind === 'course' || kind === 'video' || kind === 'custom'
   const finalTitle = title.trim() || hostOf(url)
 
   const save = () => {
     if (!finalTitle) return
-    const base: Omit<LibItem, 'id' | 'createdAt'> = { kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, status, icon, categoryId }
-    if (stepped) {
-      const parts: Part[] = Array.from({ length: seasons }, (_, s) => ({
-        id: uid(), title: t('libSeason', { n: s + 1 }),
-        children: Array.from({ length: eps }, (_, e) => ({ id: uid(), title: t('libEpisode', { n: e + 1 }) })),
-      }))
-      onSave({ ...base, parts })
-    } else if (measured && Number(total) > 0) onSave({ ...base, total: Math.round(Number(total)), unit })
-    else onSave(base)
+    const base: Partial<LibItem> & Pick<LibItem, 'title'> = {
+      id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, categoryId, status,
+    }
+    if (track === 'amount') onSave({ ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit, parts: undefined })
+    else if (track === 'steps') {
+      if (hasParts) onSave({ ...base, total: undefined })
+      else {
+        const nested = kind === 'series' && groups > 1
+        const parts: Part[] = nested
+          ? Array.from({ length: groups }, (_, s) => ({
+            id: uid(), title: t('libSeason', { n: s + 1 }),
+            children: Array.from({ length: per }, (_, e) => ({ id: uid(), title: t('libEpisode', { n: e + 1 }) })),
+          }))
+          : Array.from({ length: per }, (_, e) => ({ id: uid(), title: t(kind === 'series' ? 'libEpisode' : 'libStepN', { n: e + 1 }) }))
+        onSave({ ...base, parts, total: undefined })
+      }
+    } else onSave({ ...base, total: undefined, parts: undefined })
   }
 
   return (
-    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="sheet-bg lib-sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet">
         <div className="grab" />
         <div className="sheet-head">
           <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
-          <b>{t('libAdd')}</b>
-          <KindTile icon={shownIcon} color={shownColor} size={40} />
+          <b>{editing ? t('libEdit') : t('libAdd')}</b>
+          <button className="lib-head-tile" onClick={() => setMore(!more)} aria-label={t('libLook')}><Tile icon={shown.icon} color={shown.color} size={40} /></button>
         </div>
 
-        <input autoFocus value={title} onChange={(e) => onTitle(e.target.value)} placeholder={t('libTitlePh')} dir="auto" />
-        <label className="lbl">{t('libLinkOpt')}</label>
-        <input value={url} onChange={(e) => onUrl(e.target.value)} placeholder="https://" inputMode="url" dir="ltr" />
+        <input autoFocus={!editing} value={title} onChange={(e) => onTitle(e.target.value)} placeholder={t('libTitlePh')} dir="auto" />
+        <input className="lib-url-in" value={url} onChange={(e) => { setUrl(e.target.value); guess(e.target.value) }}
+          placeholder={t('libLinkPh')} inputMode="url" dir="ltr" />
 
         <div className="chips lib-kind-pick">
           {KINDS.map((k) => (
-            <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} onClick={() => pickKind(k)}>{kindLabel(k)}</button>
+            <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} onClick={() => pickKind(k)}>
+              <HabitIcon icon={KIND_SPRITE[k]} size={12} />{kindLabel(k)}
+            </button>
           ))}
         </div>
 
-        <IconPicker value={shownIcon} onChange={(i) => i && setIcon(i)} color={shownColor} />
+        <label className="lbl">{t('libTrack')}</label>
+        <div className="seg wide">
+          {(['amount', 'steps', 'none'] as Track[]).map((tr) => (
+            <button key={tr} className={track === tr ? 'on' : ''} onClick={() => setTrack(tr)}>
+              {t(tr === 'amount' ? 'libTrackAmount' : tr === 'steps' ? 'libTrackSteps' : 'libTrackNone')}
+            </button>
+          ))}
+        </div>
+        {track === 'amount' && (
+          <div className="lib-total">
+            <input type="number" inputMode="numeric" min={1} value={total} onChange={(e) => setTotal(e.target.value)} placeholder={t('libTotalPh')} />
+            <div className="seg">
+              {UNITS.map((u) => <button key={u} className={unit === u ? 'on' : ''} onClick={() => setUnit(u)}>{unitLabel(u)}</button>)}
+            </div>
+          </div>
+        )}
+        {track === 'steps' && (hasParts
+          ? <p className="date-hint">{t('libStepsOnPage')}</p>
+          : (
+            <div className="lib-gen">
+              {kind === 'series' && <div className="row">{t('libSeasons')} <Mini value={groups} min={1} max={30} onChange={setGroups} /></div>}
+              <div className="row">{t(kind === 'series' ? 'libEps' : 'libStepsCount')} <Mini value={per} min={1} max={200} onChange={setPer} /></div>
+            </div>
+          ))}
+        {track === 'none' && <p className="date-hint">{t('libTrackNoneHint')}</p>}
 
-        <label className="lbl">{t('category')}</label>
-        <CategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory} />
-
-        {measured && (
+        {!editing && (
           <>
-            <label className="lbl">{t('libTotal')}</label>
-            <div className="lib-total">
-              <input type="number" inputMode="numeric" min={1} value={total} onChange={(e) => setTotal(e.target.value)} placeholder={t('libNoTotal')} />
-              <div className="chips">
-                {UNITS.map((u) => (
-                  <button key={u} className={`chip ${unit === u ? 'sel' : ''}`} onClick={() => setUnit(u)}>{unitLabel(u)}</button>
-                ))}
-              </div>
+            <label className="lbl">{t('libStatus')}</label>
+            <div className="seg wide">
+              {(['someday', 'doing'] as ItemStatus[]).map((s) => (
+                <button key={s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{statusLabel(s)}</button>
+              ))}
             </div>
           </>
         )}
 
-        {stepped && (
-          <div className="lib-gen">
-            <div className="row">{t('libSeasons')} <Mini value={seasons} min={1} max={30} onChange={setSeasons} /></div>
-            <div className="row">{t('libEps')} <Mini value={eps} min={1} max={100} onChange={setEps} /></div>
+        <button className="lib-more" onClick={() => setMore(!more)} aria-expanded={more}>
+          <span><Tile icon={shown.icon} color={shown.color} size={24} />{t('libLook')}</span>
+          <ChevronDown size={15} className={more ? 'flip' : ''} />
+        </button>
+        {more && (
+          <div className="lib-look">
+            <IconPicker value={shown.icon} onChange={(i) => i && setIcon(i)} color={shown.color} />
+            <label className="lbl">{t('category')}</label>
+            <CategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory} />
           </div>
         )}
 
-        <label className="lbl">{t('libStatus')}</label>
-        <div className="seg wide">
-          {(['someday', 'doing'] as ItemStatus[]).map((s) => (
-            <button key={s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{statusLabel(s)}</button>
-          ))}
-        </div>
-
-        <button className="primary" disabled={!finalTitle} onClick={save}>{t('libSave')}</button>
+        <button className="primary" disabled={!finalTitle} onClick={save}>{editing ? t('saveChanges') : t('libSave')}</button>
       </div>
     </div>
   )
@@ -326,49 +361,82 @@ function Mini({ value, min, max, onChange }: { value: number; min: number; max: 
 
 /* ---------------------------------------------------------------- Log sheet */
 
-const QUICK: Record<ItemUnit, number[]> = { page: [5, 10, 20, 50], minute: [10, 20, 30, 60], section: [1, 2, 3], episode: [1, 2, 3] }
+const QUICK: Record<ItemUnit, number[]> = { page: [5, 10, 20, 50], minute: [10, 15, 30, 60], section: [1, 2, 3], episode: [1, 2, 3] }
 
-/** Small sheet for logging progress: an amount (or a position), or ticking the next parts. */
+/** Small sheet for logging progress: an amount or a position, or ticking the next steps. Finishing shows a 🎉. */
 export function LogSheet({ item, store, onClose }: { item: LibItem; store: Store; onClose: () => void }) {
   const p = progressOf(item, store.data.progress)
+  const lk = look(item, store.data.categories)
   const [mode, setMode] = useState<'add' | 'set'>('add')
   const [val, setVal] = useState('')
   const [note, setNote] = useState('')
+  const [finished, setFinished] = useState(false)
   const unit = item.unit ?? 'page'
-  const n = Number(val)
-  const next = useMemo(() => leaves(item.parts).filter((x) => !x.done).slice(0, 5), [item.parts])
+  const n = Number(val) || 0
+  const stepped = !!item.parts?.length
+  /** Every step, with its season name when nested, so done ones can be seen and unticked too. */
+  const steps = useMemo(() => (item.parts ?? []).flatMap((x) => (x.children?.length ? x.children.map((k) => ({ ...k, group: x.title })) : [{ ...x, group: '' }])), [item.parts])
+  const remaining = item.total !== undefined ? Math.max(0, item.total - p.done) : undefined
+  const after = mode === 'add' ? p.done + n : n
+  const afterPct = item.total ? Math.min(1, after / item.total) : null
 
   const save = () => {
-    if (!(n > 0 || (mode === 'set' && val !== ''))) return
+    if (mode === 'add' ? n <= 0 : val === '') return
     store.logProgress(item.id, mode, n, { note })
-    onClose()
+    if (item.total && after >= item.total) setFinished(true)
+    else onClose()
   }
-  const remaining = item.total !== undefined ? Math.max(0, item.total - p.done) : undefined
+  const tick = (id: string) => {
+    const parts = togglePart(item.parts!, id)
+    store.setParts(item.id, parts)
+    if (leaves(parts).every((x) => x.done)) setFinished(true)
+  }
+
+  if (finished) {
+    return (
+      <div className="sheet-bg lib-sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="sheet lib-finish">
+          <div className="grab" />
+          <span className="lib-finish-burst">🎉</span>
+          <Tile icon={lk.icon} color={lk.color} size={84} />
+          <b>{t('libCongrats')}</b>
+          <span dir="auto">{item.title}</span>
+          <button className="primary" onClick={onClose}>{t('libNice')}</button>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="sheet-bg lib-sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet">
         <div className="grab" />
         <div className="sheet-head">
           <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
           <b dir="auto" className="lib-log-title">{item.title}</b>
-          <KindTile icon={look(item, store.data.categories).icon} color={look(item, store.data.categories).color} size={40} />
+          <Tile icon={lk.icon} color={lk.color} size={40} />
         </div>
-        <p className="muted small lib-log-now">{amountText(item, p) || t('libLog')}</p>
 
-        {item.parts?.length ? (
+        <div className="lib-log-head">
+          <span>{amountText(item, p) || t('libLog')}</span>
+          {p.pct !== null && <Bar pct={stepped ? p.pct : afterPct ?? p.pct} color={lk.color} thick />}
+        </div>
+
+        {stepped ? (
           <>
-            <label className="lbl">{t('libTickNext')}</label>
-            {next.length === 0 && <p className="muted">✓</p>}
-            {next.map((x) => (
-              <button key={x.id} className="lib-part" onClick={() => store.setParts(item.id, togglePart(item.parts!, x.id))}>
-                <span className={`cell ${x.done ? 'done' : 'todo'}`} style={x.done ? { background: 'var(--accent)' } : undefined}>
-                  {x.done && <Check size={14} strokeWidth={3} />}
-                </span>
-                <span>{x.title}</span>
-              </button>
-            ))}
-            <button className="primary" onClick={onClose}>{t('libSave')}</button>
+            <label className="lbl">{t('libParts')}</label>
+            {steps.every((x) => x.done) && <p className="muted small">{t('libAllSteps')}</p>}
+            <div className="lib-steps">
+              {steps.map((x) => (
+                <button key={x.id} className={`lib-part ${x.done ? 'is-done' : ''}`} onClick={() => tick(x.id)}
+                  ref={(el) => { if (el && x.id === steps.find((y) => !y.done)?.id) el.scrollIntoView({ block: 'nearest' }) }}>
+                  <span className={`cell ${x.done ? 'done' : 'todo'}`} style={x.done ? { background: lk.color } : undefined}>{x.done && <Check size={14} strokeWidth={3} />}</span>
+                  <span dir="auto">{x.title}</span>
+                  {x.group && <small className="muted">{x.group}</small>}
+                </button>
+              ))}
+            </div>
+            <button className="primary" onClick={onClose}>{t('libDoneBtn')}</button>
           </>
         ) : (
           <>
@@ -377,23 +445,76 @@ export function LogSheet({ item, store, onClose }: { item: LibItem; store: Store
               <button className={mode === 'set' ? 'on' : ''} onClick={() => { setMode('set'); setVal(String(p.done)) }}>{t('libLogSet')}</button>
             </div>
             <div className="lib-amount">
-              <button onClick={() => setVal(String(Math.max(0, (Number(val) || 0) - 1)))} aria-label="-">−</button>
+              <button onClick={() => setVal(String(Math.max(0, n - 1)))} aria-label="-">−</button>
               <input type="number" inputMode="numeric" autoFocus value={val} onChange={(e) => setVal(e.target.value)} placeholder="0" />
-              <button onClick={() => setVal(String((Number(val) || 0) + 1))} aria-label="+">+</button>
+              <button onClick={() => setVal(String(n + 1))} aria-label="+">+</button>
               <span>{unitLabel(unit)}</span>
             </div>
             {mode === 'add' && (
               <div className="chips lib-quick">
                 {QUICK[unit].map((q) => (
-                  <button key={q} className="chip" dir="ltr" onClick={() => setVal(String((Number(val) || 0) + q))}>+{num(q)}</button>
+                  <button key={q} className="chip" onClick={() => setVal(String(n + q))}><bdi dir="ltr">+{num(q)}</bdi></button>
                 ))}
-                {remaining ? <button className="chip" onClick={() => setVal(String(remaining))}>{num(remaining)} ✓</button> : null}
+                {remaining ? <button className="chip" onClick={() => setVal(String(remaining))}>{t('libToEnd', { n: remaining })}</button> : null}
               </div>
             )}
+            {mode === 'add' && n > 0 && item.total ? <p className="date-hint">{t('libAfter', { a: Math.min(after, item.total), b: item.total })}</p> : null}
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('libNoteOpt')} dir="auto" className="lib-log-note" />
-            <button className="primary" disabled={mode === 'add' ? !(n > 0) : val === ''} onClick={save}>{t('libSave')}</button>
+            <button className="primary" disabled={mode === 'add' ? n <= 0 : val === ''} onClick={save}>{t('libSave')}</button>
           </>
         )}
+      </div>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------- Link picker */
+
+/** Pick which existing habits and tasks go with an item. */
+function LinkPicker({ item, store, onClose }: { item: LibItem; store: Store; onClose: () => void }) {
+  const { habits, reminders } = store.data
+  const tasks = reminders.filter((r) => !(r.repeat === 'none' && r.done) || item.taskIds?.includes(r.id))
+  const [tab, setTab] = useState<'habits' | 'tasks'>('habits')
+  const Check1 = ({ on }: { on: boolean }) => (
+    <span className={`cell ${on ? 'done' : 'todo'}`} style={on ? { background: 'var(--accent)' } : undefined}>{on && <Check size={14} strokeWidth={3} />}</span>
+  )
+  return (
+    <div className="sheet-bg lib-sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sheet">
+        <div className="grab" />
+        <div className="sheet-head">
+          <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
+          <b>{t('libLinkPick')}</b>
+          <span style={{ width: 36 }} />
+        </div>
+        <div className="seg wide">
+          <button className={tab === 'habits' ? 'on' : ''} onClick={() => setTab('habits')}>{t('habitsH')} <small>{num(item.habitIds?.length ?? 0)}</small></button>
+          <button className={tab === 'tasks' ? 'on' : ''} onClick={() => setTab('tasks')}>{t('remTab')} <small>{num(item.taskIds?.length ?? 0)}</small></button>
+        </div>
+        <div className="lib-pick">
+          {tab === 'habits' && habits.map((h: Habit) => {
+            const on = !!item.habitIds?.includes(h.id)
+            return (
+              <button key={h.id} className={`lib-pick-row ${on ? 'on' : ''}`} onClick={() => store.toggleLink(item.id, 'habit', h.id)}>
+                <span className="badge" style={{ background: h.color + '30', color: h.color }}><HabitIcon icon={h.icon} size={18} /></span>
+                <span dir="auto">{h.name}</span>
+                <Check1 on={on} />
+              </button>
+            )
+          })}
+          {tab === 'tasks' && tasks.map((r: Reminder) => {
+            const on = !!item.taskIds?.includes(r.id)
+            return (
+              <button key={r.id} className={`lib-pick-row ${on ? 'on' : ''}`} onClick={() => store.toggleLink(item.id, 'task', r.id)}>
+                <span className="badge rem-tile">{r.icon ? <HabitIcon icon={r.icon} size={18} /> : <ListTodo size={17} />}</span>
+                <span dir="auto">{r.title}</span>
+                <Check1 on={on} />
+              </button>
+            )
+          })}
+          {tab === 'tasks' && !tasks.length && <p className="muted small">{t('remEmpty')}</p>}
+        </div>
+        <button className="primary" onClick={onClose}>{t('libDoneBtn')}</button>
       </div>
     </div>
   )
@@ -401,178 +522,193 @@ export function LogSheet({ item, store, onClose }: { item: LibItem; store: Store
 
 /* -------------------------------------------------------------- Item page */
 
-/** Full page for one item: progress, steps, history, link, linked habit and notes. */
-export function ItemPage({ item, store, onBack, onLog }: { item: LibItem; store: Store; onBack: () => void; onLog: () => void }) {
-  const { habits, progress } = store.data
+type ItemTab = 'steps' | 'links' | 'notes'
+
+/**
+ * Full page for one item: a compact header with progress, then tabs for its steps, the habits and tasks
+ * that go with it (existing or new), and notes with history. Editing what the item is uses the add sheet.
+ */
+export function ItemPage({ item, store, onBack, onLog, onEdit, onNewHabit, onNewTask, onOpenHabit }: {
+  item: LibItem; store: Store; onBack: () => void; onLog: () => void; onEdit: () => void
+  onNewHabit: () => void; onNewTask: () => void; onOpenHabit: (id: string) => void
+}) {
+  const { habits, reminders, progress, categories } = store.data
   const cal = store.data.settings.calendar
   const p = progressOf(item, progress)
+  const lk = look(item, categories)
   const logs = progress.filter((l) => l.itemId === item.id).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at)
+  const track = trackOf(item)
+  const [tab, setTab] = useState<ItemTab>(track === 'steps' ? 'steps' : 'links')
   const [confirmDel, setConfirmDel] = useState(false)
+  const [linking, setLinking] = useState(false)
   const [newPart, setNewPart] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const Back = isRtl() ? ChevronRight : ChevronLeft
-  const lk = look(item, store.data.categories)
-  const color = lk.color
-  const [styling, setStyling] = useState(false)
-  const tasks = store.data.reminders.filter((r) => !(r.repeat === 'none' && r.done)).slice(0, 12)
   const set = (patch: Partial<LibItem>) => store.upsertItem({ id: item.id, title: item.title, ...patch })
+  const linkedHabits = habits.filter((h) => item.habitIds?.includes(h.id))
+  const linkedTasks = reminders.filter((r) => item.taskIds?.includes(r.id))
+  const cat = categories.find((c) => c.id === item.categoryId)
+  const tabs: ItemTab[] = track === 'steps' ? ['steps', 'links', 'notes'] : ['links', 'notes']
 
   const addPart = (parentId?: string) => {
-    const title = parentId ? t('libEpisode', { n: (item.parts?.find((x) => x.id === parentId)?.children?.length ?? 0) + 1 }) : newPart.trim()
+    const parts = item.parts ?? []
+    const title = parentId
+      ? t('libEpisode', { n: (parts.find((x) => x.id === parentId)?.children?.length ?? 0) + 1 })
+      : newPart.trim()
     if (!title) return
     const part: Part = { id: uid(), title }
-    const parts = item.parts ?? []
-    store.setParts(item.id, parentId
-      ? parts.map((x) => (x.id === parentId ? { ...x, children: [...(x.children ?? []), part] } : x))
-      : [...parts, part])
+    store.setParts(item.id, parentId ? parts.map((x) => (x.id === parentId ? { ...x, children: [...(x.children ?? []), part] } : x)) : [...parts, part])
     if (!parentId) setNewPart('')
+  }
+  const removePart = (id: string) => {
+    const strip = (list: Part[]): Part[] => list.filter((x) => x.id !== id).map((x) => (x.children ? { ...x, children: strip(x.children) } : x))
+    store.setParts(item.id, strip(item.parts ?? []))
+  }
+
+  const Step = ({ x, nested }: { x: Part; nested?: boolean }) => {
+    const kids = x.children ?? []
+    // The first unfinished season starts open.
+    const firstOpen = !nested && (item.parts ?? []).find((y) => !partDone(y))?.id === x.id
+    const isOpen = open[x.id] ?? firstOpen
+    const d = partDone(x)
+    return (
+      <div className="lib-step">
+        <div className="lib-part-row">
+          <button className={`lib-part ${d ? 'is-done' : ''}`} onClick={() => store.setParts(item.id, togglePart(item.parts!, x.id))}>
+            <span className={`cell ${d ? 'done' : 'todo'}`} style={d ? { background: lk.color } : undefined}>{d && <Check size={14} strokeWidth={3} />}</span>
+            <span dir="auto">{x.title}</span>
+            {kids.length > 0 && <small className="muted">{num(kids.filter(partDone).length)}/{num(kids.length)}</small>}
+          </button>
+          {kids.length > 0
+            ? <button className="icon-btn" onClick={() => setOpen({ ...open, [x.id]: !isOpen })} aria-expanded={isOpen}><ChevronDown size={16} className={isOpen ? 'flip' : ''} /></button>
+            : <button className="icon-btn lib-part-x" onClick={() => removePart(x.id)} aria-label="remove"><X size={14} /></button>}
+        </div>
+        {kids.length > 0 && isOpen && (
+          <div className="lib-kids">
+            {kids.map((k) => <Step key={k.id} x={k} nested />)}
+            <button className="chip ghost-chip" onClick={() => addPart(x.id)}><Plus size={13} />{t('libEpisode', { n: kids.length + 1 })}</button>
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (
-    <div className="journal-page lib-page" role="dialog" aria-label={item.title}>
+    <div className="journal-page lib-page" role="dialog" aria-label={item.title} style={tint(lk.color)}>
       <header className="journal-top">
         <button className="journal-back" onClick={onBack}><Back size={20} />{t('libTab')}</button>
-        {confirmDel
-          ? <button className="journal-del sure" onClick={() => { store.deleteItem(item.id); onBack() }}>{t('deleteSure')}</button>
-          : <button className="journal-del" onClick={() => setConfirmDel(true)} aria-label={t('libDelete')}><Trash2 size={17} /></button>}
+        <span className="lib-top-actions">
+          <button className="icon-btn" onClick={onEdit} aria-label={t('edit')}><Pencil size={16} /></button>
+          {confirmDel
+            ? <button className="journal-del sure" onClick={() => { store.deleteItem(item.id); onBack() }}>{t('deleteSure')}</button>
+            : <button className="journal-del" onClick={() => setConfirmDel(true)} aria-label={t('libDelete')}><Trash2 size={17} /></button>}
+        </span>
       </header>
 
       <div className="lib-scroll">
         <div className="lib-hero">
-          <MiniRing pct={p.pct} size={96} color={color}>
-            <button className="lib-hero-tile" onClick={() => setStyling(!styling)} aria-label={t('libLook')}>
-              <KindTile icon={lk.icon} color={lk.color} size={64} />
-            </button>
-          </MiniRing>
+          <button onClick={onEdit} className="lib-hero-tile" aria-label={t('libLook')}><Tile icon={lk.icon} color={lk.color} size={64} /></button>
           <div className="lib-hero-text">
-            <input className="lib-title" dir="auto" value={item.title} onChange={(e) => set({ title: e.target.value })} />
-            <span className="muted">{kindLabel(item.kind)}{amountText(item, p) && <> · {amountText(item, p)}</>}</span>
-            {item.url && (
-              <a className="lib-link" href={item.url} target="_blank" rel="noreferrer noopener"><ExternalLink size={13} />{hostOf(item.url)}</a>
-            )}
+            <h1 dir="auto">{item.title}</h1>
+            <span className="lib-hero-meta">
+              <span>{kindLabel(item.kind)}</span>
+              {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
+              {item.url && <a className="lib-link" href={item.url} target="_blank" rel="noreferrer noopener"><ExternalLink size={12} />{hostOf(item.url)}</a>}
+            </span>
           </div>
         </div>
 
-        {p.pct !== null && <div className="lib-hero-pct"><b>{num(Math.round(p.pct * 100))}%</b><span className="lib-bar"><i style={{ width: `${p.pct * 100}%`, background: color }} /></span></div>}
-
-        <button className={`chip lib-look-btn ${styling ? 'sel' : ''}`} onClick={() => setStyling(!styling)}>{t('libLook')}</button>
-
-        {styling && (
-          <div className="lib-look">
-            <IconPicker value={item.icon ?? KIND_SPRITE[item.kind]} color={color} onChange={(i) => i && set({ icon: i })} />
-            <label className="lbl">{t('category')}</label>
-            <CategoryPicker categories={store.data.categories} value={item.categoryId} onChange={(id) => set({ categoryId: id })}
-              onCreate={(name) => store.upsertCategory({ name, color: LOOK_COLORS[store.data.categories.length % LOOK_COLORS.length] })} />
-          </div>
-        )}
-
-        {item.status !== 'done' && (item.total || item.parts?.length) && (
-          <button className="primary slim" onClick={onLog}><Plus size={17} />{t('libLog')}</button>
-        )}
-
-        <label className="lbl">{t('libStatus')}</label>
-        <div className="seg wide">
-          {(['someday', 'doing', 'done'] as ItemStatus[]).map((s) => (
-            <button key={s} className={item.status === s ? 'on' : ''}
-              onClick={() => set({ status: s, doneAt: s === 'done' ? Date.now() : undefined })}>{statusLabel(s)}</button>
-          ))}
-        </div>
-
-        {(item.parts || item.kind === 'series' || item.kind === 'course') && (
-          <>
-            <label className="lbl">{t('libParts')}</label>
-            <div className="lib-parts">
-              {(item.parts ?? []).map((x) => {
-                const kids = x.children ?? []
-                const isOpen = open[x.id] ?? false
-                return (
-                  <div key={x.id} className="lib-part-group">
-                    <div className="lib-part-row">
-                      <button className="lib-part" onClick={() => store.setParts(item.id, togglePart(item.parts!, x.id))}>
-                        <span className={`cell ${partDone(x) ? 'done' : 'todo'}`} style={partDone(x) ? { background: 'var(--accent)' } : undefined}>
-                          {partDone(x) && <Check size={14} strokeWidth={3} />}
-                        </span>
-                        <span>{x.title}</span>
-                        {kids.length > 0 && <small className="muted">{num(kids.filter(partDone).length)}/{num(kids.length)}</small>}
-                      </button>
-                      {kids.length > 0 && (
-                        <button className="icon-btn" onClick={() => setOpen({ ...open, [x.id]: !isOpen })} aria-expanded={isOpen}>
-                          <ChevronDown size={16} className={isOpen ? 'flip' : ''} />
-                        </button>
-                      )}
-                    </div>
-                    {isOpen && (
-                      <div className="lib-kids">
-                        {kids.map((k) => (
-                          <button key={k.id} className="lib-part" onClick={() => store.setParts(item.id, togglePart(item.parts!, k.id))}>
-                            <span className={`cell ${k.done ? 'done' : 'todo'}`} style={k.done ? { background: 'var(--accent)' } : undefined}>
-                              {k.done && <Check size={14} strokeWidth={3} />}
-                            </span>
-                            <span>{k.title}</span>
-                          </button>
-                        ))}
-                        <button className="chip ghost-chip" onClick={() => addPart(x.id)}><Plus size={13} />{t('libEpisode', { n: kids.length + 1 })}</button>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-              <form className="task-quick" onSubmit={(e) => { e.preventDefault(); addPart() }}>
-                <Plus size={18} />
-                <input value={newPart} onChange={(e) => setNewPart(e.target.value)} placeholder={t('libPartPh')} dir="auto" enterKeyHint="done" />
-                {newPart.trim() && <button type="submit" className="chip sel">{t('add')}</button>}
-              </form>
+        <section className="lib-progress">
+          {track !== 'none' && (
+            <div className="lib-progress-top">
+              <b>{p.pct !== null ? pctText(p.pct) : num(p.done)}</b>
+              <span>{amountText(item, p) || t('libNoTotal')}</span>
+              {item.status !== 'done' && <button className="lib-log-btn" onClick={onLog}><Plus size={15} />{t('libLog')}</button>}
             </div>
-          </>
-        )}
+          )}
+          {track !== 'none' && p.pct !== null && <Bar pct={p.pct} color={lk.color} thick />}
+          <div className="seg lib-status">
+            {(['someday', 'doing', 'done'] as ItemStatus[]).map((s) => (
+              <button key={s} className={item.status === s ? 'on' : ''}
+                onClick={() => set({ status: s, doneAt: s === 'done' ? Date.now() : undefined })}>{statusLabel(s)}</button>
+            ))}
+          </div>
+        </section>
 
-        <label className="lbl">{t('libLinkHabit')}</label>
-        <div className="chips">
-          <button className={`chip ${!item.habitId ? 'sel' : ''}`} onClick={() => set({ habitId: undefined })}>{t('noCategory')}</button>
-          {habits.map((h: Habit) => (
-            <button key={h.id} className={`chip ${item.habitId === h.id ? 'sel' : ''}`} onClick={() => set({ habitId: h.id })}>
-              <i className="cat-dot" style={{ background: h.color }} />{h.name}
+        <div className="lib-tabs" role="tablist">
+          {tabs.map((tb) => (
+            <button key={tb} role="tab" aria-selected={tab === tb} className={tab === tb ? 'on' : ''} onClick={() => setTab(tb)}>
+              {t(tb === 'steps' ? 'libParts' : tb === 'links' ? 'libLinked' : 'libNotesTab')}
+              {tb === 'links' && linkedHabits.length + linkedTasks.length > 0 && <small>{num(linkedHabits.length + linkedTasks.length)}</small>}
+              {tb === 'notes' && logs.length > 0 && <small>{num(logs.length)}</small>}
             </button>
           ))}
         </div>
 
-        {tasks.length > 0 && (
-          <>
-            <label className="lbl">{t('libLinkTasks')}</label>
-            <div className="chips">
-              {tasks.map((r) => (
-                <button key={r.id} className={`chip ${item.taskIds?.includes(r.id) ? 'sel' : ''}`}
-                  onClick={() => set({ taskIds: item.taskIds?.includes(r.id) ? item.taskIds.filter((x) => x !== r.id) : [...(item.taskIds ?? []), r.id] })}><ListTodo size={13} />{r.title}</button>
-              ))}
-            </div>
-          </>
+        {tab === 'steps' && (
+          <div className="lib-parts">
+            {(item.parts ?? []).map((x) => <Step key={x.id} x={x} />)}
+            <form className="task-quick" onSubmit={(e) => { e.preventDefault(); addPart() }}>
+              <Plus size={18} />
+              <input value={newPart} onChange={(e) => setNewPart(e.target.value)} placeholder={t('libPartPh')} dir="auto" enterKeyHint="done" />
+              {newPart.trim() && <button type="submit" className="chip sel">{t('add')}</button>}
+            </form>
+          </div>
         )}
 
-        <label className="lbl">{t('libNotes')}</label>
-        <textarea rows={3} dir="auto" value={item.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder={t('libNoteOpt')} />
+        {tab === 'links' && (
+          <div className="lib-linked">
+            {!linkedHabits.length && !linkedTasks.length && <p className="muted small lib-linked-hint">{t('libLinkedHint')}</p>}
+            {linkedHabits.map((h) => (
+              <div key={h.id} className="lib-linked-row">
+                <button className="lib-linked-main" onClick={() => onOpenHabit(h.id)}>
+                  <span className="badge" style={{ background: h.color + '30', color: h.color }}><HabitIcon icon={h.icon} size={18} /></span>
+                  <span><b dir="auto">{h.name}</b><small>{t('libSubHabit')}</small></span>
+                </button>
+                <button className="icon-btn" onClick={() => store.toggleLink(item.id, 'habit', h.id, false)} aria-label="unlink"><X size={14} /></button>
+              </div>
+            ))}
+            {linkedTasks.map((r) => (
+              <div key={r.id} className={`lib-linked-row ${r.repeat === 'none' && r.done ? 'is-done' : ''}`}>
+                <span className="lib-linked-main">
+                  <span className="badge rem-tile">{r.icon ? <HabitIcon icon={r.icon} size={18} /> : <ListTodo size={17} />}</span>
+                  <span><b dir="auto">{r.title}</b><small>{t('libSubTask')}{r.repeat === 'none' ? ' · ' + shortDate(fromKey(r.date), cal) : ''}</small></span>
+                </span>
+                <button className="icon-btn" onClick={() => store.toggleLink(item.id, 'task', r.id, false)} aria-label="unlink"><X size={14} /></button>
+              </div>
+            ))}
+            <div className="lib-linked-new">
+              <button onClick={onNewHabit}><Sparkles size={15} />{t('libNewHabit')}</button>
+              <button onClick={onNewTask}><ListTodo size={15} />{t('libNewTask')}</button>
+              <button onClick={() => setLinking(true)}><Plus size={15} />{t('libLinkPick')}</button>
+            </div>
+          </div>
+        )}
 
-        {logs.length > 0 && (
+        {tab === 'notes' && (
           <>
-            <label className="lbl">{t('libHistory')}</label>
-            <div className="lib-history">
-              {logs.map((l) => (
-                <div key={l.id} className="lib-log">
-                  <span className="lib-log-date">{shortDate(fromKey(l.date), cal)}</span>
-                  <b><bdi dir="ltr">{l.amount > 0 ? '+' : ''}{num(l.amount)}</bdi> {unitLabel(item.unit)}</b>
-                  {l.note && <span className="muted" dir="auto">{l.note}</span>}
-                  <button className="icon-btn" onClick={() => store.deleteLog(l.id)} aria-label="delete"><X size={14} /></button>
+            <textarea rows={4} dir="auto" value={item.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder={t('libNotesPh')} />
+            {logs.length > 0 && (
+              <>
+                <label className="lbl">{t('libHistory')}</label>
+                <div className="lib-history">
+                  {logs.map((l) => (
+                    <div key={l.id} className="lib-log">
+                      <span className="lib-log-date">{shortDate(fromKey(l.date), cal)}</span>
+                      <b><bdi dir="ltr">{l.amount > 0 ? '+' : ''}{num(l.amount)}</bdi> {unitLabel(item.unit)}</b>
+                      {l.note && <span className="muted lib-log-note-t" dir="auto">{l.note}</span>}
+                      <button className="icon-btn" onClick={() => store.deleteLog(l.id)} aria-label="delete"><X size={14} /></button>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </>
+            )}
           </>
-        )}
-        {item.url && (
-          <p className="lib-url muted small" dir="ltr">{item.url}</p>
         )}
         <div style={{ height: 40 }} />
       </div>
+
+      {linking && <LinkPicker item={item} store={store} onClose={() => setLinking(false)} />}
     </div>
   )
 }
-
-export const doingItems = (data: AppData) => data.items.filter((i) => i.status === 'doing' && (i.total || i.parts?.length))

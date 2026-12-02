@@ -66,6 +66,17 @@ const SEED_RENAMES: Record<string, string> = {
 /** Earlier bright habit colours, mapped to the muted palette that matches the sage accent. */
 const COLOR_RENAMES: Record<string, string> = {"#5fb35a": "#8fae84", "#3fb59a": "#6fa3a0", "#5aa9e6": "#7f9cc2", "#9b7fe0": "#a092c4", "#ee8fa8": "#d4919c", "#f08c5a": "#d39b76", "#e8b931": "#c9a85c", "#7a9b3b": "#9a958c"}
 
+/** Earlier builds linked one habit and one task per item; now each is a list. */
+function migrateItem(x: LibItem): LibItem {
+  const old = x as LibItem & { habitId?: string; taskId?: string }
+  const { habitId, taskId, ...rest } = old
+  return {
+    ...rest,
+    habitIds: x.habitIds ?? (habitId ? [habitId] : undefined),
+    taskIds: x.taskIds ?? (taskId ? [taskId] : undefined),
+  }
+}
+
 function load(): AppData {
   try {
     const raw = localStorage.getItem(KEY)
@@ -78,7 +89,7 @@ function load(): AppData {
         // The journal habit ticks itself when an entry is written, unless the user turned that off.
         linkJournal: h.linkJournal ?? h.icon === spriteId('journal'),
       }))
-      return { ...d, habits, reminders: d.reminders ?? [], categories: d.categories ?? defaultCategories(d.settings?.lang), journal: d.journal ?? {}, items: (d.items ?? []).map((x) => { const old = (x as LibItem & { taskId?: string }).taskId; return old && !x.taskIds ? { ...x, taskIds: [old] } : x }), progress: d.progress ?? [], notes: d.notes ?? {}, settings: { ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) } }
+      return { ...d, habits, reminders: d.reminders ?? [], categories: d.categories ?? defaultCategories(d.settings?.lang), journal: d.journal ?? {}, items: (d.items ?? []).map(migrateItem), progress: d.progress ?? [], notes: d.notes ?? {}, settings: { ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) } }
     }
   } catch {
     /* fall through to seed data */
@@ -93,15 +104,18 @@ export function useStore() {
     localStorage.setItem(KEY, JSON.stringify(data))
   }, [data])
 
+  /** Adds a habit (no id) or updates one; returns the id. */
   const upsertHabit = useCallback((h: Partial<Habit> & Pick<Habit, 'name'>) => {
+    const id = h.id ?? uid()
     setData((d) => {
       if (h.id) return { ...d, habits: d.habits.map((x) => (x.id === h.id ? { ...x, ...h } as Habit : x)) }
       const full: Habit = {
         icon: spriteId('plant'), color: '#8fae84', schedule: { type: 'daily', timesPerDay: 1 },
-        note: '', reminders: [], startDate: toKey(today()), ...h, id: uid(), createdAt: Date.now(),
+        note: '', reminders: [], startDate: toKey(today()), ...h, id, createdAt: Date.now(),
       }
       return { ...d, habits: [...d.habits, full] }
     })
+    return id
   }, [])
 
   const deleteHabit = useCallback((id: string) => {
@@ -110,7 +124,7 @@ export function useStore() {
       delete checkIns[id]
       const notes = { ...d.notes }
       delete notes[id]
-      return { ...d, habits: d.habits.filter((h) => h.id !== id), checkIns, notes, items: d.items.map((x) => (x.habitId === id ? { ...x, habitId: undefined } : x)) }
+      return { ...d, habits: d.habits.filter((h) => h.id !== id), checkIns, notes, items: d.items.map((x) => (x.habitIds?.includes(id) ? { ...x, habitIds: x.habitIds.filter((k) => k !== id) } : x)) }
     })
   }, [])
 
@@ -139,12 +153,15 @@ export function useStore() {
     setData((d) => ({ ...d, habits: d.habits.map((h) => ({ ...h, order: ids.indexOf(h.id) })) }))
   }, [])
 
+  /** Adds a task (no id) or updates one; returns the id. */
   const upsertReminder = useCallback((r: Partial<Reminder> & Pick<Reminder, 'title' | 'date' | 'time' | 'repeat'>) => {
+    const id = r.id ?? uid()
     setData((d) => {
       if (r.id) return { ...d, reminders: d.reminders.map((x) => (x.id === r.id ? { ...x, ...r } as Reminder : x)) }
-      const full: Reminder = { note: '', ...r, id: uid(), createdAt: Date.now() }
+      const full: Reminder = { note: '', ...r, id, createdAt: Date.now() }
       return { ...d, reminders: [...d.reminders, full] }
     })
+    return id
   }, [])
 
   const deleteReminder = useCallback((id: string) => {
@@ -260,6 +277,21 @@ export function useStore() {
     })
   }, [])
 
+  /** Adds or removes a habit or task link on an item. */
+  const toggleLink = useCallback((itemId: string, kind: 'habit' | 'task', id: string, on?: boolean) => {
+    setData((d) => ({
+      ...d,
+      items: d.items.map((x) => {
+        if (x.id !== itemId) return x
+        const key = kind === 'habit' ? 'habitIds' : 'taskIds'
+        const cur = x[key] ?? []
+        const want = on ?? !cur.includes(id)
+        const next = want ? (cur.includes(id) ? cur : [...cur, id]) : cur.filter((k) => k !== id)
+        return { ...x, [key]: next.length ? next : undefined }
+      }),
+    }))
+  }, [])
+
   const deleteLog = useCallback((id: string) => setData((d) => ({ ...d, progress: d.progress.filter((p) => p.id !== id) })), [])
 
   /** Replaces an item's parts (ticking steps, adding episodes) and keeps its status in step. */
@@ -292,7 +324,7 @@ export function useStore() {
 
   return {
     data, upsertHabit, deleteHabit, cycle, setSettings, reorder, upsertReminder, deleteReminder, toggleReminder,
-    toggleSkip, upsertCategory, removeCategory, saveJournal, clearJournal, upsertItem, deleteItem, logProgress, deleteLog, setParts, setNote,
+    toggleSkip, upsertCategory, removeCategory, saveJournal, clearJournal, upsertItem, deleteItem, logProgress, deleteLog, setParts, setNote, toggleLink,
     replaceAll, resetDemo,
   }
 }
