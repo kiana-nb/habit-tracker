@@ -470,7 +470,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
                         <div key={it.id} className="card-lib">
                           <button className="card-lib-main" onClick={() => onOpenItem(it.id)}>
                             <KindMini item={it} cats={data.categories} />
-                            <span><b dir="auto">{it.title}</b><small>{progressLabel(it, data.progress)}</small></span>
+                            <span><b><bdi>{it.title}</bdi></b><small>{progressLabel(it, data.progress)}</small></span>
                           </button>
                           {it.status === 'doing' && trackable(it) && (
                             <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button>
@@ -501,7 +501,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
                   <article key={it.id} className="continue-card">
                     <button className="continue-main" onClick={() => onOpenItem(it.id)}>
                       <KindMini item={it} cats={data.categories} />
-                      <span><b dir="auto">{it.title}</b><small>{progressLabel(it, data.progress)}</small></span>
+                      <span><b><bdi>{it.title}</bdi></b><small>{progressLabel(it, data.progress)}</small></span>
                     </button>
                     <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button>
                   </article>
