@@ -2,7 +2,7 @@ import type { Lang } from '../types'
 
 const fa = {
   appTitle: 'عادت‌ها',
-  libTab: 'کتابخانه', libLook: 'ظاهر و دسته', libLinkTask: 'کار مرتبط', libDoing: 'در جریان', libSomeday: 'می‌خوام‌ها', libDone: 'تمام‌شده', libContinue: 'ادامه بده',
+  libTab: 'کتابخانه', libLook: 'ظاهر و دسته', libLinkTask: 'کار مرتبط', libLinkTasks: 'کارهای مرتبط (چندتایی)', libDoing: 'در جریان', libSomeday: 'می‌خوام‌ها', libDone: 'تمام‌شده', libContinue: 'ادامه بده',
   kBook: 'کتاب', kCourse: 'دوره', kSeries: 'سریال', kMovie: 'فیلم', kVideo: 'ویدیو', kTrip: 'سفر', kLink: 'لینک', kCustom: 'دیگر',
   uPage: 'صفحه', uMinute: 'دقیقه', uSection: 'بخش', uEpisode: 'قسمت',
   libAdd: 'افزودن به کتابخانه', libTitlePh: 'عنوان: کتاب، دوره، فیلم، سفر…', libLinkOpt: 'لینک (اختیاری)', libTotal: 'مجموع', libUnit: 'واحد',
@@ -104,7 +104,7 @@ export type TKey = keyof Dict
 
 const en: Dict = {
   appTitle: 'Habits',
-  libTab: 'Library', libLook: 'Look and category', libLinkTask: 'Linked task', libDoing: 'In progress', libSomeday: 'Someday', libDone: 'Finished', libContinue: 'Keep going',
+  libTab: 'Library', libLook: 'Look and category', libLinkTask: 'Linked task', libLinkTasks: 'Linked tasks (pick any)', libDoing: 'In progress', libSomeday: 'Someday', libDone: 'Finished', libContinue: 'Keep going',
   kBook: 'Books', kCourse: 'Courses', kSeries: 'Series', kMovie: 'Films', kVideo: 'Videos', kTrip: 'Trips', kLink: 'Links', kCustom: 'Other',
   uPage: 'pages', uMinute: 'min', uSection: 'sections', uEpisode: 'episodes',
   libAdd: 'Add to library', libTitlePh: 'Title: a book, course, film, trip…', libLinkOpt: 'Link (optional)', libTotal: 'Total', libUnit: 'Unit',

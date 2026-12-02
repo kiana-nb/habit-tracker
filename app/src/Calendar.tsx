@@ -128,7 +128,7 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
           return it && (
             <article key={l.id} className="agenda-habit">
               <span className="agenda-habit-body"><b dir="auto">{it.title}</b></span>
-              <span className="muted small">{l.amount > 0 ? '+' : ''}{num(l.amount)}</span>
+              <span className="muted small"><bdi dir="ltr">{l.amount > 0 ? '+' : ''}{num(l.amount)}</bdi></span>
             </article>
           )
         })}

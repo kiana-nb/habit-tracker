@@ -87,7 +87,7 @@ export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit
 
   const Row = ({ r, day, label }: { r: Reminder; day: Date; label?: string }) => (
     <TaskRow r={r} day={day} label={label} categories={store.data.categories}
-      linked={<LinkedItems items={store.data.items.filter((i) => i.taskId === r.id)} logs={store.data.progress} cats={store.data.categories} />}
+      linked={<LinkedItems items={store.data.items.filter((i) => i.taskIds?.includes(r.id))} logs={store.data.progress} cats={store.data.categories} />}
       onToggle={() => store.toggleReminder(r.id, toKey(day))} onEdit={() => onEdit(r)} />
   )
 

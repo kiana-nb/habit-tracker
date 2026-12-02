@@ -270,7 +270,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
   const tapTask = (r: Reminder) => {
     const wasDone = isDoneOn(r, tday)
     store.toggleReminder(r.id, toKey(tday))
-    const linked = continuing.find((it) => it.taskId === r.id)
+    const linked = continuing.find((it) => it.taskIds?.includes(r.id))
     if (!wasDone && linked) onLog(linked.id)
   }
   /** Check-in; finishing a habit that has a linked library item offers to log progress on it. */
@@ -474,7 +474,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
         <div className="task-list">
           {tasks.map((r) => (
             <TaskRow key={r.id} r={r} day={tday} categories={data.categories}
-              linked={<LinkedItems items={data.items.filter((i) => i.taskId === r.id)} logs={data.progress} cats={data.categories} />}
+              linked={<LinkedItems items={data.items.filter((i) => i.taskIds?.includes(r.id))} logs={data.progress} cats={data.categories} />}
               onToggle={() => tapTask(r)} onEdit={() => onEditTask(r)} />
           ))}
           <form className="task-quick" onSubmit={(e) => { e.preventDefault(); addQuick() }}>

@@ -538,11 +538,11 @@ export function ItemPage({ item, store, onBack, onLog }: { item: LibItem; store:
 
         {tasks.length > 0 && (
           <>
-            <label className="lbl">{t('libLinkTask')}</label>
+            <label className="lbl">{t('libLinkTasks')}</label>
             <div className="chips">
-              <button className={`chip ${!item.taskId ? 'sel' : ''}`} onClick={() => set({ taskId: undefined })}>{t('noCategory')}</button>
               {tasks.map((r) => (
-                <button key={r.id} className={`chip ${item.taskId === r.id ? 'sel' : ''}`} onClick={() => set({ taskId: r.id })}><ListTodo size={13} />{r.title}</button>
+                <button key={r.id} className={`chip ${item.taskIds?.includes(r.id) ? 'sel' : ''}`}
+                  onClick={() => set({ taskIds: item.taskIds?.includes(r.id) ? item.taskIds.filter((x) => x !== r.id) : [...(item.taskIds ?? []), r.id] })}><ListTodo size={13} />{r.title}</button>
               ))}
             </div>
           </>
@@ -558,7 +558,7 @@ export function ItemPage({ item, store, onBack, onLog }: { item: LibItem; store:
               {logs.map((l) => (
                 <div key={l.id} className="lib-log">
                   <span className="lib-log-date">{shortDate(fromKey(l.date), cal)}</span>
-                  <b>{l.amount > 0 ? '+' : ''}{num(l.amount)} {unitLabel(item.unit)}</b>
+                  <b><bdi dir="ltr">{l.amount > 0 ? '+' : ''}{num(l.amount)}</bdi> {unitLabel(item.unit)}</b>
                   {l.note && <span className="muted" dir="auto">{l.note}</span>}
                   <button className="icon-btn" onClick={() => store.deleteLog(l.id)} aria-label="delete"><X size={14} /></button>
                 </div>

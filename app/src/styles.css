@@ -702,3 +702,12 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .detail-lib { max-width: none; box-shadow: none; background: var(--surface); margin-top: 8px; justify-content: space-between; }
 .card-text { min-width: 0; }
 .lib-look-btn { margin-bottom: 12px; }
+
+/* Fields on the full-page item view, matching the sheets */
+.lib-page textarea, .lib-page .task-quick input {
+  width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 15px; line-height: 1.7; resize: none; outline: none; box-shadow: none;
+}
+.lib-page .task-quick input { padding: 6px 0; border: 0; background: none; border-radius: 0; }
+.lib-page textarea:focus { border-color: var(--accent); background: var(--bg); box-shadow: 0 0 0 3px var(--accent-soft); }
+.lib-page textarea::placeholder, .lib-page input::placeholder { color: var(--faint); }

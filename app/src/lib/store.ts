@@ -78,7 +78,7 @@ function load(): AppData {
         // The journal habit ticks itself when an entry is written, unless the user turned that off.
         linkJournal: h.linkJournal ?? h.icon === spriteId('journal'),
       }))
-      return { ...d, habits, reminders: d.reminders ?? [], categories: d.categories ?? defaultCategories(d.settings?.lang), journal: d.journal ?? {}, items: d.items ?? [], progress: d.progress ?? [], notes: d.notes ?? {}, settings: { ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) } }
+      return { ...d, habits, reminders: d.reminders ?? [], categories: d.categories ?? defaultCategories(d.settings?.lang), journal: d.journal ?? {}, items: (d.items ?? []).map((x) => { const old = (x as LibItem & { taskId?: string }).taskId; return old && !x.taskIds ? { ...x, taskIds: [old] } : x }), progress: d.progress ?? [], notes: d.notes ?? {}, settings: { ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) } }
     }
   } catch {
     /* fall through to seed data */
@@ -148,7 +148,7 @@ export function useStore() {
   }, [])
 
   const deleteReminder = useCallback((id: string) => {
-    setData((d) => ({ ...d, reminders: d.reminders.filter((r) => r.id !== id), items: d.items.map((x) => (x.taskId === id ? { ...x, taskId: undefined } : x)) }))
+    setData((d) => ({ ...d, reminders: d.reminders.filter((r) => r.id !== id), items: d.items.map((x) => (x.taskIds?.includes(id) ? { ...x, taskIds: x.taskIds.filter((t) => t !== id) } : x)) }))
   }, [])
 
   /** Toggles done: the whole reminder if one-off, otherwise just the occurrence on dayKey. */
