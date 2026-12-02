@@ -1,0 +1,628 @@
+import { useState } from 'react'
+import { Image, Pressable, View } from 'react-native'
+import { router } from 'expo-router'
+import {
+  Bell, CalendarDays, Check, Flame, Library as LibraryIcon, ListTodo, Moon, NotebookPen, Play, Plus, Sparkles, Trash2, Trophy, X,
+} from 'lucide-react-native'
+import type { Category, Habit, HomeView, ItemKind, ItemStatus, ItemUnit, LibItem, Part, Priority, Reminder, ReminderRepeat, Schedule } from './lib/types'
+import { addDays, diffDays, fromKey, longDate, shortDate, toKey, today, weekdayName } from './lib/date'
+import { digits, num, t, type TKey } from './lib/i18n'
+import { HABIT_SPRITES, spriteId } from './lib/icons'
+import { SPRITES } from './lib/sprites'
+import { uid, useStore, type Store } from './lib/store'
+import { KIND_UNIT, KINDS, UNITS, guessKind, hostOf, leaves, looksLikeUrl, normUrl, progressOf, togglePart } from './lib/library'
+import {
+  Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Txt, haptic,
+} from './ui/kit'
+import { SheetHead, useCloseSheet, useOpenSheet } from './ui/Sheet'
+import { DatePicker, TimeChip } from './ui/DatePicker'
+import { useTheme } from './ui/theme'
+import { Bar, ItemTile, KIND_SPRITE, KIND_TRACK, amountText, kindLabel, look, trackOf, unitLabel, type Track } from './ui/libui'
+
+// Muted, earthy colours that sit well next to the sage accent and the pixel sprites.
+export const COLORS = ['#8fae84', '#6fa3a0', '#7f9cc2', '#a092c4', '#d4919c', '#d39b76', '#c9a85c', '#9a958c']
+export const PRI_COLOR: Record<Priority, string> = { 1: '#b4553a', 2: '#a07226', 3: '#4a7598', 4: '#857a6e' }
+const PRESETS: { key: TKey; s: Schedule }[] = [
+  { key: 'pEveryDay', s: { type: 'daily', timesPerDay: 1 } },
+  { key: 'pTwice', s: { type: 'daily', timesPerDay: 2 } },
+  { key: 'pEvery3', s: { type: 'interval', everyDays: 3, timesPerDay: 1 } },
+  { key: 'pEvery10', s: { type: 'interval', everyDays: 10, timesPerDay: 1 } },
+  { key: 'pWeekly', s: { type: 'weekdays', weekdays: [6], timesPerDay: 1 } },
+]
+const SAT_FIRST = [6, 0, 1, 2, 3, 4, 5]
+
+export const newCategory = (store: Store) => (name: string) =>
+  store.upsertCategory({ name, color: COLORS[store.data.categories.length % COLORS.length] })
+
+/* ------------------------------------------------------------ habit sheet */
+
+export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forItem }: {
+  habit?: Habit; preset?: Partial<Habit>; startDate?: string; categoryId?: string; forItem?: string
+}) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const [name, setName] = useState(habit?.name ?? preset?.name ?? '')
+  const [icon, setIcon] = useState(habit?.icon ?? preset?.icon ?? spriteId(HABIT_SPRITES[0]))
+  const [color, setColor] = useState(habit?.color ?? COLORS[0])
+  const [priority, setPriority] = useState<Priority | undefined>(habit?.priority)
+  const [schedule, setSchedule] = useState<Schedule>(habit?.schedule ?? PRESETS[0].s)
+  const [note, setNote] = useState(habit?.note ?? '')
+  const [reminders, setReminders] = useState<string[]>(habit?.reminders ?? [])
+  const [newTime, setNewTime] = useState('08:00')
+  const [categoryId, setCategoryId] = useState(habit ? habit.categoryId : defCat)
+  const [linkJournal, setLinkJournal] = useState(!!habit?.linkJournal)
+  const [confirmDel, setConfirmDel] = useState(false)
+  const [lookOpen, setLookOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(!!habit && (!!habit.priority || !!habit.note || !!habit.schedule.restDays?.length || !!habit.linkJournal))
+  const [remOn, setRemOn] = useState((habit?.reminders.length ?? 0) > 0)
+  const same = (a: Schedule, b: Schedule) => JSON.stringify({ ...a, restDays: undefined }) === JSON.stringify({ ...b, restDays: undefined })
+  const restDays = schedule.restDays ?? []
+  const toggleRest = (d: number) => {
+    const next = restDays.includes(d) ? restDays.filter((x) => x !== d) : [...restDays, d]
+    if (next.length < 7) setSchedule({ ...schedule, restDays: next.length ? next : undefined })
+  }
+  const [custom, setCustom] = useState(!PRESETS.some((p) => same(p.s, schedule)))
+
+  const save = () => {
+    if (!name.trim()) return
+    const id = store.upsertHabit({ id: habit?.id, name: name.trim(), icon, color, priority, schedule, note, reminders: remOn ? reminders : [], categoryId, linkJournal, ...(!habit && startDate ? { startDate } : {}) })
+    if (forItem) store.toggleLink(forItem, 'habit', id, true)
+    haptic('done')
+    close()
+  }
+
+  const wdButton = (d: number, on: boolean, onPress: () => void, child?: React.ReactNode) => (
+    <Pressable key={d} onPress={onPress} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.surface }}>
+      {child ?? <Txt w={600} color={on ? c.onAccent : c.ink2}>{weekdayName(d, 'narrow')}</Txt>}
+    </Pressable>
+  )
+
+  return (
+    <View>
+      <SheetHead title={habit ? t('editHabit') : t('newHabit')}
+        end={<Pressable onPress={() => setLookOpen(!lookOpen)}><Badge habit={{ icon, color }} size={38} /></Pressable>} />
+      <Label>{t('name')}</Label>
+      <Field inSheet autoFocus={!habit} value={name} onChangeText={setName} placeholder={t('namePh')} />
+
+      <Disclosure label={t('look')} hint={t('lookHint')} open={lookOpen} onToggle={() => setLookOpen(!lookOpen)}>
+        <IconPicker value={icon} onChange={(i) => i && setIcon(i)} color={color} />
+        <Label>{t('color')}</Label>
+        <Row gap={10} style={{ flexWrap: 'wrap' }}>
+          {COLORS.map((x) => (
+            <Pressable key={x} onPress={() => setColor(x)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: x, alignItems: 'center', justifyContent: 'center' }}>
+              {color === x && <Check size={16} color="#fff" strokeWidth={3} />}
+            </Pressable>
+          ))}
+        </Row>
+      </Disclosure>
+
+      <Label>{t('repeat')}</Label>
+      <Chips scroll>
+        {PRESETS.map((p) => <Chip key={p.key} label={t(p.key)} on={!custom && same(p.s, schedule)} onPress={() => { setSchedule({ ...p.s, restDays: schedule.restDays }); setCustom(false) }} />)}
+        <Chip label={t('custom')} on={custom} onPress={() => setCustom(true)} />
+      </Chips>
+      {custom && (
+        <View style={{ marginTop: 10, gap: 10, backgroundColor: c.surface, padding: 12, borderRadius: 14 }}>
+          <Seg value={schedule.type === 'weekdays' ? 'weekdays' : 'interval'} onChange={(ty) => setSchedule(ty === 'interval'
+            ? { type: 'interval', everyDays: schedule.everyDays ?? 2, timesPerDay: schedule.timesPerDay, restDays: schedule.restDays }
+            : { type: 'weekdays', weekdays: schedule.weekdays ?? [6], timesPerDay: schedule.timesPerDay })}
+            options={[{ v: 'interval', label: t('everyNDays') }, { v: 'weekdays', label: t('weekdays') }]} />
+          {schedule.type !== 'weekdays' ? (
+            <Row><Txt>{t('every')}</Txt><Stepper value={schedule.everyDays ?? 1} min={1} max={60} onChange={(v) => setSchedule({ ...schedule, type: v === 1 ? 'daily' : 'interval', everyDays: v })} /><Txt>{t('daysOnce')}</Txt></Row>
+          ) : (
+            <Row gap={5}>
+              {SAT_FIRST.map((d) => {
+                const on = !!schedule.weekdays?.includes(d)
+                return wdButton(d, on, () => {
+                  const w = new Set(schedule.weekdays ?? [])
+                  if (on) w.delete(d); else w.add(d)
+                  if (w.size) setSchedule({ ...schedule, weekdays: [...w] })
+                })
+              })}
+            </Row>
+          )}
+          <Row><Txt>{t('perDay')}</Txt><Stepper value={schedule.timesPerDay} min={1} max={10} onChange={(v) => setSchedule({ ...schedule, timesPerDay: v })} /><Txt>{t('times')}</Txt></Row>
+        </View>
+      )}
+
+      <Label>{t('category')}</Label>
+      <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
+
+      <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('reminder')} value={remOn} onChange={setRemOn} />
+      {remOn && (
+        <View style={{ marginTop: 10, gap: 8 }}>
+          <Chips>
+            {reminders.map((r) => <Chip key={r} on label={digits(r)} onPress={() => setReminders(reminders.filter((x) => x !== r))} icon={<X size={12} color={c.accentInk} />} />)}
+          </Chips>
+          <Row>
+            <TimeChip value={newTime} onChange={setNewTime} />
+            <Chip label={t('addTime', { t: digits(newTime) })} icon={<Plus size={13} color={c.muted} />}
+              onPress={() => !reminders.includes(newTime) && setReminders([...reminders, newTime].sort())} />
+          </Row>
+        </View>
+      )}
+
+      <Disclosure label={t('moreOptions')} hint={t('moreOptionsHint')} open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)}>
+        {schedule.type !== 'weekdays' && (
+          <>
+            <Label>{t('restDays')}</Label>
+            <Row gap={5}>{SAT_FIRST.map((d) => wdButton(d, restDays.includes(d), () => toggleRest(d), restDays.includes(d) ? <Moon size={14} color={c.onAccent} /> : undefined))}</Row>
+            <Hint>{t('restDaysHint')}</Hint>
+          </>
+        )}
+        <Label>{t('priority')}</Label>
+        <Chips>
+          <Chip label={t('noPriority')} on={priority === undefined} onPress={() => setPriority(undefined)} />
+          {([1, 2, 3, 4] as Priority[]).map((p) => (
+            <Chip key={p} label={`P${p}`} on={priority === p} color={PRI_COLOR[p]} onPress={() => setPriority(p)}
+              icon={p === 1 ? <Flame size={13} color={PRI_COLOR[1]} /> : undefined} />
+          ))}
+        </Chips>
+        <SwitchRow icon={<NotebookPen size={16} color={c.muted} />} label={t('linkJournal')} value={linkJournal} onChange={setLinkJournal} />
+        <Label>{t('noteOpt')}</Label>
+        <Field inSheet multiline value={note} onChangeText={setNote} placeholder={t('notePh')} />
+      </Disclosure>
+
+      <View style={{ marginTop: 20, gap: 8 }}>
+        <Btn label={habit ? t('saveChanges') : t('save')} disabled={!name.trim()} onPress={save} />
+        {habit && (confirmDel
+          ? <Btn kind="danger" label={t('deleteSure')} onPress={() => { store.deleteHabit(habit.id); close(); if (router.canGoBack()) router.back() }} />
+          : <Btn kind="ghostDanger" label={t('delete')} onPress={() => setConfirmDel(true)} />)}
+      </View>
+    </View>
+  )
+}
+
+/* ------------------------------------------------------------- task sheet */
+
+const REPEATS: { v: ReminderRepeat; k: TKey }[] = [{ v: 'none', k: 'rOnce' }, { v: 'daily', k: 'rDaily' }, { v: 'weekly', k: 'rWeekly' }, { v: 'everyN', k: 'rEveryN' }]
+
+export function ReminderSheet({ reminder, presetTitle, date: initialDate, categoryId: defCat, forItem }: {
+  reminder?: Reminder; presetTitle?: string; date?: string; categoryId?: string; forItem?: string
+}) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const cal = store.data.settings.calendar
+  const tKey = toKey(today())
+  const tomorrow = toKey(addDays(today(), 1))
+  const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
+  const [title, setTitle] = useState(reminder?.title ?? presetTitle ?? '')
+  const [iconOpen, setIconOpen] = useState(false)
+  const [date, setDate] = useState(reminder?.date ?? (initialDate && initialDate > tKey ? initialDate : tKey))
+  const [time, setTime] = useState(reminder?.time || nextHour)
+  const [timed, setTimed] = useState(!!reminder?.time)
+  const [categoryId, setCategoryId] = useState(reminder ? reminder.categoryId : defCat)
+  const [icon, setIcon] = useState(reminder?.icon)
+  const [repeat, setRepeat] = useState<ReminderRepeat>(reminder?.repeat ?? 'none')
+  const [everyDays, setEveryDays] = useState(reminder?.everyDays ?? 2)
+  const [note, setNote] = useState(reminder?.note ?? '')
+  const [confirmDel, setConfirmDel] = useState(false)
+  const [picking, setPicking] = useState(false)
+
+  const save = () => {
+    if (!title.trim()) return
+    const id = store.upsertReminder({ id: reminder?.id, title: title.trim(), date, time: timed ? time : '', categoryId, icon, repeat, everyDays: repeat === 'everyN' ? everyDays : undefined, note })
+    if (forItem) store.toggleLink(forItem, 'task', id, true)
+    haptic('done')
+    close()
+  }
+  const taskIcon = icon ? <HabitIcon icon={icon} size={19} color={c.accentInk} /> : <ListTodo size={18} color={c.accentInk} />
+
+  return (
+    <View>
+      <SheetHead title={reminder ? t('editReminder') : t('newReminder')}
+        end={<Pressable onPress={() => setIconOpen(!iconOpen)}><Tile color={c.accent} size={38} icon={taskIcon} /></Pressable>} />
+      <Label>{t('remTitle')}</Label>
+      <Field inSheet autoFocus={!reminder} value={title} onChangeText={setTitle} placeholder={t('remTitlePh')} />
+      <Disclosure label={t('icon')} open={iconOpen} onToggle={() => setIconOpen(!iconOpen)}>
+        <IconPicker value={icon} onChange={setIcon} allowNone />
+      </Disclosure>
+
+      <Label>{t('date')}</Label>
+      <Chips>
+        <Chip label={t('dToday')} on={date === tKey} onPress={() => setDate(tKey)} />
+        <Chip label={t('dTomorrow')} on={date === tomorrow} onPress={() => setDate(tomorrow)} />
+        <Chip label={date !== tKey && date !== tomorrow ? shortDate(fromKey(date), cal) : t('dPick')} on={date !== tKey && date !== tomorrow}
+          onPress={() => setPicking(!picking)} icon={<CalendarDays size={14} color={c.muted} />} />
+      </Chips>
+      {picking
+        ? <DatePicker value={date} cal={cal} minDate={reminder && reminder.date < tKey ? reminder.date : tKey} onChange={(k) => { setDate(k); setPicking(false) }} />
+        : <Hint>{longDate(fromKey(date), cal)}</Hint>}
+
+      <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('remindAt')} value={timed} onChange={setTimed} />
+      {timed && <View style={{ marginTop: 10, flexDirection: 'row' }}><TimeChip value={time} onChange={setTime} /></View>}
+
+      <Label>{t('category')}</Label>
+      <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
+
+      <Label>{t('repeat')}</Label>
+      <Chips scroll>{REPEATS.map(({ v, k }) => <Chip key={v} label={t(k)} on={repeat === v} onPress={() => setRepeat(v)} />)}</Chips>
+      {repeat === 'everyN' && (
+        <Row style={{ marginTop: 10 }}><Txt>{t('every')}</Txt><Stepper value={everyDays} min={2} max={90} onChange={setEveryDays} /><Txt>{t('daysOnce')}</Txt></Row>
+      )}
+
+      <Label>{t('noteOpt')}</Label>
+      <Field inSheet multiline value={note} onChangeText={setNote} style={{ minHeight: 60 }} />
+
+      <View style={{ marginTop: 20, gap: 8 }}>
+        <Btn label={reminder ? t('saveChanges') : t('remSave')} disabled={!title.trim()} onPress={save} />
+        {reminder && (confirmDel
+          ? <Btn kind="danger" label={t('deleteSure')} onPress={() => { store.deleteReminder(reminder.id); close() }} />
+          : <Btn kind="ghostDanger" label={t('remDelete')} onPress={() => setConfirmDel(true)} />)}
+      </View>
+    </View>
+  )
+}
+
+/* ---------------------------------------------------------- add chooser */
+
+/** Asks what to add for a day: a habit, a task, a library item or the journal. */
+export function AddChooser({ date, categoryId }: { date: string; categoryId?: string }) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const open = useOpenSheet()
+  const { c } = useTheme()
+  const go = (f: () => void) => { close(); setTimeout(f, 180) }
+  const opt = (Icon: typeof Sparkles, color: string, title: string, hint: string, onPress: () => void) => (
+    <Tap onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: c.surface, overflow: 'hidden' }}>
+      <Tile color={color} size={44} icon={<Icon size={21} color={color} />} />
+      <View style={{ flex: 1 }}><Txt w={700}>{title}</Txt><Txt size={12.5} color={c.muted}>{hint}</Txt></View>
+    </Tap>
+  )
+  return (
+    <View style={{ gap: 9 }}>
+      <Txt w={600} color={c.muted} style={{ textAlign: 'center', marginBottom: 4 }}>{t('addForDay', { d: longDate(fromKey(date), store.data.settings.calendar) })}</Txt>
+      {opt(Sparkles, '#8fae84', t('newHabit'), t('chooseHabitHint'), () => go(() => open(HabitSheet, { startDate: date, categoryId })))}
+      {opt(ListTodo, '#7f9cc2', t('newReminder'), t('chooseRemHint'), () => go(() => open(ReminderSheet, { date, categoryId })))}
+      {opt(LibraryIcon, '#c9a85c', t('libAdd'), t('chooseLibHint'), () => go(() => open(ItemSheet, {})))}
+      {date <= toKey(today()) && opt(NotebookPen, '#a092c4', t('newJournal'), t('chooseJournalHint'), () => go(() => router.push(`/journal/${date}`)))}
+    </View>
+  )
+}
+
+/* ------------------------------------------------------ categories sheet */
+
+export function CategoriesPanel() {
+  const store = useStore()
+  const { c } = useTheme()
+  const cats = store.data.categories
+  const [name, setName] = useState('')
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const [newColor, setNewColor] = useState(COLORS[cats.length % COLORS.length])
+  const add = () => {
+    if (!name.trim()) return
+    store.upsertCategory({ name: name.trim(), color: newColor })
+    setName('')
+    setOpen(null)
+    setNewColor(COLORS[(cats.length + 1) % COLORS.length])
+  }
+  const Palette = ({ value, onPick }: { value: string; onPick: (x: string) => void }) => (
+    <Row gap={9} style={{ flexWrap: 'wrap', paddingVertical: 8 }}>
+      {COLORS.map((x) => (
+        <Pressable key={x} onPress={() => onPick(x)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: x, alignItems: 'center', justifyContent: 'center' }}>
+          {value === x && <Check size={14} color="#fff" strokeWidth={3} />}
+        </Pressable>
+      ))}
+    </Row>
+  )
+  return (
+    <View style={{ gap: 6 }}>
+      <Hint style={{ marginBottom: 6 }}>{t('categoriesHint')}</Hint>
+      {cats.map((x) => (
+        <View key={x.id}>
+          <Row>
+            <Pressable onPress={() => setOpen(open === x.id ? null : x.id)} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: x.color }} />
+            <Field inSheet value={x.name} onChangeText={(v) => store.upsertCategory({ id: x.id, name: v })} style={{ flex: 1, paddingVertical: 8 }} />
+            {confirm === x.id
+              ? <Chip label={t('deleteSure')} color={c.danger} on onPress={() => { store.removeCategory(x.id); setConfirm(null) }} />
+              : <Tap onPress={() => setConfirm(x.id)} style={{ padding: 8 }}><Trash2 size={17} color={c.muted} /></Tap>}
+          </Row>
+          {open === x.id && <Palette value={x.color} onPick={(col) => store.upsertCategory({ id: x.id, name: x.name, color: col })} />}
+        </View>
+      ))}
+      <Row>
+        <Pressable onPress={() => name.trim() && setOpen(open === 'new' ? null : 'new')}
+          style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: name.trim() ? newColor : c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+          {!name.trim() && <Plus size={14} color={c.muted} />}
+        </Pressable>
+        <Field inSheet value={name} onChangeText={setName} placeholder={t('newCategory')} onSubmitEditing={add} style={{ flex: 1, paddingVertical: 8 }} />
+        {!!name.trim() && <Chip on label={t('add')} onPress={add} />}
+      </Row>
+      {open === 'new' && !!name.trim() && <Palette value={newColor} onPick={setNewColor} />}
+    </View>
+  )
+}
+
+export const CategoriesSheet = () => <View><SheetHead title={t('categories')} /><CategoriesPanel /></View>
+
+/* ------------------------------------------------------------ small pickers */
+
+const VIEWS: { v: HomeView; k: TKey }[] = [{ v: 'day', k: 'viewDay' }, { v: '3d', k: 'view3' }, { v: 'week', k: 'viewWeek' }, { v: 'grid', k: 'viewGrid' }]
+export const viewLabel = (v: HomeView) => t(VIEWS.find((x) => x.v === v)!.k)
+
+export function ViewSheet() {
+  const store = useStore()
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const view = store.data.settings.homeView
+  return (
+    <View>
+      <SheetHead title={t('myHabits')} />
+      {VIEWS.map(({ v, k }) => (
+        <Tap key={v} onPress={() => { haptic('select'); store.setSettings({ homeView: v }); close() }}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, paddingHorizontal: 6, borderBottomWidth: 0.5, borderColor: c.line }}>
+          <Txt w={view === v ? 700 : 500} size={16}>{t(k)}</Txt>
+          {view === v && <Check size={18} color={c.accent} />}
+        </Tap>
+      ))}
+    </View>
+  )
+}
+
+export function GreetIconSheet({ auto }: { auto: React.ReactNode }) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const value = store.data.settings.greetIcon
+  const pick = (v?: string) => { store.setSettings({ greetIcon: v }); close() }
+  const cell = { width: 48, height: 48, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5 }
+  return (
+    <View>
+      <SheetHead title={t('greetIconPick')} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 6 }}>
+        <Pressable onPress={() => pick(undefined)} style={[cell, { backgroundColor: c.surface, borderColor: !value ? c.accent : 'transparent' }]}>{auto}</Pressable>
+        {HABIT_SPRITES.map((n) => (
+          <Pressable key={n} onPress={() => pick(n)} style={[cell, { backgroundColor: c.surface, borderColor: value === n ? c.accent : 'transparent' }]}>
+            <Image source={SPRITES[n]} style={{ width: 32, height: 32 }} />
+          </Pressable>
+        ))}
+      </View>
+      <Hint>{t('greetIconHint')}</Hint>
+    </View>
+  )
+}
+
+/* ------------------------------------------------------- library sheets */
+
+/** Add or edit a library item: what it is, how progress is measured, and its look. */
+export function ItemSheet({ item }: { item?: LibItem }) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const cal = store.data.settings.calendar
+  const editing = !!item
+  const [title, setTitle] = useState(item?.title ?? '')
+  const [url, setUrl] = useState(item?.url ?? '')
+  const [kind, setKind] = useState<ItemKind>(item?.kind ?? 'book')
+  const [kindTouched, setKindTouched] = useState(editing)
+  const [track, setTrack] = useState<Track>(item ? trackOf(item) : KIND_TRACK.book)
+  const [total, setTotal] = useState(item?.total ? String(item.total) : '')
+  const [unit, setUnit] = useState<ItemUnit>(item?.unit ?? 'page')
+  const [groups, setGroups] = useState(1)
+  const [per, setPer] = useState(10)
+  const [status, setStatus] = useState<ItemStatus>(item?.status ?? 'someday')
+  const [icon, setIcon] = useState<string | undefined>(item?.icon)
+  const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
+  const [more, setMore] = useState(false)
+  const [due, setDue] = useState<string | undefined>(item?.dueDate)
+  const [picking, setPicking] = useState(false)
+  const shown = look({ kind, icon, categoryId }, store.data.categories)
+  const hasParts = !!item?.parts?.length
+
+  const applyKind = (k: ItemKind) => {
+    setKind(k)
+    if (!hasParts) setTrack(KIND_TRACK[k])
+    if (KIND_UNIT[k]) setUnit(KIND_UNIT[k]!)
+  }
+  const guess = (v: string) => { const g = guessKind(v); if (g && !kindTouched) applyKind(g) }
+  const onTitle = (v: string) => { if (looksLikeUrl(v)) { setUrl(normUrl(v)); setTitle(''); guess(v) } else setTitle(v) }
+  const finalTitle = title.trim() || hostOf(url)
+
+  const save = () => {
+    if (!finalTitle) return
+    const base: Partial<LibItem> & Pick<LibItem, 'title'> = {
+      id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, categoryId, status, dueDate: status === 'someday' ? due : undefined,
+    }
+    let it: Partial<LibItem> & Pick<LibItem, 'title'>
+    if (track === 'amount') it = { ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit, parts: undefined }
+    else if (track === 'steps') {
+      if (hasParts) it = { ...base, total: undefined }
+      else {
+        const nested = kind === 'series' && groups > 1
+        const parts: Part[] = nested
+          ? Array.from({ length: groups }, (_, s) => ({ id: uid(), title: t('libSeason', { n: s + 1 }), children: Array.from({ length: per }, (_, e) => ({ id: uid(), title: t('libEpisode', { n: e + 1 }) })) }))
+          : Array.from({ length: per }, (_, e) => ({ id: uid(), title: t(kind === 'series' ? 'libEpisode' : 'libStepN', { n: e + 1 }) }))
+        it = { ...base, parts, total: undefined }
+      }
+    } else it = { ...base, total: undefined, parts: undefined }
+    const id = store.upsertItem(it)
+    close()
+    if (!editing) setTimeout(() => router.push(`/item/${id}`), 200)
+  }
+
+  const tday = today()
+  const week = toKey(addDays(tday, 7))
+  const month = toKey(addDays(tday, 30))
+  const later = status === 'someday'
+  const customDue = later && !!due && due !== week && due !== month
+  const pickWhen = (s: ItemStatus, d?: string) => { setStatus(s); setDue(d); setPicking(false) }
+
+  return (
+    <View>
+      <SheetHead title={editing ? t('libEdit') : t('libAdd')} end={<Pressable onPress={() => setMore(!more)}><ItemTile item={{ kind, icon, categoryId }} cats={store.data.categories} size={38} /></Pressable>} />
+      <Field inSheet autoFocus={!editing} value={title} onChangeText={onTitle} placeholder={t('libTitlePh')} style={{ marginTop: 10 }} />
+      <Field inSheet value={url} onChangeText={(v) => { setUrl(v); guess(v) }} placeholder={t('libLinkPh')} keyboardType="url" autoCapitalize="none" style={{ marginTop: 8, textAlign: 'left' }} />
+      <View style={{ marginTop: 12 }}>
+        <Chips scroll>
+          {KINDS.map((k) => <Chip key={k} label={kindLabel(k)} on={kind === k} onPress={() => { setKindTouched(true); applyKind(k) }} icon={<HabitIcon icon={KIND_SPRITE[k]} size={12} />} />)}
+        </Chips>
+      </View>
+      <Label>{t('libTrack')}</Label>
+      <Seg value={track} onChange={setTrack} options={[{ v: 'amount', label: t('libTrackAmount') }, { v: 'steps', label: t('libTrackSteps') }, { v: 'none', label: t('libTrackNone') }]} />
+      {track === 'amount' && (
+        <View style={{ gap: 8, marginTop: 10 }}>
+          <Field inSheet keyboardType="number-pad" value={total} onChangeText={setTotal} placeholder={t('libTotalPh')} />
+          <Seg value={unit} onChange={setUnit} options={UNITS.map((u) => ({ v: u, label: unitLabel(u) }))} />
+        </View>
+      )}
+      {track === 'steps' && (hasParts ? <Hint>{t('libStepsOnPage')}</Hint> : (
+        <View style={{ gap: 10, marginTop: 10 }}>
+          {kind === 'series' && <Row style={{ justifyContent: 'space-between' }}><Txt>{t('libSeasons')}</Txt><Stepper value={groups} min={1} max={30} onChange={setGroups} /></Row>}
+          <Row style={{ justifyContent: 'space-between' }}><Txt>{t(kind === 'series' ? 'libEps' : 'libStepsCount')}</Txt><Stepper value={per} min={1} max={200} onChange={setPer} /></Row>
+        </View>
+      ))}
+      {(!editing || item?.status === 'someday') && (
+        <>
+          <Label>{t('libWhen')}</Label>
+          <Chips scroll>
+            <Chip label={t('libWhenNow')} on={status === 'doing'} onPress={() => pickWhen('doing')} icon={<Play size={12} color={c.muted} />} />
+            <Chip label={t('sSomeday')} on={later && !due} onPress={() => pickWhen('someday')} />
+            <Chip label={t('libDueWeek')} on={later && due === week} onPress={() => pickWhen('someday', week)} />
+            <Chip label={t('libDueMonth')} on={later && due === month} onPress={() => pickWhen('someday', month)} />
+            <Chip label={customDue ? shortDate(fromKey(due!), cal) : t('dPick')} on={customDue} onPress={() => setPicking(!picking)} icon={<CalendarDays size={14} color={c.muted} />} />
+          </Chips>
+          {picking && <DatePicker value={due ?? toKey(tday)} cal={cal} minDate={toKey(tday)} onChange={(k) => pickWhen('someday', k)} />}
+        </>
+      )}
+      <Disclosure label={t('libLook')} open={more} onToggle={() => setMore(!more)}>
+        <IconPicker value={shown.icon} onChange={(i) => i && setIcon(i)} color={shown.color} />
+        <Label>{t('category')}</Label>
+        <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
+      </Disclosure>
+      <Btn style={{ marginTop: 20 }} label={editing ? t('saveChanges') : t('libSave')} disabled={!finalTitle} onPress={save} />
+    </View>
+  )
+}
+
+const QUICK: Record<ItemUnit, number[]> = { page: [5, 10, 20, 50], minute: [10, 15, 30, 60], section: [1, 2, 3], episode: [1, 2, 3] }
+
+/** Logging progress: an amount or a position, or ticking the next steps. Finishing shows a trophy. */
+export function LogSheet({ itemId }: { itemId: string }) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const item = store.data.items.find((x) => x.id === itemId)
+  const [mode, setMode] = useState<'add' | 'set'>('add')
+  const [val, setVal] = useState('')
+  const [note, setNote] = useState('')
+  const [finished, setFinished] = useState(false)
+  if (!item) return null
+  const p = progressOf(item, store.data.progress)
+  const lk = look(item, store.data.categories)
+  const unit = item.unit ?? 'page'
+  const n = Number(val) || 0
+  const stepped = !!item.parts?.length
+  const steps = (item.parts ?? []).flatMap((x) => (x.children?.length ? x.children.map((k) => ({ ...k, group: x.title })) : [{ ...x, group: '' }]))
+  const remaining = item.total !== undefined ? Math.max(0, item.total - p.done) : undefined
+  const after = mode === 'add' ? p.done + n : n
+  const afterPct = item.total ? Math.min(1, after / item.total) : null
+
+  if (finished) {
+    return (
+      <View style={{ alignItems: 'center', gap: 10, paddingTop: 10 }}>
+        <Trophy size={34} color="#c9a24a" />
+        <ItemTile item={item} cats={store.data.categories} size={84} />
+        <Txt w={700} size={22}>{t('libCongrats')}</Txt>
+        <Txt color={c.muted}>{item.title}</Txt>
+        <Btn style={{ alignSelf: 'stretch', marginTop: 10 }} label={t('libNice')} onPress={close} />
+      </View>
+    )
+  }
+  const save = () => {
+    if (mode === 'add' ? n <= 0 : val === '') return
+    store.logProgress(item.id, mode, n, { note })
+    haptic('done')
+    if (item.total && after >= item.total) setFinished(true)
+    else close()
+  }
+  const tick = (id: string) => {
+    const parts = togglePart(item.parts!, id)
+    store.setParts(item.id, parts)
+    haptic('tap')
+    if (leaves(parts).every((x) => x.done)) setFinished(true)
+  }
+  return (
+    <View>
+      <SheetHead title={item.title} end={<ItemTile item={item} cats={store.data.categories} size={38} />} />
+      <View style={{ marginTop: 8 }}>
+        <Txt color={c.muted}>{amountText(item, p) || t('libLog')}</Txt>
+        {p.pct !== null && <Bar pct={stepped ? p.pct : afterPct ?? p.pct} color={lk.color} thick />}
+      </View>
+      {stepped ? (
+        <>
+          <Label>{t('libParts')}</Label>
+          {steps.map((x) => (
+            <Tap key={x.id} onPress={() => tick(x.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
+              <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? lk.color : c.surface2 }}>
+                {x.done && <Check size={14} strokeWidth={3} color="#fff" />}
+              </View>
+              <Txt style={{ flex: 1, opacity: x.done ? 0.55 : 1 }}>{x.title}</Txt>
+              {!!x.group && <Txt size={12} color={c.muted}>{x.group}</Txt>}
+            </Tap>
+          ))}
+          <Btn style={{ marginTop: 14 }} label={t('libDoneBtn')} onPress={close} />
+        </>
+      ) : (
+        <>
+          <View style={{ marginTop: 12 }}>
+            <Seg value={mode} onChange={(m) => { setMode(m); setVal(m === 'set' ? String(p.done) : '') }} options={[{ v: 'add', label: t('libLogAdd') }, { v: 'set', label: t('libLogSet') }]} />
+          </View>
+          <Row style={{ marginTop: 12 }}>
+            <Stepper value={n} min={0} max={100000} onChange={(v) => setVal(String(v))} />
+            <Field inSheet keyboardType="number-pad" value={val} onChangeText={setVal} placeholder="0" style={{ flex: 1, textAlign: 'center', fontSize: 20 }} />
+            <Txt color={c.muted}>{unitLabel(unit)}</Txt>
+          </Row>
+          {mode === 'add' && (
+            <View style={{ marginTop: 10 }}>
+              <Chips>
+                {QUICK[unit].map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => setVal(String(n + q))} />)}
+                {remaining ? <Chip label={t('libToEnd', { n: remaining })} onPress={() => setVal(String(remaining))} /> : null}
+              </Chips>
+            </View>
+          )}
+          {mode === 'add' && n > 0 && item.total ? <Hint>{t('libAfter', { a: Math.min(after, item.total), b: item.total })}</Hint> : null}
+          <Field inSheet value={note} onChangeText={setNote} placeholder={t('libNoteOpt')} style={{ marginTop: 10 }} />
+          <Btn style={{ marginTop: 16 }} label={t('libSave')} disabled={mode === 'add' ? n <= 0 : val === ''} onPress={save} />
+        </>
+      )}
+    </View>
+  )
+}
+
+/** Pick which existing habits and tasks go with an item. */
+export function LinkPicker({ itemId }: { itemId: string }) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const item = store.data.items.find((x) => x.id === itemId)
+  const [tab, setTab] = useState<'habits' | 'tasks'>('habits')
+  if (!item) return null
+  const tasks = store.data.reminders.filter((r) => !(r.repeat === 'none' && r.done) || item.taskIds?.includes(r.id))
+  const row = (key: string, on: boolean, lead: React.ReactNode, title: string, onPress: () => void) => (
+    <Tap key={key} onPress={() => { haptic('select'); onPress() }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+      {lead}
+      <Txt style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
+      <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.surface2 }}>
+        {on && <Check size={14} strokeWidth={3} color="#fff" />}
+      </View>
+    </Tap>
+  )
+  return (
+    <View>
+      <SheetHead title={t('libLinkPick')} />
+      <View style={{ marginVertical: 10 }}>
+        <Seg value={tab} onChange={setTab} options={[{ v: 'habits', label: `${t('habitsH')} ${num(item.habitIds?.length ?? 0)}` }, { v: 'tasks', label: `${t('remTab')} ${num(item.taskIds?.length ?? 0)}` }]} />
+      </View>
+      {tab === 'habits' && store.data.habits.map((h) => row(h.id, !!item.habitIds?.includes(h.id), <Badge habit={h} size={36} />, h.name, () => store.toggleLink(item.id, 'habit', h.id)))}
+      {tab === 'tasks' && tasks.map((r) => row(r.id, !!item.taskIds?.includes(r.id),
+        <Tile color={c.accent} size={36} icon={r.icon ? <HabitIcon icon={r.icon} size={17} /> : <ListTodo size={17} color={c.accentInk} />} />, r.title, () => store.toggleLink(item.id, 'task', r.id)))}
+      {tab === 'tasks' && !tasks.length && <Hint>{t('remEmpty')}</Hint>}
+      <Btn style={{ marginTop: 16 }} label={t('libDoneBtn')} onPress={close} />
+    </View>
+  )
+}
+
+export type { Category }
