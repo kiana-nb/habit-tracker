@@ -4,11 +4,11 @@ import {
 } from 'react'
 import {
   ArrowLeft, ArrowRight, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet,
-  FlaskConical, Flame, GripVertical, HardDrive, House, Languages, ListTodo, Moon, NotebookPen, Pencil, Plus, Settings, Sparkles,
+  FlaskConical, Flame, GripVertical, HardDrive, House, Languages, ListTodo, Moon, NotebookPen, Pencil, Plus, Sparkles,
   Sun, Sunset, Tags, Trash2, Trophy, TrendingUp, Upload, X, type UiIcon,
-  Settings2, Library as LibraryIcon, Eye, EyeOff,
+  Settings2, Library as LibraryIcon, Eye, EyeOff, Ellipsis,
 } from './lib/ui-icons'
-import type { AppData, CalendarMode, Category, Theme, Habit, HomeSection, HomeView, Lang, LibItem, Priority, Reminder, Schedule } from './types'
+import type { AppData, CalendarMode, Category, Theme, Habit, HomeSection, HomeView, Lang, NavTab, LibItem, Priority, Reminder, Schedule } from './types'
 import { RemindersScreen, ReminderSheet, TaskRow } from './Reminders'
 import { Badge, CategoryPicker, DayCell, Disclosure, IconPicker } from './parts'
 import { JournalCard, JournalSheet } from './Journal'
@@ -17,6 +17,7 @@ import { ItemPage, ItemSheet, LibraryScreen, LogSheet, doingItems, look } from '
 import { KindMini, LinkedItems, progressLabel } from './Library'
 import { TimePicker } from './TimePicker'
 import { useBackClose } from './lib/back'
+import { haptic, paintStatusBar } from './lib/native'
 import { DatePicker } from './DatePicker'
 import {
   addDays, dayNum, fromKey, gregDayNum, isDue, longDate, monthDays, monthLabel, restReason,
@@ -45,12 +46,27 @@ function useTheme(theme: Theme) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const paint = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches)
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#191919' : '#ffffff')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#161616' : '#f5f5f3')
+      paintStatusBar(dark)
     }
     paint()
     mq.addEventListener('change', paint)
     return () => mq.removeEventListener('change', paint)
   }, [theme])
+}
+
+type Tab = 'today' | NavTab | 'more'
+
+const TAB_META: Record<Exclude<Tab, never>, { I: UiIcon; k: TKey }> = {
+  today: { I: House, k: 'today' }, calendar: { I: CalendarDays, k: 'calTab' }, library: { I: LibraryIcon, k: 'libTab' },
+  reminders: { I: ListTodo, k: 'remTab' }, more: { I: Ellipsis, k: 'moreTab' },
+}
+const NAV_TABS: NavTab[] = ['calendar', 'library', 'reminders']
+/** The two pinned tabs, always two distinct known ones. */
+function navTabs(saved?: NavTab[]): [NavTab, NavTab] {
+  const ok = (saved ?? []).filter((x, i, a) => NAV_TABS.includes(x) && a.indexOf(x) === i)
+  const out = [...ok, ...(['calendar', 'library'] as NavTab[]).filter((x) => !ok.includes(x)), ...NAV_TABS].filter((x, i, a) => a.indexOf(x) === i)
+  return [out[0], out[1]]
 }
 
 export default function App() {
@@ -59,7 +75,7 @@ export default function App() {
   setLang(store.data.settings.lang)
   useReminderLoop(store.data)
   useTheme(store.data.settings.theme)
-  const [tab, setTab] = useState<'today' | 'calendar' | 'library' | 'reminders' | 'settings'>('today')
+  const [tab, setTab] = useState<Tab>('today')
   const [detailId, setDetailId] = useState<string | null>(null)
   /** forItem: a habit or task started from a library item, linked to it once saved. */
   const [sheet, setSheet] = useState<{ habit?: Habit; startDate?: string; categoryId?: string; preset?: Partial<Habit>; forItem?: string } | null>(null)
@@ -99,6 +115,7 @@ export default function App() {
   const openItem = store.data.items.find((i) => i.id === itemId)
   const logItem = store.data.items.find((i) => i.id === logId)
   const overlay = !!detail
+  const pinned = navTabs(store.data.settings.navTabs)
   const onAdd = () => {
     if (tab === 'library') setItemSheet({})
     else if (tab === 'reminders') setRemSheet({})
@@ -111,13 +128,13 @@ export default function App() {
         {detail ? (
           <Detail habit={detail} store={store} onBack={() => setDetailId(null)} onEdit={() => setSheet({ habit: detail })}
             onOpenItem={(id) => { setDetailId(null); setItemId(id); setTab('library') }} onLog={setLogId} />
-        ) : tab === 'settings' ? (
-          <SettingsScreen store={store} onBack={() => setTab('today')} />
+        ) : tab === 'more' ? (
+          <SettingsScreen store={store} onGo={setTab} />
         ) : tab === 'today' ? (
           <Today store={store} cat={activeCat} onCat={setTodayCat} onManageCats={() => setManageCats(true)}
             onOpen={setDetailId} onAdd={() => setSheet({ categoryId: activeCat ?? undefined })}
             onJournal={() => setJournalFor(toKey(today()))} onEditTask={(r) => setRemSheet({ reminder: r })}
-            onLog={setLogId} onOpenItem={(id) => { setItemId(id); setTab('library') }} onSettings={() => setTab('settings')} />
+            onLog={setLogId} onOpenItem={(id) => { setItemId(id); setTab('library') }} />
         ) : tab === 'calendar' ? (
           <CalendarScreen store={store} selected={calDate} onSelect={setCalDate} onAddFor={setAddFor}
             onOpenHabit={setDetailId} onOpenItem={setItemId} onEditReminder={(r) => setRemSheet({ reminder: r })} onOpenJournal={setJournalFor} />
@@ -129,19 +146,13 @@ export default function App() {
 
         {!overlay && (
           <nav className="nav">
-            <button className={tab === 'today' ? 'on' : ''} onClick={() => setTab('today')}>
-              <House size={21} />{t('today')}
-            </button>
-            <button className={tab === 'calendar' ? 'on' : ''} onClick={() => setTab('calendar')}>
-              <CalendarDays size={21} />{t('calTab')}
-            </button>
-            <button className="nav-add" onClick={onAdd} aria-label={t('add')}><Plus size={26} /></button>
-            <button className={tab === 'library' ? 'on' : ''} onClick={() => setTab('library')}>
-              <LibraryIcon size={21} />{t('libTab')}
-            </button>
-            <button className={tab === 'reminders' ? 'on' : ''} onClick={() => setTab('reminders')}>
-              <ListTodo size={21} />{t('remTab')}
-            </button>
+            {(['today', pinned[0], 'add', pinned[1], 'more'] as const).map((id) => {
+              if (id === 'add') return <button key="add" className="nav-add" onClick={onAdd} aria-label={t('add')}><Plus size={26} /></button>
+              const { I, k } = TAB_META[id]
+              // More stays lit while one of its tabs is open.
+              const on = tab === id || (id === 'more' && tab !== 'today' && !pinned.includes(tab as NavTab))
+              return <button key={id} className={on ? 'on' : ''} onClick={() => setTab(id)}><I size={21} />{t(k)}</button>
+            })}
           </nav>
         )}
 
@@ -281,10 +292,10 @@ function Ring({ pct }: { pct: number }) {
   )
 }
 
-function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask, onLog, onOpenItem, onSettings }: {
+function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask, onLog, onOpenItem }: {
   store: Store; cat: string | null; onCat: (id: string | null) => void; onManageCats: () => void
   onOpen: (id: string) => void; onAdd: () => void; onJournal: () => void; onEditTask: (r: Reminder) => void
-  onLog: (itemId: string) => void; onOpenItem: (itemId: string) => void; onSettings: () => void
+  onLog: (itemId: string) => void; onOpenItem: (itemId: string) => void
 }) {
   const { data } = store
   const continuing = doingItems(data)
@@ -308,9 +319,9 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
   const tday = today()
   const view = data.settings.homeView
   const isGrid = view === 'grid'
-  const span = view === 'day' || isGrid ? 1 : view === '4d' ? 4 : 7
+  const span = view === 'day' || isGrid ? 1 : view === '3d' ? 3 : 7
   const days = Array.from({ length: span }, (_, i) => addDays(tday, i - span + 1))
-  const cellW = view === 'day' ? 44 : view === '4d' ? 34 : 26
+  const cellW = view === 'day' ? 44 : view === '3d' ? 38 : 26
   const grid: CSSProperties = isGrid ? {} : { gridTemplateColumns: `minmax(0, 1fr) repeat(${span}, ${cellW}px)` }
   const week = Array.from({ length: 7 }, (_, i) => addDays(tday, i - 6))
   const sorted = sortHabits(data.habits)
@@ -354,7 +365,6 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
   return (
     <main className="screen">
       <header className="hero">
-        <button className="hero-gear" onClick={onSettings} aria-label={t('settings')}><Settings size={20} /></button>
         <p className="hero-date"><CalendarDays size={14} />{longDate(tday, cal)}</p>
         <h1>
           {g.text}
@@ -424,7 +434,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
           </div>
     
           <div className={`list v-${view}`}>
-            {allHabits.length === 0 && <button className="empty" onClick={onAdd}>{t('empty')} 🌱</button>}
+            {allHabits.length === 0 && <button className="empty" onClick={onAdd}>{t('empty')}</button>}
             {allHabits.length > 0 && habits.length === 0 && <p className="empty small">{t('dayEmpty')}</p>}
             {isGrid && habits.map((h) => {
               const k = toKey(tday)
@@ -551,7 +561,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
   )
 }
 
-const VIEWS = [['day', 'viewDay'], ['4d', 'view4'], ['week', 'viewWeek'], ['grid', 'viewGrid']] as const
+const VIEWS = [['day', 'viewDay'], ['3d', 'view3'], ['week', 'viewWeek'], ['grid', 'viewGrid']] as const
 
 /** "My habits" title with a chevron that opens a small menu to pick the day / 4-day / week view. */
 function ViewPicker({ view, onChange }: { view: HomeView; onChange: (v: HomeView) => void }) {
@@ -626,7 +636,7 @@ function useLongPressReorder(ids: string[], onCommit: (ids: string[]) => void) {
         s.current.active = true
         s.current.swallow = true
         try { el.setPointerCapture(pid) } catch { /* pointer already gone */ }
-        navigator.vibrate?.(25)
+        haptic('select')
         const from = ids.indexOf(id)
         setDrag({ id, from, to: from, dy: 0 })
       }, 400)
@@ -1110,7 +1120,44 @@ function HomeOrderPanel({ store }: { store: Store }) {
 
 const APP_VERSION = '1.1.0'
 
-function SettingsScreen({ store, onBack }: { store: Store; onBack: () => void }) {
+/** More: shortcuts to the tabs not in the bottom bar, and the choice of which two are. */
+function NavPanel({ store, onGo }: { store: Store; onGo: (tab: Tab) => void }) {
+  const pinned = navTabs(store.data.settings.navTabs)
+  const rest = NAV_TABS.filter((x) => !pinned.includes(x))
+  // Picking a third tab drops the one pinned longest ago, so the bar always holds two.
+  const pin = (x: NavTab) => { if (!pinned.includes(x)) store.setSettings({ navTabs: [pinned[1], x] }) }
+  return (
+    <>
+      <section className="panel more-links">
+        {rest.map((x) => {
+          const { I, k } = TAB_META[x]
+          return (
+            <button key={x} className="more-link" onClick={() => onGo(x)}>
+              <span className="more-ico"><I size={19} /></span><b>{t(k)}</b>{isRtl() ? <ChevronLeft size={18} className="more-go" /> : <ChevronRight size={18} className="more-go" />}
+            </button>
+          )
+        })}
+      </section>
+      <section className="panel">
+        <h3><Ico I={Ellipsis} />{t('navBar')}</h3>
+        <p className="muted small">{t('navBarHint')}</p>
+        <div className="nav-pick">
+          {NAV_TABS.map((x) => {
+            const { I, k } = TAB_META[x]
+            const on = pinned.includes(x)
+            return (
+              <button key={x} className={on ? 'on' : ''} onClick={() => pin(x)} aria-pressed={on}>
+                <I size={20} /><span>{t(k)}</span>{on && <Check size={14} className="nav-pick-check" />}
+              </button>
+            )
+          })}
+        </div>
+      </section>
+    </>
+  )
+}
+
+function SettingsScreen({ store, onGo }: { store: Store; onGo: (tab: Tab) => void }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
@@ -1128,18 +1175,19 @@ function SettingsScreen({ store, onBack }: { store: Store; onBack: () => void })
       const next: AppData = parseImport(await f.text())
       if (!window.confirm(t('importConfirm', { n: next.habits.length }))) return
       store.replaceAll(next)
-      setMsg('✅ ' + t('imported', { n: next.habits.length }))
+      setMsg(t('imported', { n: next.habits.length }))
     } catch {
-      setMsg('❌ ' + t('badFile'))
+      setMsg(t('badFile'))
     }
   }
 
   return (
     <main className="screen">
-      <header className="plain-head settings-head">
-        <button className="icon-btn" onClick={onBack} aria-label={t('back')}>{isRtl() ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}</button>
-        <h1>{t('settings')}</h1>
+      <header className="plain-head">
+        <h1>{t('moreTab')}</h1>
       </header>
+      <NavPanel store={store} onGo={onGo} />
+      <h2 className="more-h">{t('settings')}</h2>
 
       <section className="panel set-general">
         <div className="set-row">

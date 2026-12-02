@@ -59,7 +59,7 @@ export type Theme = 'light' | 'dark' | 'system'
 
 export type Lang = 'fa' | 'en'
 
-export type HomeView = 'day' | '4d' | 'week' | 'grid'
+export type HomeView = 'day' | '3d' | 'week' | 'grid'
 
 export interface Settings {
   calendar: CalendarMode
@@ -72,7 +72,11 @@ export interface Settings {
   homeOrder?: HomeSection[]
   /** Sections left off Today. */
   homeHidden?: HomeSection[]
+  /** The two tabs shown in the bottom bar next to Today; the others are reached from More. */
+  navTabs?: NavTab[]
 }
+
+export type NavTab = 'calendar' | 'library' | 'reminders'
 
 export type HomeSection = 'habits' | 'journal' | 'continue' | 'tasks'
 

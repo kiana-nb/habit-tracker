@@ -59,7 +59,7 @@ export function JournalSheet({ dateKey, cal, entry, onSave, onClear, onClose }: 
         <small>{longDate(fromKey(dateKey), cal)}</small>
         <div className="moods" aria-label={t('mood')}>
           {MOODS.map((m) => (
-            <button key={m.v} className={mood === m.v ? 'sel' : ''} onClick={() => pickMood(m.v)} aria-pressed={mood === m.v}>{m.e}</button>
+            <button key={m.v} className={mood === m.v ? 'sel' : ''} onClick={() => pickMood(m.v)} aria-pressed={mood === m.v}><m.I size={24} /></button>
           ))}
         </div>
       </div>
