@@ -1,0 +1,180 @@
+import { useMemo, useState } from 'react'
+import { Pressable, View } from 'react-native'
+import { router, useLocalSearchParams } from 'expo-router'
+import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flame, Moon, NotebookPen, Pencil, Plus, TrendingUp, Trophy } from 'lucide-react-native'
+import { addDays, dayNum, fromKey, gregDayNum, isDue, monthDays, monthLabel, restReason, satIndex, scheduleLabel, shortDate, toKey, today, weekHeaders } from '../../lib/date'
+import { digits, isRtl, num, t } from '../../lib/i18n'
+import { stats, useStore } from '../../lib/store'
+import { Badge, Card, Chip, Chips, Field, Hint, Row, Tap, Txt, haptic } from '../../ui/kit'
+import { useTheme } from '../../ui/theme'
+import { useOpenSheet } from '../../ui/Sheet'
+import { Page, PageTabs } from '../../ui/Page'
+import { DatePicker } from '../../ui/DatePicker'
+import { ItemTile, progressLabel } from '../../ui/libui'
+import { HabitSheet, LogSheet, PRI_COLOR } from '../../sheets'
+
+type DTab = 'cal' | 'notes' | 'lib' | 'about'
+
+export default function HabitDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const store = useStore()
+  const { c } = useTheme()
+  const open = useOpenSheet()
+  const habit = store.data.habits.find((h) => h.id === id)
+  const cal = store.data.settings.calendar
+  const [anchor, setAnchor] = useState(today())
+  const days = useMemo(() => monthDays(anchor, cal), [anchor, cal])
+  const [tab, setTab] = useState<DTab>('cal')
+  if (!habit) return <Page><Hint>{t('habitNotFound')}</Hint></Page>
+  const counts = store.data.checkIns[habit.id] ?? {}
+  const s = stats(habit, counts)
+  const tKey = toKey(today())
+  const Prev = isRtl() ? ChevronRight : ChevronLeft
+  const Next = isRtl() ? ChevronLeft : ChevronRight
+  const cat = store.data.categories.find((x) => x.id === habit.categoryId)
+  const skipped = restReason(habit, today()) === 'skip'
+  const linked = store.data.items.filter((i) => i.habitIds?.includes(habit.id))
+  const noteCount = Object.keys(store.data.notes[habit.id] ?? {}).length
+  const cells = [...Array.from({ length: satIndex(days[0]) }, () => null), ...days]
+
+  const stat = (Icon: typeof Flame, color: string, value: string, label: string) => (
+    <Card style={{ flex: 1, padding: 12, alignItems: 'center', gap: 3 }}>
+      <Icon size={18} color={color} /><Txt w={700} size={19}>{value}</Txt><Txt size={11.5} color={c.muted} style={{ textAlign: 'center' }}>{label}</Txt>
+    </Card>
+  )
+
+  return (
+    <Page title={t('details')} actions={<Tap onPress={() => open(HabitSheet, { habit })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>}>
+      <Row gap={14} style={{ marginTop: 8 }}>
+        <Badge habit={habit} size={68} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Txt w={700} size={22}>{habit.name}</Txt>
+          <Txt size={13} color={c.muted}>{habit.priority ? `P${habit.priority} · ` : ''}{scheduleLabel(habit)}</Txt>
+          <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 4 }}>
+            {cat && <Row gap={5}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: cat.color }} /><Txt size={12.5} color={c.muted}>{cat.name}</Txt></Row>}
+            {(isDue(habit, today()) || skipped) && (
+              <Chip on={skipped} label={skipped ? t('restTodayOff') : t('restToday')} icon={<Moon size={13} color={c.muted} />}
+                onPress={() => { haptic('select'); store.toggleSkip(habit.id, tKey) }} />
+            )}
+          </Row>
+        </View>
+      </Row>
+
+      <Row gap={8} style={{ marginTop: 16 }}>
+        {stat(Flame, '#e3895f', num(s.current), t('streak'))}
+        {stat(Trophy, '#c9a24a', num(s.best), t('best'))}
+        {stat(TrendingUp, '#7d9a7f', num(s.rate) + '%', t('last30'))}
+      </Row>
+
+      <PageTabs value={tab} onChange={setTab} color={habit.color} tabs={[
+        { v: 'cal', label: t('calTab') }, { v: 'notes', label: t('noteDay'), n: noteCount }, { v: 'lib', label: t('libTab'), n: linked.length }, { v: 'about', label: t('about') },
+      ]} />
+
+      {tab === 'cal' && (
+        <Card style={{ padding: 12 }}>
+          <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+            <Tap style={{ padding: 6 }} onPress={() => setAnchor(addDays(days[0], -1))}><Prev size={18} color={c.ink2} /></Tap>
+            <Txt w={700}>{monthLabel(days[0], cal)}</Txt>
+            <Tap style={{ padding: 6 }} onPress={() => setAnchor(addDays(days[days.length - 1], 1))}><Next size={18} color={c.ink2} /></Tap>
+          </Row>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {weekHeaders().map((w) => <Txt key={w} size={11.5} color={c.muted} style={{ width: '14.28%', textAlign: 'center', paddingBottom: 4 }}>{w}</Txt>)}
+            {cells.map((d, i) => {
+              if (!d) return <View key={'e' + i} style={{ width: '14.28%' }} />
+              const k = toKey(d)
+              const n = counts[k] ?? 0
+              const full = n >= habit.schedule.timesPerDay
+              const future = k > tKey
+              const bg = full ? habit.color : n ? habit.color + '66' : isDue(habit, d) ? c.surface : 'transparent'
+              return (
+                <Pressable key={k} disabled={future} onPress={() => { haptic('tap'); store.cycle(habit, k) }} style={{ width: '14.28%', aspectRatio: 1, padding: 2.5 }}>
+                  <View style={{ flex: 1, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: k === tKey ? 1.5 : 0, borderColor: c.ink2, opacity: future ? 0.35 : 1 }}>
+                    {restReason(habit, d) && !n ? <Moon size={12} color={c.faint} /> : <Txt w={600} size={13} color={full ? '#fff' : c.ink} style={{ textAlign: 'center' }}>{dayNum(d, cal)}</Txt>}
+                    {cal === 'both' && <Txt size={8.5} color={full ? '#fff' : c.muted} style={{ textAlign: 'center' }}>{gregDayNum(d)}</Txt>}
+                    {!!store.data.notes[habit.id]?.[k] && <View style={{ position: 'absolute', top: 4, end: 4, width: 5, height: 5, borderRadius: 3, backgroundColor: full ? '#fff' : c.warm }} />}
+                  </View>
+                </Pressable>
+              )
+            })}
+          </View>
+          <Row gap={12} style={{ flexWrap: 'wrap', marginTop: 10 }}>
+            {[[c.surface, t('legendDue')], [habit.color + '66', t('legendPart')], [habit.color, t('legendFull')]].map(([bg, l]) => (
+              <Row key={l} gap={5}><View style={{ width: 11, height: 11, borderRadius: 3, backgroundColor: bg }} /><Txt size={11.5} color={c.muted}>{l}</Txt></Row>
+            ))}
+            <Row gap={5}><Moon size={11} color={c.faint} /><Txt size={11.5} color={c.muted}>{t('legendRest')}</Txt></Row>
+          </Row>
+        </Card>
+      )}
+
+      {tab === 'notes' && <DayNote habitId={habit.id} />}
+
+      {tab === 'lib' && (
+        <View>
+          {!linked.length && <Hint>{t('habitLibEmpty')}</Hint>}
+          {linked.map((it) => (
+            <Card key={it.id} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+              <Tap onPress={() => router.push(`/item/${it.id}`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 }}>
+                <ItemTile item={it} cats={store.data.categories} size={40} />
+                <View style={{ flex: 1 }}><Txt w={600} numberOfLines={1}>{it.title}</Txt><Txt size={12} color={c.muted}>{progressLabel(it, store.data.progress)}</Txt></View>
+              </Tap>
+              {it.status !== 'done' && (it.total || it.parts?.length) ? <Tap onPress={() => open(LogSheet, { itemId: it.id })} style={{ padding: 12 }}><Plus size={18} color={c.accentInk} /></Tap> : null}
+            </Card>
+          ))}
+        </View>
+      )}
+
+      {tab === 'about' && (
+        <Card style={{ padding: 14, gap: 8 }}>
+          <Row gap={6}><NotebookPen size={16} color={c.muted} /><Txt w={700}>{t('note')}</Txt></Row>
+          <Txt color={habit.note ? c.ink : c.muted}>{habit.note || t('noNote')}</Txt>
+          <Row gap={6} style={{ marginTop: 10 }}><Bell size={16} color={c.muted} /><Txt w={700}>{t('reminders')}</Txt></Row>
+          {habit.reminders.length
+            ? <Chips>{habit.reminders.map((r) => <Chip key={r} label={digits(r)} icon={<Bell size={12} color={c.muted} />} />)}</Chips>
+            : <Txt color={c.muted}>{t('noReminders')}</Txt>}
+          {habit.priority && <Txt size={12} color={PRI_COLOR[habit.priority]}>{t('priority')} P{habit.priority}</Txt>}
+        </Card>
+      )}
+    </Page>
+  )
+}
+
+/** A note for one day on this habit (today by default), saved as you type. */
+function DayNote({ habitId }: { habitId: string }) {
+  const store = useStore()
+  const { c } = useTheme()
+  const tKey = toKey(today())
+  const [key, setKey] = useState(tKey)
+  const [picking, setPicking] = useState(false)
+  const cal = store.data.settings.calendar
+  const mine = store.data.notes[habitId] ?? {}
+  const recent = Object.keys(mine).filter((k) => k !== key).sort().reverse().slice(0, 6)
+  const Prev = isRtl() ? ChevronRight : ChevronLeft
+  const Next = isRtl() ? ChevronLeft : ChevronRight
+  const move = (n: number) => setKey(toKey(addDays(fromKey(key), n)))
+  return (
+    <View>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Tap style={{ padding: 8 }} onPress={() => move(-1)}><Prev size={18} color={c.ink2} /></Tap>
+        <Tap onPress={() => setPicking(!picking)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderRadius: 10, overflow: 'hidden' }}>
+          <CalendarDays size={14} color={c.muted} />
+          <Txt w={600}>{key === tKey ? t('today') + ' · ' : ''}{shortDate(fromKey(key), cal)}</Txt>
+          <ChevronDown size={13} color={c.muted} />
+        </Tap>
+        <Tap style={{ padding: 8, opacity: key >= tKey ? 0.3 : 1 }} disabled={key >= tKey} onPress={() => move(1)}><Next size={18} color={c.ink2} /></Tap>
+      </Row>
+      {picking && <DatePicker value={key} cal={cal} maxDate={tKey} marks={new Set(Object.keys(mine))} onChange={(k) => { setKey(k); setPicking(false) }} />}
+      <Field multiline value={mine[key] ?? ''} onChangeText={(v) => store.setNote(habitId, key, v)} placeholder={t('noteTodayPh')} style={{ marginTop: 10, minHeight: 110 }} />
+      {recent.length > 0 && (
+        <View style={{ marginTop: 14, gap: 6 }}>
+          <Txt size={12.5} color={c.muted} w={600}>{t('notesRecent')}</Txt>
+          {recent.map((k) => (
+            <Tap key={k} onPress={() => setKey(k)} style={{ padding: 10, borderRadius: 12, backgroundColor: c.card, overflow: 'hidden' }}>
+              <Txt size={12} color={c.muted}>{shortDate(fromKey(k), cal)}</Txt>
+              <Txt numberOfLines={2}>{mine[k]}</Txt>
+            </Tap>
+          ))}
+        </View>
+      )}
+    </View>
+  )
+}
