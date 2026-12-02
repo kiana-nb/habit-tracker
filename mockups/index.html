@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Habit Tracker — UI directions</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #ece8e1; color: #222; padding: 32px 24px 60px; }
+  h1 { font-size: 22px; font-weight: 700; text-align: center; }
+  .sub { text-align: center; color: #777; font-size: 14px; margin: 6px 0 28px; }
+  .row { display: flex; gap: 36px; justify-content: center; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .label { font-weight: 700; font-size: 15px; }
+  .label small { display: block; font-weight: 400; color: #777; font-size: 12px; text-align: center; max-width: 330px; margin-top: 3px; }
+  .phone { width: 340px; height: 700px; border-radius: 44px; border: 10px solid #111; overflow: hidden; position: relative; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35); }
+  .screen { height: 100%; overflow-y: auto; scrollbar-width: none; position: relative; }
+  .screen::-webkit-scrollbar { display: none; }
+  .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 96px; height: 26px; background: #111; border-radius: 20px; z-index: 5; }
+  .tabbar { position: absolute; bottom: 0; left: 0; right: 0; height: 64px; display: flex; justify-content: space-around; align-items: center; font-size: 20px; }
+  .fab { position: absolute; right: 18px; bottom: 80px; width: 54px; height: 54px; border-radius: 18px; border: 0; font-size: 28px; cursor: pointer; }
+  button { font-family: inherit; }
+
+  /* ===== A: Soft pastel ===== */
+  .a { background: #fbf6ef; }
+  .a .top { padding: 50px 20px 10px; }
+  .a .hello { color: #a08c7a; font-size: 13px; }
+  .a h2 { font-size: 26px; color: #3b2f2a; }
+  .a .prog { margin-top: 12px; background: #f1e6da; border-radius: 99px; height: 10px; overflow: hidden; }
+  .a .prog i { display: block; height: 100%; background: linear-gradient(90deg,#f4a6a0,#f7c59f); border-radius: 99px; transition: width .3s; }
+  .a .days { display: grid; grid-template-columns: 1fr repeat(4, 28px); gap: 3px; padding: 14px 26px 4px 20px; font-size: 11px; color: #a08c7a; text-align: center; }
+  .a .days b { display: block; font-size: 14px; color: #3b2f2a; }
+  .a .days .today b { color: #e07a6f; }
+  .a .list { padding: 4px 14px 150px; display: flex; flex-direction: column; gap: 10px; }
+  .a .card { background: #fff; border-radius: 22px; padding: 10px; display: grid; grid-template-columns: 1fr repeat(4, 28px); gap: 3px; align-items: center; box-shadow: 0 4px 14px -6px rgba(120,80,50,.18); }
+  .a .info { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .a .emo { width: 38px; height: 38px; border-radius: 14px; display: grid; place-items: center; font-size: 21px; flex: none; }
+  .a .name { font-weight: 600; font-size: 14px; color: #3b2f2a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a .meta { font-size: 11px; color: #a08c7a; white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+  .a .pri { font-size: 10px; padding: 1px 6px; border-radius: 99px; font-weight: 700; }
+  .a .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px dashed #e8d9ca; background: none; cursor: pointer; font-size: 13px; color: #fff; justify-self: center; transition: transform .15s; }
+  .a .dot:active { transform: scale(.85); }
+  .a .dot.on { border: 0; }
+  .a .dot.miss { border: 0; background: #f3ece4; color: #c9b8a7; }
+  .a .dot.na { border: 0; background: none; color: #ddd; cursor: default; }
+  .a .tabbar { background: #fff; border-top: 1px solid #f1e6da; }
+  .a .fab { background: #3b2f2a; color: #fbf6ef; }
+
+  /* ===== B: Loop grid ===== */
+  .b { background: #fff; }
+  .b .top { padding: 48px 16px 8px; display: flex; justify-content: space-between; align-items: end; }
+  .b h2 { font-size: 22px; letter-spacing: -.3px; }
+  .b .seg { display: flex; background: #f2f2f4; border-radius: 10px; padding: 3px; font-size: 12px; }
+  .b .seg span { padding: 4px 10px; border-radius: 8px; }
+  .b .seg .act { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.1); font-weight: 600; }
+  .b table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .b th { font-size: 10px; color: #999; font-weight: 500; padding: 8px 0; text-transform: uppercase; }
+  .b th b { display: block; font-size: 13px; color: #333; }
+  .b td { border-top: 1px solid #f0f0f2; padding: 10px 0; text-align: center; }
+  .b td.n { text-align: left; padding-left: 16px; }
+  .b td.n div { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .b td.n small { display: block; color: #999; font-weight: 400; font-size: 11px; margin-left: 28px; }
+  .b .ring { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+  .b .c { width: 26px; height: 26px; border-radius: 7px; border: 0; cursor: pointer; font-size: 13px; background: #f4f4f6; color: #ccc; }
+  .b .c.on { color: #fff; }
+  .b .c.half { color: #fff; opacity: .55; }
+  .b .heat { margin: 16px; padding: 14px; border-radius: 16px; background: #fafafb; }
+  .b .heat h4 { font-size: 13px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .b .heat h4 span { color: #6c5ce7; }
+  .b .hm { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; }
+  .b .hm i { aspect-ratio: 1; border-radius: 3px; background: #ecebfb; }
+  .b .stats { display: flex; gap: 8px; margin-top: 12px; }
+  .b .stats div { flex: 1; background: #fff; border-radius: 10px; padding: 8px; font-size: 11px; color: #888; }
+  .b .stats b { display: block; font-size: 17px; color: #222; }
+  .b .tabbar { background: #fff; border-top: 1px solid #eee; }
+  .b .fab { background: #6c5ce7; color: #fff; border-radius: 50%; }
+
+  /* ===== C: Dark tiles ===== */
+  .c { background: #121218; color: #eee; }
+  .c .top { padding: 50px 20px 6px; }
+  .c .date { color: #8a8aa0; font-size: 13px; }
+  .c h2 { font-size: 26px; }
+  .c .week { display: flex; gap: 6px; padding: 12px 16px; }
+  .c .week div { flex: 1; text-align: center; padding: 8px 0; border-radius: 14px; font-size: 11px; color: #8a8aa0; background: #1c1c25; }
+  .c .week div b { display: block; font-size: 15px; color: #eee; margin-top: 2px; }
+  .c .week .t { background: linear-gradient(160deg,#ff7eb3,#7a5cff); color: #fff; }
+  .c .week .t b { color: #fff; }
+  .c .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 6px 16px 150px; }
+  .c .tile { border-radius: 24px; padding: 14px; min-height: 140px; position: relative; cursor: pointer; background: #1c1c25; transition: transform .15s; display: flex; flex-direction: column; justify-content: space-between; }
+  .c .tile:active { transform: scale(.96); }
+  .c .tile .e { font-size: 28px; }
+  .c .tile .nm { font-weight: 600; font-size: 14px; }
+  .c .tile .fq { font-size: 11px; color: #8a8aa0; }
+  .c .tile.done .fq { color: rgba(255,255,255,.8); }
+  .c .tile .mini { display: flex; gap: 4px; margin-top: 8px; }
+  .c .tile .mini i { width: 8px; height: 8px; border-radius: 50%; background: #33334a; }
+  .c .tile .mini i.on { background: #fff; }
+  .c .tile svg { position: absolute; top: 12px; right: 12px; }
+  .c .tabbar { background: rgba(28,28,37,.92); backdrop-filter: blur(10px); color: #8a8aa0; }
+  .c .fab { background: #fff; color: #121218; border-radius: 50%; }
+
+  /* add sheet (shared, used by A) */
+  .sheet { position: absolute; inset: 0; background: rgba(40,30,25,.35); display: none; align-items: flex-end; z-index: 10; }
+  .sheet.open { display: flex; }
+  .sheet .body { background: #fff; width: 100%; border-radius: 28px 28px 0 0; padding: 18px 18px 28px; max-height: 88%; overflow-y: auto; }
+  .sheet .grab { width: 40px; height: 5px; background: #e6dbd0; border-radius: 9px; margin: 0 auto 14px; }
+  .sheet h3 { font-size: 18px; margin-bottom: 12px; color: #3b2f2a; }
+  .sheet input, .sheet textarea { width: 100%; border: 1px solid #efe5da; border-radius: 14px; padding: 11px 12px; font: inherit; font-size: 14px; background: #fdfaf6; margin-bottom: 12px; }
+  .sheet .lbl { font-size: 12px; color: #a08c7a; margin: 4px 0 6px; font-weight: 600; }
+  .sheet .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .sheet .chip { padding: 7px 12px; border-radius: 99px; background: #f6efe7; font-size: 12px; border: 0; cursor: pointer; color: #5c4a40; }
+  .sheet .chip.sel { background: #3b2f2a; color: #fff; }
+  .sheet .emos { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sheet .emos button { width: 38px; height: 38px; border-radius: 12px; border: 0; background: #f6efe7; font-size: 19px; cursor: pointer; }
+  .sheet .emos button.sel { outline: 2px solid #e07a6f; }
+  .sheet .save { width: 100%; padding: 14px; border: 0; border-radius: 16px; background: #3b2f2a; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>Habit Tracker — 3 UI directions</h1>
+<p class="sub">Clickable concepts. Tap the circles / squares / tiles to check habits. In A, the + button opens the "new habit" sheet.</p>
+
+<div class="row">
+  <!-- A -->
+  <div class="col">
+    <div class="label">A · Soft Pastel<small>Pinterest-style warm cards, emoji badge per habit, 4-day strip on every row.</small></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="screen a" id="A">
+        <div class="top">
+          <div class="hello">Wednesday, 2 Dec</div>
+          <h2>Good morning 🌿</h2>
+          <div class="prog"><i id="aProg"></i></div>
+        </div>
+        <div class="days" id="aDays"></div>
+        <div class="list" id="aList"></div>
+      </div>
+      <button class="fab" onclick="sheet(true)">+</button>
+      <div class="tabbar a" style="background:#fff">🏠 <span style="opacity:.35">📊</span> <span style="opacity:.35">⚙️</span></div>
+      <div class="sheet" id="sheet" onclick="if(event.target===this)sheet(false)">
+        <div class="body">
+          <div class="grab"></div>
+          <h3>New habit</h3>
+          <input placeholder="Habit name, e.g. Drink water" />
+          <div class="lbl">Icon</div>
+          <div class="emos" id="emos"></div>
+          <div class="lbl">Repeat</div>
+          <div class="chips" data-single>
+            <button class="chip sel">Every day</button><button class="chip">Twice a day</button><button class="chip">Every 3 days</button><button class="chip">Every 10 days</button><button class="chip">Once a week</button><button class="chip">Custom…</button>
+          </div>
+          <div class="lbl">Priority</div>
+          <div class="chips" data-single>
+            <button class="chip">P1 🔥</button><button class="chip sel">P2</button><button class="chip">P3</button><button class="chip">P4</button>
+          </div>
+          <div class="lbl">Reminders</div>
+          <div class="chips"><button class="chip sel">⏰ 08:00</button><button class="chip">+ add time</button></div>
+          <div class="lbl">Note</div>
+          <textarea rows="2" placeholder="Why does this matter?"></textarea>
+          <button class="save" onclick="sheet(false)">Save habit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="col">
+    <div class="label">B · Clean Grid<small>Loop-style dense table: all habits × last 5 days, plus a heatmap & streak stats. Most "efficient".</small></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="screen b">
+        <div class="top"><h2>Habits</h2><div class="seg"><span class="act">5 days</span><span>Week</span><span>Month</span></div></div>
+        <table><thead id="bHead"></thead><tbody id="bBody"></tbody></table>
+        <div class="heat">
+          <h4>🏃 Morning run · last 15 weeks <span>78%</span></h4>
+          <div class="hm" id="hm"></div>
+          <div class="stats"><div><b>12</b>current streak</div><div><b>31</b>best streak</div><div><b>142</b>total</div></div>
+        </div>
+        <div style="height:150px"></div>
+      </div>
+      <button class="fab">+</button>
+      <div class="tabbar b">☑️ <span style="opacity:.35">📈</span> <span style="opacity:.35">⚙️</span></div>
+    </div>
+  </div>
+
+  <!-- C -->
+  <div class="col">
+    <div class="label">C · Dark Tiles<small>Bold dark mode, big colored tiles with progress rings — tap a tile to complete it.</small></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="screen c">
+        <div class="top"><div class="date">Wed · 2 December</div><h2 id="cCount">Today</h2></div>
+        <div class="week" id="cWeek"></div>
+        <div class="grid" id="cGrid"></div>
+      </div>
+      <button class="fab">+</button>
+      <div class="tabbar c">🏠 📊 ⚙️</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const habits = [
+  { e:'💧', n:'Drink water', f:'Twice a day', p:1, col:'#7cc6e8', bg:'#e3f4fb', per:2, hist:[2,2,1,0] },
+  { e:'🏃', n:'Morning run', f:'Every day', p:1, col:'#f4a6a0', bg:'#fde8e6', per:1, hist:[1,1,0,0] },
+  { e:'📖', n:'Read 20 pages', f:'Every day', p:2, col:'#b9a3e3', bg:'#efe8fb', per:1, hist:[1,0,1,0] },
+  { e:'🧘', n:'Meditate', f:'Every 3 days', p:3, col:'#9fd8b5', bg:'#e4f6ea', per:1, hist:[null,1,null,0] },
+  { e:'🪴', n:'Water plants', f:'Every 10 days', p:4, col:'#f7c59f', bg:'#fdf0e4', per:1, hist:[null,null,null,0] },
+  { e:'📞', n:'Call mom', f:'Once a week', p:2, col:'#f2a7c9', bg:'#fce7f1', per:1, hist:[null,null,1,0] },
+];
+const days = [['Sun',29],['Mon',30],['Tue',1],['Wed',2]];
+const priCol = {1:['#fde2df','#d9574b'],2:['#fdeed9','#c27a1c'],3:['#e6f1fb','#3c7fc0'],4:['#eee','#888']};
+
+/* ---- A ---- */
+function renderA(){
+  aDays.innerHTML = '<div></div>' + days.map((d,i)=>`<div class="${i===3?'today':''}">${d[0]}<b>${d[1]}</b></div>`).join('');
+  let done=0, due=0;
+  aList.innerHTML = habits.map((h,hi)=>{
+    const cells = h.hist.map((v,di)=>{
+      if (v===null) return `<button class="dot na">·</button>`;
+      if (di===3) due++;
+      if (di===3 && v>=h.per) done++;
+      if (v>=h.per) return `<button class="dot on" style="background:${h.col}" onclick="tog(${hi},${di})">✓</button>`;
+      if (v>0) return `<button class="dot on" style="background:conic-gradient(${h.col} ${v/h.per*360}deg,#f1e6da 0)" onclick="tog(${hi},${di})">${v}</button>`;
+      if (di<3) return `<button class="dot miss" onclick="tog(${hi},${di})">✕</button>`;
+      return `<button class="dot" onclick="tog(${hi},${di})"></button>`;
+    }).join('');
+    const [pb,pc]=priCol[h.p];
+    return `<div class="card"><div class="info"><div class="emo" style="background:${h.bg}">${h.e}</div><div style="min-width:0"><div class="name">${h.n}</div><div class="meta"><span class="pri" style="background:${pb};color:${pc}">P${h.p}</span>${h.f}</div></div></div>${cells}</div>`;
+  }).join('');
+  aProg.style.width = (due? done/due*100 : 0)+'%';
+}
+function tog(hi,di){ const h=habits[hi]; h.hist[di] = (h.hist[di]+1) % (h.per+1); renderAll(); }
+function sheet(o){ document.getElementById('sheet').classList.toggle('open',o); }
+emos.innerHTML = ['💧','🏃','📖','🧘','🪴','📞','💊','🍎','😴','✍️','🎸','🧹'].map((e,i)=>`<button class="${i===0?'sel':''}">${e}</button>`).join('');
+document.querySelectorAll('.sheet .chips, .sheet .emos').forEach(g=>g.addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b) return;
+  if (g.hasAttribute('data-single') || g.classList.contains('emos')) g.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));
+  b.classList.toggle('sel', true);
+}));
+
+/* ---- B ---- */
+function renderB(){
+  const bd=[['Sat',28],...days];
+  bHead.innerHTML = '<tr><th></th>'+bd.map(d=>`<th>${d[0]}<b>${d[1]}</b></th>`).join('')+'</tr>';
+  bBody.innerHTML = habits.map((h,hi)=>{
+    const vals=[1,...h.hist];
+    const pct = Math.round(vals.filter(v=>v!==null&&v>=h.per).length / vals.filter(v=>v!==null).length*100)||0;
+    return `<tr><td class="n"><div><span class="ring" style="background:conic-gradient(${h.col} ${pct*3.6}deg,#eee 0)"></span>${h.n}</div><small>${h.f}</small></td>`+
+      vals.map((v,di)=>{
+        if(v===null) return `<td><button class="c" style="background:none">–</button></td>`;
+        const cls = v>=h.per?'on':v>0?'half':'';
+        const click = di===0?'':`onclick="tog(${hi},${di-1})"`;
+        return `<td><button class="c ${cls}" style="${cls?'background:'+h.col:''}" ${click}>${v>=h.per?'✓':v>0?v:'✕'}</button></td>`;
+      }).join('')+'</tr>';
+  }).join('');
+}
+hm.innerHTML = Array.from({length:105},()=>{const r=Math.random(); const o=r<.22?0:r<.4?.35:r<.7?.65:1; return `<i style="background:${o?`rgba(108,92,231,${o})`:'#ecebfb'}"></i>`}).join('');
+
+/* ---- C ---- */
+const grads = ['linear-gradient(150deg,#4fc3f7,#2b6cff)','linear-gradient(150deg,#ff8a7a,#ff4f81)','linear-gradient(150deg,#b388ff,#6a4cff)','linear-gradient(150deg,#69f0ae,#1fa67a)','linear-gradient(150deg,#ffd180,#ff8f3a)','linear-gradient(150deg,#ff9ed2,#d94cff)'];
+function renderC(){
+  cWeek.innerHTML = [['S',28],['S',29],['M',30],['T',1],['W',2],['T',3],['F',4]].map((d,i)=>`<div class="${i===4?'t':''}">${d[0]}<b>${d[1]}</b></div>`).join('');
+  let done=0, due=0;
+  cGrid.innerHTML = habits.map((h,hi)=>{
+    const v=h.hist[3]; if(v===null) return '';
+    due++; const ok=v>=h.per; if(ok) done++;
+    const frac=v/h.per, C=2*Math.PI*14;
+    return `<div class="tile ${ok?'done':''}" style="${ok?'background:'+grads[hi]:''}" onclick="tog(${hi},3)">
+      <svg width="34" height="34"><circle cx="17" cy="17" r="14" stroke="${ok?'rgba(255,255,255,.3)':'#2c2c3a'}" stroke-width="4" fill="none"/>
+      <circle cx="17" cy="17" r="14" stroke="${ok?'#fff':h.col}" stroke-width="4" fill="none" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}" stroke-linecap="round" transform="rotate(-90 17 17)"/></svg>
+      <div class="e">${h.e}</div>
+      <div><div class="nm">${h.n}</div><div class="fq">${h.f}${h.per>1?` · ${v}/${h.per}`:''}</div>
+      <div class="mini">${h.hist.slice(0,3).map(x=>`<i class="${x!==null&&x>=h.per?'on':''}"></i>`).join('')}</div></div></div>`;
+  }).join('');
+  cCount.textContent = `${done} of ${due} done`;
+}
+function renderAll(){ renderA(); renderB(); renderC(); }
+renderAll();
+</script>
+</body>
+</html>

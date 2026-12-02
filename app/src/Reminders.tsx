@@ -1,0 +1,197 @@
+import { useState } from 'react'
+import { AlarmClock, CalendarDays, Check, ChevronDown, Plus, Repeat, X } from './lib/ui-icons'
+import type { CalendarMode, Reminder, ReminderRepeat } from './types'
+import { addDays, diffDays, fromKey, longDate, shortDate, toKey, today } from './lib/date'
+import { DatePicker } from './DatePicker'
+import { TimePicker } from './TimePicker'
+import { num, t, type TKey } from './lib/i18n'
+import { fmtTime, isDoneOn, minutesOf, nextOccurrence, occursOn, repeatLabel } from './lib/reminderItems'
+import type { useStore } from './lib/store'
+
+type Store = ReturnType<typeof useStore>
+
+function relDate(d: Date, cal: CalendarMode) {
+  const diff = diffDays(d, today())
+  if (diff === 0) return t('dToday')
+  if (diff === 1) return t('dTomorrow')
+  return shortDate(d, cal)
+}
+
+const byTime = (a: Reminder, b: Reminder) => minutesOf(a.time) - minutesOf(b.time)
+
+export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit: (r: Reminder) => void; onAdd: () => void }) {
+  const { reminders, settings } = store.data
+  const cal = settings.calendar
+  const tday = today()
+  const tKey = toKey(tday)
+  const [showDone, setShowDone] = useState(false)
+
+  const overdue = reminders.filter((r) => r.repeat === 'none' && !r.done && fromKey(r.date) < tday)
+  const todays = reminders.filter((r) => occursOn(r, tday)).sort(byTime)
+  const upcoming = reminders
+    .filter((r) => !(r.repeat === 'none' && r.done))
+    .map((r) => ({ r, d: nextOccurrence(r, addDays(tday, 1)) }))
+    .filter((x): x is { r: Reminder; d: Date } => !!x.d && !(x.r.repeat === 'none' && occursOn(x.r, tday)))
+    .sort((a, b) => a.d.getTime() - b.d.getTime() || byTime(a.r, b.r))
+  const done = reminders.filter((r) => r.repeat === 'none' && r.done && !occursOn(r, tday))
+
+  const Row = ({ r, day, label }: { r: Reminder; day: Date; label?: string }) => {
+    const isDone = isDoneOn(r, day)
+    const canCheck = diffDays(day, tday) <= 0
+    return (
+      <article className={`rem ${isDone ? 'done' : ''}`}>
+        {canCheck
+          ? <button className="rem-check" onClick={() => store.toggleReminder(r.id, toKey(day))} aria-label={t('remDone')}>{isDone && <Check size={15} strokeWidth={3} />}</button>
+          : <span className="rem-check future"><AlarmClock size={15} /></span>}
+        <button className="rem-body" onClick={() => onEdit(r)}>
+          <b>{r.title}</b>
+          {r.note && <span className="rem-note">{r.note}</span>}
+          <span className="rem-meta">
+            {r.repeat !== 'none' && <><Repeat size={12} />{repeatLabel(r)}</>}
+            {label && <em>{label}</em>}
+          </span>
+        </button>
+        <span className="rem-time">{fmtTime(r.time)}</span>
+      </article>
+    )
+  }
+
+  const empty = reminders.length === 0
+  const pending = todays.filter((r) => !isDoneOn(r, tday)).length + overdue.length
+
+  return (
+    <main className="screen">
+      <header className="plain-head rem-head">
+        <h1>{t('remTab')}</h1>
+        {pending > 0 && <span className="count">{num(pending)}</span>}
+      </header>
+
+      {empty && <button className="empty" onClick={onAdd}>{t('remEmpty')} ⏰</button>}
+
+      {overdue.length > 0 && (
+        <section className="rem-sec">
+          <h2 className="warn-h">{t('remOverdue')}</h2>
+          {overdue.map((r) => <Row key={r.id} r={r} day={fromKey(r.date)} label={relDate(fromKey(r.date), cal)} />)}
+        </section>
+      )}
+
+      {todays.length > 0 && (
+        <section className="rem-sec">
+          <h2>{t('remToday')}</h2>
+          {todays.map((r) => <Row key={r.id} r={r} day={tday} />)}
+        </section>
+      )}
+
+      {upcoming.length > 0 && (
+        <section className="rem-sec">
+          <h2>{t('remUpcoming')}</h2>
+          {upcoming.map(({ r, d }) => <Row key={r.id} r={r} day={d} label={relDate(d, cal)} />)}
+        </section>
+      )}
+
+      {done.length > 0 && (
+        <section className="rem-sec">
+          <button className="done-toggle" onClick={() => setShowDone(!showDone)}>
+            {t('remDone')} ({num(done.length)}) <ChevronDown size={14} className={showDone ? 'flip' : ''} />
+          </button>
+          {showDone && done.map((r) => <Row key={r.id} r={r} day={fromKey(r.date)} label={relDate(fromKey(r.date), cal)} />)}
+        </section>
+      )}
+      <div style={{ height: 110 }} data-today={tKey} />
+    </main>
+  )
+}
+
+const REPEATS: { v: ReminderRepeat; k: TKey }[] = [
+  { v: 'none', k: 'rOnce' }, { v: 'daily', k: 'rDaily' }, { v: 'weekly', k: 'rWeekly' }, { v: 'everyN', k: 'rEveryN' },
+]
+
+export function ReminderSheet({ reminder, initialDate, cal, onClose, onSave, onDelete }: {
+  reminder?: Reminder
+  /** Date for a new reminder, e.g. the day picked in the calendar. */
+  initialDate?: string
+  cal: CalendarMode
+  onClose: () => void
+  onSave: (r: Partial<Reminder> & Pick<Reminder, 'title' | 'date' | 'time' | 'repeat'>) => void
+  onDelete?: () => void
+}) {
+  const tKey = toKey(today())
+  const tomorrow = toKey(addDays(today(), 1))
+  const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
+  const [title, setTitle] = useState(reminder?.title ?? '')
+  const [date, setDate] = useState(reminder?.date ?? (initialDate && initialDate > tKey ? initialDate : tKey))
+  const [time, setTime] = useState(reminder?.time ?? nextHour)
+  const [repeat, setRepeat] = useState<ReminderRepeat>(reminder?.repeat ?? 'none')
+  const [everyDays, setEveryDays] = useState(reminder?.everyDays ?? 2)
+  const [note, setNote] = useState(reminder?.note ?? '')
+  const [confirmDel, setConfirmDel] = useState(false)
+  const [picking, setPicking] = useState(false)
+
+  const save = () => {
+    if (!title.trim()) return
+    onSave({ id: reminder?.id, title: title.trim(), date, time, repeat, everyDays: repeat === 'everyN' ? everyDays : undefined, note })
+  }
+
+  return (
+    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sheet">
+        <div className="grab" />
+        <div className="sheet-head">
+          <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
+          <b>{reminder ? t('editReminder') : t('newReminder')}</b>
+          <span className="badge rem-badge"><AlarmClock size={19} /></span>
+        </div>
+
+        <label className="lbl">{t('remTitle')}</label>
+        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('remTitlePh')} />
+
+        <label className="lbl">{t('date')}</label>
+        <div className="chips">
+          <button className={`chip ${date === tKey ? 'sel' : ''}`} onClick={() => setDate(tKey)}>{t('dToday')}</button>
+          <button className={`chip ${date === tomorrow ? 'sel' : ''}`} onClick={() => setDate(tomorrow)}>{t('dTomorrow')}</button>
+          <button className={`chip ${date !== tKey && date !== tomorrow ? 'sel' : ''}`} onClick={() => setPicking(!picking)} aria-expanded={picking}>
+            <CalendarDays size={14} />
+            {date !== tKey && date !== tomorrow ? shortDate(fromKey(date), cal) : t('dPick')}
+          </button>
+        </div>
+        {picking && (
+          <DatePicker value={date} cal={cal} minDate={reminder && reminder.date < tKey ? reminder.date : tKey}
+            onChange={(k) => { setDate(k); setPicking(false) }} />
+        )}
+        {!picking && <p className="date-hint">{longDate(fromKey(date), cal)}</p>}
+
+        <label className="lbl">{t('time')}</label>
+        <TimePicker value={time} onChange={setTime} />
+
+        <label className="lbl">{t('repeat')}</label>
+        <div className="chips">
+          {REPEATS.map(({ v, k }) => (
+            <button key={v} className={`chip ${repeat === v ? 'sel' : ''}`} onClick={() => setRepeat(v)}>{t(k)}</button>
+          ))}
+        </div>
+        {repeat === 'everyN' && (
+          <div className="custom">
+            <div className="row">{t('every')}
+              <span className="stepper">
+                <button onClick={() => setEveryDays(Math.max(2, everyDays - 1))}>−</button>
+                <b>{num(everyDays)}</b>
+                <button onClick={() => setEveryDays(Math.min(90, everyDays + 1))}>+</button>
+              </span>
+              {t('daysOnce')}
+            </div>
+          </div>
+        )}
+
+        <label className="lbl">{t('noteOpt')}</label>
+        <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+
+        <button className="primary" disabled={!title.trim()} onClick={save}><Plus size={17} style={{ verticalAlign: -3 }} /> {reminder ? t('saveChanges') : t('remSave')}</button>
+        {onDelete && (
+          confirmDel
+            ? <button className="danger" onClick={onDelete}>{t('deleteSure')}</button>
+            : <button className="ghost-danger" onClick={() => setConfirmDel(true)}>{t('remDelete')}</button>
+        )}
+      </div>
+    </div>
+  )
+}
