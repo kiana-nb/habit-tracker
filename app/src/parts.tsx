@@ -1,9 +1,24 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Ban, Check, Moon, Plus, X } from './lib/ui-icons'
+import { Ban, Check, ChevronDown, Moon, Plus, X } from './lib/ui-icons'
 import type { Category, Habit, Mood } from './types'
 import { isDue, restReason } from './lib/date'
 import { num, t } from './lib/i18n'
 import { HABIT_EMOJIS, HABIT_ICONS, HABIT_SPRITE_GROUPS, HabitIcon, iconId, spriteId } from './lib/icons'
+
+/** A collapsed row that opens a group of less-used fields in a sheet. */
+export function Disclosure({ label, lead, hint, open, onToggle, children }: {
+  label: string; lead?: ReactNode; hint?: string; open: boolean; onToggle: () => void; children: ReactNode
+}) {
+  return (
+    <>
+      <button type="button" className="lib-more disclosure" onClick={onToggle} aria-expanded={open}>
+        <span>{lead}{label}{hint && !open && <small className="disclosure-hint">{hint}</small>}</span>
+        <ChevronDown size={15} className={open ? 'flip' : ''} />
+      </button>
+      {open && <div className="disclosure-body">{children}</div>}
+    </>
+  )
+}
 
 type IconTab = 'pixel' | 'icons' | 'emojis'
 const tabOf = (icon?: string): IconTab => (!icon || icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : 'emojis')
@@ -156,7 +171,16 @@ export function DayCell({ habit, date, count, isToday, onTap }: { habit: Habit; 
     cls += ' miss'
     content = <X size={13} strokeWidth={2.5} />
   } else cls += ' todo'
-  return <button className={cls} style={style} onClick={onTap} aria-label={t('today')}>{content}</button>
+  const tap = () => {
+    // A short tick on each check-in, a double tick when the day is complete (Android).
+    navigator.vibrate?.(count + 1 === target ? [12, 50, 18] : 10)
+    onTap()
+  }
+  return (
+    <button className={cls} style={style} onClick={tap} aria-label={`${habit.name} · ${num(count)}/${num(target)}${isToday ? ' · ' + t('today') : ''}`}>
+      {content}
+    </button>
+  )
 }
 
 export function Badge({ habit, big }: { habit: Habit; big?: boolean }) {

@@ -7,7 +7,7 @@ import { TimePicker } from './TimePicker'
 import { num, t, type TKey } from './lib/i18n'
 import { fmtTime, isDoneOn, minutesOf, nextOccurrence, occursOn, repeatLabel } from './lib/reminderItems'
 import type { useStore } from './lib/store'
-import { CategoryPicker, IconPicker } from './parts'
+import { CategoryPicker, Disclosure, IconPicker } from './parts'
 import { HabitIcon } from './lib/icons'
 import { LinkedItems } from './Library'
 
@@ -75,6 +75,12 @@ export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit
   const tday = today()
   const tKey = toKey(tday)
   const [showDone, setShowDone] = useState(false)
+  const [quick, setQuick] = useState('')
+  const addQuick = () => {
+    if (!quick.trim()) return
+    store.upsertReminder({ title: quick.trim(), date: tKey, time: '', repeat: 'none' })
+    setQuick('')
+  }
 
   const overdue = reminders.filter((r) => r.repeat === 'none' && !r.done && fromKey(r.date) < tday)
   const todays = reminders.filter((r) => occursOn(r, tday)).sort(byTime)
@@ -101,26 +107,32 @@ export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit
         {pending > 0 && <span className="count">{num(pending)}</span>}
       </header>
 
-      {empty && <button className="empty" onClick={onAdd}>{t('remEmpty')} ⏰</button>}
-
       {overdue.length > 0 && (
         <section className="rem-sec">
           <h2 className="warn-h">{t('remOverdue')}</h2>
-          {overdue.map((r) => <Row key={r.id} r={r} day={fromKey(r.date)} label={relDate(fromKey(r.date), cal)} />)}
+          <div className="task-list">{overdue.map((r) => <Row key={r.id} r={r} day={fromKey(r.date)} label={relDate(fromKey(r.date), cal)} />)}</div>
         </section>
       )}
 
-      {todays.length > 0 && (
-        <section className="rem-sec">
-          <h2>{t('remToday')}</h2>
+      <section className="rem-sec">
+        <h2>{t('remToday')}</h2>
+        <div className="task-list">
           {todays.map((r) => <Row key={r.id} r={r} day={tday} />)}
-        </section>
-      )}
+          <form className="task-quick" onSubmit={(e) => { e.preventDefault(); addQuick() }}>
+            <Plus size={18} />
+            <input value={quick} onChange={(e) => setQuick(e.target.value)} placeholder={t('taskQuickPh')} enterKeyHint="done" />
+            {quick.trim()
+              ? <button type="submit" className="chip sel">{t('taskAdd')}</button>
+              : <button type="button" className="chip" onClick={onAdd}>{t('remMore')}</button>}
+          </form>
+        </div>
+        {empty && <p className="muted small rem-empty-hint">{t('remEmpty')}</p>}
+      </section>
 
       {upcoming.length > 0 && (
         <section className="rem-sec">
           <h2>{t('remUpcoming')}</h2>
-          {upcoming.map(({ r, d }) => <Row key={r.id} r={r} day={d} label={relDate(d, cal)} />)}
+          <div className="task-list">{upcoming.map(({ r, d }) => <Row key={r.id} r={r} day={d} label={relDate(d, cal)} />)}</div>
         </section>
       )}
 
@@ -129,7 +141,7 @@ export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit
           <button className="done-toggle" onClick={() => setShowDone(!showDone)}>
             {t('remDone')} ({num(done.length)}) <ChevronDown size={14} className={showDone ? 'flip' : ''} />
           </button>
-          {showDone && done.map((r) => <Row key={r.id} r={r} day={fromKey(r.date)} label={relDate(fromKey(r.date), cal)} />)}
+          {showDone && <div className="task-list">{done.map((r) => <Row key={r.id} r={r} day={fromKey(r.date)} label={relDate(fromKey(r.date), cal)} />)}</div>}
         </section>
       )}
       <div style={{ height: 110 }} data-today={tKey} />
@@ -160,6 +172,7 @@ export function ReminderSheet({ reminder, presetTitle, initialDate, defaultCateg
   const tomorrow = toKey(addDays(today(), 1))
   const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
   const [title, setTitle] = useState(reminder?.title ?? presetTitle ?? '')
+  const [iconOpen, setIconOpen] = useState(false)
   const [date, setDate] = useState(reminder?.date ?? (initialDate && initialDate > tKey ? initialDate : tKey))
   const [time, setTime] = useState(reminder?.time || nextHour)
   /** A task only gets a notification when it has a time. */
@@ -184,13 +197,18 @@ export function ReminderSheet({ reminder, presetTitle, initialDate, defaultCateg
         <div className="sheet-head">
           <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
           <b>{reminder ? t('editReminder') : t('newReminder')}</b>
-          <span className="badge rem-badge">{icon ? <HabitIcon icon={icon} size={19} /> : <ListTodo size={19} />}</span>
+          <button className="badge rem-badge" onClick={() => setIconOpen(!iconOpen)} aria-label={t('icon')}>
+            {icon ? <HabitIcon icon={icon} size={19} /> : <ListTodo size={19} />}
+          </button>
         </div>
 
         <label className="lbl">{t('remTitle')}</label>
-        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('remTitlePh')} />
+        <input autoFocus={!reminder} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('remTitlePh')} />
 
-        <IconPicker value={icon} onChange={setIcon} allowNone />
+        <Disclosure label={t('icon')} open={iconOpen} onToggle={() => setIconOpen(!iconOpen)}
+          lead={<span className="disc-tile">{icon ? <HabitIcon icon={icon} size={18} /> : <ListTodo size={16} />}</span>}>
+          <IconPicker value={icon} onChange={setIcon} allowNone />
+        </Disclosure>
 
         <label className="lbl">{t('date')}</label>
         <div className="chips">
@@ -217,7 +235,7 @@ export function ReminderSheet({ reminder, presetTitle, initialDate, defaultCateg
         <CategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory} />
 
         <label className="lbl">{t('repeat')}</label>
-        <div className="chips">
+        <div className="chips scroll-row">
           {REPEATS.map(({ v, k }) => (
             <button key={v} className={`chip ${repeat === v ? 'sel' : ''}`} onClick={() => setRepeat(v)}>{t(k)}</button>
           ))}
@@ -238,12 +256,14 @@ export function ReminderSheet({ reminder, presetTitle, initialDate, defaultCateg
         <label className="lbl">{t('noteOpt')}</label>
         <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
 
+        <div className="sheet-foot">
         <button className="primary" disabled={!title.trim()} onClick={save}><Plus size={17} style={{ verticalAlign: -3 }} /> {reminder ? t('saveChanges') : t('remSave')}</button>
         {onDelete && (
           confirmDel
             ? <button className="danger" onClick={onDelete}>{t('deleteSure')}</button>
             : <button className="ghost-danger" onClick={() => setConfirmDel(true)}>{t('remDelete')}</button>
         )}
+        </div>
       </div>
     </div>
   )

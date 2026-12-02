@@ -6,7 +6,7 @@ import { getLang, setLang, t } from './i18n'
 import { spriteId } from './icons'
 
 const KEY = 'habit-tracker:v1'
-const DEFAULT_SETTINGS: AppData['settings'] = { calendar: 'jalali', lang: 'fa', homeView: '4d', theme: 'system' }
+const DEFAULT_SETTINGS: AppData['settings'] = { calendar: 'gregorian', lang: 'en', homeView: '4d', theme: 'system' }
 
 /** Starter categories, named in the given language (the saved one, which may not be applied yet). */
 const defaultCategories = (lang: Lang = getLang()): Category[] => {
@@ -23,6 +23,12 @@ const defaultCategories = (lang: Lang = getLang()): Category[] => {
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 
+/** First run: nothing but the default settings. */
+function empty(): AppData {
+  return { version: 1, habits: [], checkIns: {}, reminders: [], settings: { ...DEFAULT_SETTINGS }, categories: [], journal: {}, items: [], progress: [], notes: {} }
+}
+
+/** Optional sample data, loaded on request from settings. */
 function seed(): AppData {
   const t0 = today()
   const start = toKey(addDays(t0, -40))
@@ -94,7 +100,7 @@ function load(): AppData {
   } catch {
     /* fall through to seed data */
   }
-  return seed()
+  return empty()
 }
 
 export function useStore() {
