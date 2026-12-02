@@ -33,6 +33,7 @@ const fa = {
   note: 'یادداشت', noNote: 'یادداشتی ننوشتی. از دکمهٔ ویرایش اضافه کن.',
   reminders: 'یادآورها', notifications: 'اعلان‌ها', noReminders: 'یادآوری تنظیم نشده.',
   editHabit: 'ویرایش عادت', name: 'نام عادت', namePh: 'مثلاً: ورزش، مطالعه، مدیتیشن…',
+  look: 'ظاهر', lookHint: 'آیکون و رنگ', moreOptions: 'گزینه‌های بیشتر', moreOptionsHint: 'استراحت، اولویت، یادداشت',
   icon: 'آیکون', icons: 'آیکون‌ها', emojis: 'ایموجی', color: 'رنگ', repeat: 'تکرار',
   pEveryDay: 'هر روز', pTwice: 'روزی دو بار', pEvery3: 'هر ۳ روز', pEvery10: 'هر ۱۰ روز', pWeekly: 'هفته‌ای یک بار',
   custom: 'سفارشی…', everyNDays: 'هر چند روز', weekdays: 'روزهای هفته',
@@ -43,7 +44,7 @@ const fa = {
   backup: 'پشتیبان‌گیری', exportJson: 'خروجی کامل (JSON)', exportCsv: 'خروجی برای اکسل (CSV)', importFile: 'وارد کردن فایل پشتیبان',
   imported: '{n} عادت وارد شد.', badFile: 'این فایل پشتیبان معتبر نیست.',
   googleSync: 'همگام‌سازی با گوگل', googleSoon: 'به‌زودی: پشتیبان خودکار روی گوگل‌درایو با حساب جیمیل.',
-  demo: 'دادهٔ نمونه', demoReset: 'بازسازی دادهٔ نمونه', demoDone: 'دادهٔ نمونه دوباره ساخته شد.',
+  demo: 'دادهٔ نمونه', demoReset: 'پاک کردن همه و ساخت دادهٔ نمونه', demoHint: 'همهٔ عادت‌ها، کارها و کتابخانه پاک می‌شن و دادهٔ نمونه جاشون میاد. قبلش از بخش پشتیبان خروجی بگیر.', demoSure: 'مطمئنم، همه پاک بشه', importConfirm: 'دادهٔ فعلی با فایل ({n} عادت) جایگزین می‌شه. ادامه بدم؟', demoDone: 'دادهٔ نمونه دوباره ساخته شد.',
   sEveryDay: 'هر روز', sEveryN: 'هر {n} روز', sWeeklyOn: 'هفته‌ای یک بار ({d})', sWeeklyN: 'هفته‌ای {n} بار', sTimes: '{n} بار',
   seedWater: 'نوشیدن آب', seedWorkout: 'ورزش', seedRead: 'مطالعه', seedMeditate: 'Meditation', seedPlants: 'آب دادن گلدان‌ها',
   seedWorkoutNote: 'حداقل ۲۰ دقیقه پیاده‌روی تند.',
@@ -105,7 +106,7 @@ const fa = {
   journalWords: '{n} کلمه',
   linkJournal: 'با نوشتن ژورنال خودکار تیک بخوره',
   newJournal: 'ژورنال',
-  chooseJournalHint: 'یادداشت روزانه و حالت امروز',
+  remMore: 'با جزئیات', chooseLibHint: 'کتاب، دوره، سریال یا هر چیزی برای بعد', chooseJournalHint: 'یادداشت روزانه و حالت امروز',
 }
 
 type Dict = typeof fa
@@ -144,6 +145,7 @@ const en: Dict = {
   note: 'Note', noNote: 'No note yet. Add one with the edit button.',
   reminders: 'Reminders', notifications: 'Notifications', noReminders: 'No reminders set.',
   editHabit: 'Edit habit', name: 'Habit name', namePh: 'e.g. Workout, Reading, Meditation…',
+  look: 'Look', lookHint: 'Icon and color', moreOptions: 'More options', moreOptionsHint: 'Rest days, priority, note',
   icon: 'Icon', icons: 'Icons', emojis: 'Emoji', color: 'Color', repeat: 'Repeat',
   pEveryDay: 'Every day', pTwice: 'Twice a day', pEvery3: 'Every 3 days', pEvery10: 'Every 10 days', pWeekly: 'Once a week',
   custom: 'Custom…', everyNDays: 'Every N days', weekdays: 'Weekdays',
@@ -154,7 +156,7 @@ const en: Dict = {
   backup: 'Backup', exportJson: 'Full export (JSON)', exportCsv: 'Export for Excel (CSV)', importFile: 'Import a backup file',
   imported: '{n} habits imported.', badFile: 'This is not a valid backup file.',
   googleSync: 'Google sync', googleSoon: 'Coming soon: automatic backup to Google Drive with your Gmail account.',
-  demo: 'Sample data', demoReset: 'Rebuild sample data', demoDone: 'Sample data rebuilt.',
+  demo: 'Sample data', demoReset: 'Erase everything and load sample data', demoHint: 'All habits, tasks and library items are replaced with sample data. Export a backup first.', demoSure: 'Yes, erase everything', importConfirm: 'Your current data will be replaced by the file ({n} habits). Continue?', demoDone: 'Sample data rebuilt.',
   sEveryDay: 'Every day', sEveryN: 'Every {n} days', sWeeklyOn: 'Once a week ({d})', sWeeklyN: '{n}× a week', sTimes: '{n}×',
   seedWater: 'Drink water', seedWorkout: 'Workout', seedRead: 'Reading', seedMeditate: 'Meditation', seedPlants: 'Water the plants',
   seedWorkoutNote: 'At least 20 minutes of brisk walking.',
@@ -216,7 +218,7 @@ const en: Dict = {
   journalWords: '{n} words',
   linkJournal: 'Tick automatically when I write a journal entry',
   newJournal: 'Journal',
-  chooseJournalHint: 'A daily note and today\'s mood',
+  remMore: 'Details', chooseLibHint: 'A book, course, show or anything for later', chooseJournalHint: 'A daily note and today\'s mood',
 }
 
 const DICTS: Record<Lang, Dict> = { fa, en }
