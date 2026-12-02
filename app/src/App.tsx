@@ -3,7 +3,7 @@ import {
   type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent,
 } from 'react'
 import {
-  ArrowLeft, ArrowRight, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Cloud, Download, FileSpreadsheet,
+  ArrowLeft, ArrowRight, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, Download, FileSpreadsheet,
   FlaskConical, Flame, GripVertical, HardDrive, House, Languages, ListTodo, Moon, NotebookPen, Pencil, Plus, Settings, Sparkles,
   Sun, Sunset, Tags, Trash2, Trophy, TrendingUp, Upload, X, type UiIcon,
   Settings2, Library as LibraryIcon,
@@ -598,6 +598,7 @@ function useLongPressReorder(ids: string[], onCommit: (ids: string[]) => void) {
   }
 
   const bind = (id: string) => ({
+    'data-dnd': '',
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       if (e.button !== 0) return
       const el = e.currentTarget
@@ -605,7 +606,7 @@ function useLongPressReorder(ids: string[], onCommit: (ids: string[]) => void) {
       Object.assign(s.current, { x0: e.clientX, y0: e.clientY, swallow: false })
       clearTimeout(s.current.timer)
       s.current.timer = window.setTimeout(() => {
-        const cards = el.parentElement?.querySelectorAll('.card') ?? []
+        const cards = el.parentElement?.querySelectorAll(':scope > [data-dnd]') ?? []
         const a = cards[0]?.getBoundingClientRect()
         const b = cards[1]?.getBoundingClientRect()
         s.current.slot = a && b ? b.top - a.top : el.offsetHeight + 10
@@ -1043,26 +1044,21 @@ function homeOrder(saved?: HomeSection[]): HomeSection[] {
   return [...known, ...HOME_SECTIONS.filter((x) => !known.includes(x))]
 }
 
-/** Settings: move Today's sections up or down. */
+/** Settings: hold a section and drag it to change Today's order. */
 function HomeOrderPanel({ store }: { store: Store }) {
   const order = homeOrder(store.data.settings.homeOrder)
-  const swap = (i: number, j: number) => {
-    const next = [...order]
-    ;[next[i], next[j]] = [next[j], next[i]]
-    store.setSettings({ homeOrder: next })
-  }
+  const dnd = useLongPressReorder(order, (ids) => store.setSettings({ homeOrder: ids as HomeSection[] }))
   const custom = order.some((x, i) => x !== HOME_SECTIONS[i])
   return (
     <section className="panel">
       <h3><Ico I={House} />{t('homeOrder')}</h3>
       <p className="muted small">{t('homeOrderHint')}</p>
       <ol className="order-list">
-        {order.map((sec, i) => (
-          <li key={sec}>
+        {(dnd.order as HomeSection[]).map((sec, i) => (
+          <li key={sec} className={dnd.dragId === sec ? 'dragging' : ''} style={dnd.styleFor(sec)} {...dnd.bind(sec)}>
             <span className="order-n">{num(i + 1)}</span>
             <b>{t(HOME_LABEL[sec])}</b>
-            <button className="icon-btn" disabled={i === 0} onClick={() => swap(i, i - 1)} aria-label={t('moveUp')}><ChevronUp size={18} /></button>
-            <button className="icon-btn" disabled={i === order.length - 1} onClick={() => swap(i, i + 1)} aria-label={t('moveDown')}><ChevronDown size={18} /></button>
+            <GripVertical size={18} className="order-grip" />
           </li>
         ))}
       </ol>

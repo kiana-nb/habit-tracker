@@ -319,7 +319,7 @@ export function ItemSheet({ item, categories, cal, onCreateCategory, onClose, on
         <input className="lib-url-in" value={url} onChange={(e) => { setUrl(e.target.value); guess(e.target.value) }}
           placeholder={t('libLinkPh')} inputMode="url" dir="ltr" />
 
-        <div className="chips lib-kind-pick">
+        <div className="chips lib-kind-pick scroll-row">
           {KINDS.map((k) => (
             <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} onClick={() => pickKind(k)}>
               <HabitIcon icon={KIND_SPRITE[k]} size={12} />{kindLabel(k)}
@@ -327,13 +327,15 @@ export function ItemSheet({ item, categories, cal, onCreateCategory, onClose, on
           ))}
         </div>
 
-        <label className="lbl">{t('libTrack')}</label>
-        <div className="seg wide">
+        <div className="lbl-row">
+          <label className="lbl">{t('libTrack')}</label>
+          <div className="seg mini">
           {(['amount', 'steps', 'none'] as Track[]).map((tr) => (
             <button key={tr} className={track === tr ? 'on' : ''} onClick={() => setTrack(tr)}>
               {t(tr === 'amount' ? 'libTrackAmount' : tr === 'steps' ? 'libTrackSteps' : 'libTrackNone')}
             </button>
           ))}
+          </div>
         </div>
         {track === 'amount' && (
           <div className="lib-total">
@@ -351,20 +353,11 @@ export function ItemSheet({ item, categories, cal, onCreateCategory, onClose, on
               <div className="row">{t(kind === 'series' ? 'libEps' : 'libStepsCount')} <Mini value={per} min={1} max={200} onChange={setPer} /></div>
             </div>
           ))}
-        {track === 'none' && <p className="date-hint">{t('libTrackNoneHint')}</p>}
 
-        {!editing && (
-          <>
-            <label className="lbl">{t('libStatus')}</label>
-            <div className="seg wide">
-              {(['someday', 'doing'] as ItemStatus[]).map((s) => (
-                <button key={s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{statusLabel(s)}</button>
-              ))}
-            </div>
-          </>
+        {(!editing || item?.status === 'someday') && (
+          <WhenPick status={status} due={due} cal={cal} picking={picking} setPicking={setPicking}
+            onChange={(st, d) => { setStatus(st); setDue(d) }} />
         )}
-
-        {status === 'someday' && <DuePick value={due} onChange={setDue} cal={cal} picking={picking} setPicking={setPicking} />}
 
         <button className="lib-more" onClick={() => setMore(!more)} aria-expanded={more}>
           <span><Tile icon={shown.icon} color={shown.color} size={24} />{t('libLook')}</span>
@@ -384,30 +377,34 @@ export function ItemSheet({ item, categories, cal, onCreateCategory, onClose, on
   )
 }
 
-/** "By when" for someday items: no date, a quick choice, or any day from the calendar. */
-function DuePick({ value, onChange, cal, picking, setPicking }: {
-  value?: string; onChange: (k: string | undefined) => void; cal: CalendarMode; picking: boolean; setPicking: (v: boolean) => void
+/**
+ * One row for "when": start now, or keep for later with an optional date
+ * (next week, next month, or any day from the calendar).
+ */
+function WhenPick({ status, due, onChange, cal, picking, setPicking }: {
+  status: ItemStatus; due?: string; onChange: (s: ItemStatus, due?: string) => void
+  cal: CalendarMode; picking: boolean; setPicking: (v: boolean) => void
 }) {
   const tday = today()
-  const quick: { k: string; label: TKey }[] = [
-    { k: toKey(addDays(tday, 7)), label: 'libDueWeek' },
-    { k: toKey(addDays(tday, 30)), label: 'libDueMonth' },
-  ]
-  const isQuick = quick.some((q) => q.k === value)
+  const week = toKey(addDays(tday, 7))
+  const month = toKey(addDays(tday, 30))
+  const later = status === 'someday'
+  const custom = later && !!due && due !== week && due !== month
+  const pick = (st: ItemStatus, d?: string) => { onChange(st, d); setPicking(false) }
   return (
     <>
-      <label className="lbl">{t('libDue')}</label>
-      <div className="chips">
-        <button className={`chip ${!value ? 'sel' : ''}`} onClick={() => { onChange(undefined); setPicking(false) }}>{t('libDueNone')}</button>
-        {quick.map((q) => (
-          <button key={q.k} className={`chip ${value === q.k ? 'sel' : ''}`} onClick={() => { onChange(q.k); setPicking(false) }}>{t(q.label)}</button>
-        ))}
-        <button className={`chip ${value && !isQuick ? 'sel' : ''}`} onClick={() => setPicking(!picking)} aria-expanded={picking}>
-          <CalendarDays size={14} />{value && !isQuick ? shortDate(fromKey(value), cal) : t('dPick')}
+      <label className="lbl">{t('libWhen')}</label>
+      <div className="chips scroll-row">
+        <button className={`chip ${status === 'doing' ? 'sel' : ''}`} onClick={() => pick('doing')}><Play size={12} />{t('libWhenNow')}</button>
+        <button className={`chip ${later && !due ? 'sel' : ''}`} onClick={() => pick('someday')}>{t('sSomeday')}</button>
+        <button className={`chip ${later && due === week ? 'sel' : ''}`} onClick={() => pick('someday', week)}>{t('libDueWeek')}</button>
+        <button className={`chip ${later && due === month ? 'sel' : ''}`} onClick={() => pick('someday', month)}>{t('libDueMonth')}</button>
+        <button className={`chip ${custom ? 'sel' : ''}`} onClick={() => setPicking(!picking)} aria-expanded={picking}>
+          <CalendarDays size={14} />{custom ? shortDate(fromKey(due!), cal) : t('dPick')}
         </button>
       </div>
-      {picking && <DatePicker value={value ?? toKey(tday)} cal={cal} minDate={toKey(tday)} onChange={(k) => { onChange(k); setPicking(false) }} />}
-      {value && !picking && <p className="date-hint">{shortDate(fromKey(value), cal)} · {dueText(value)}</p>}
+      {picking && <DatePicker value={due ?? toKey(tday)} cal={cal} minDate={toKey(tday)} onChange={(k) => pick('someday', k)} />}
+      {later && due && !picking && <p className="date-hint">{shortDate(fromKey(due), cal)} · {dueText(due)}</p>}
     </>
   )
 }
