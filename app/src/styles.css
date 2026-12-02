@@ -1012,3 +1012,6 @@ body:has(.sheet-bg), body:has(.journal-page) { overflow: hidden; }
 .lib-finish-burst { color: var(--warm); }
 .moods button { display: grid; place-items: center; color: var(--muted); }
 .moods button.sel { color: var(--warm); }
+.nav-pick { margin-top: 14px; }
+/* The text column takes the free width, so the fade only shows when text really runs out of room. */
+.card-main .card-text { flex: 1; }
