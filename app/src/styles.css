@@ -448,15 +448,28 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .journal-go { color: var(--faint); flex: none; }
 .journal-row { margin: 0 0 10px; }
 .journal-badge { background: var(--warm-soft); color: var(--warm); }
-.journal-sheet { min-height: 82dvh; display: flex; flex-direction: column; }
-.journal-title { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.journal-title small { font-size: 12px; color: var(--muted); }
-.moods { display: flex; justify-content: space-between; gap: 6px; }
-.moods button { flex: 1; aspect-ratio: 1; max-width: 58px; border-radius: 16px; font-size: 26px; background: var(--surface); filter: grayscale(.85); opacity: .7; transition: transform .15s, filter .15s, opacity .15s, background-color .15s; }
-.moods button:hover { opacity: 1; }
-.moods button.sel { filter: none; opacity: 1; background: var(--accent-soft); transform: scale(1.08); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.sheet textarea.journal-text { flex: 1; min-height: 240px; margin-top: 16px; font-size: 16px; line-height: 2; padding: 14px 16px; border-radius: 14px; }
-.journal-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
+/* Journal: a full-screen writing page */
+.journal-page {
+  position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--card);
+  max-width: 440px; margin: 0 auto; padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom);
+  animation: journal-in .22s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes journal-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.journal-top { display: flex; align-items: center; justify-content: space-between; height: 52px; margin: 0 -8px; }
+.journal-back { display: inline-flex; align-items: center; gap: 2px; padding: 6px 8px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--accent-ink); }
+.journal-del { padding: 6px 10px; border-radius: 10px; color: var(--muted); font-size: 13px; }
+.journal-del:hover, .journal-del.sure { color: var(--danger); background: var(--danger-soft); }
+.journal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 12px; border-bottom: 1px solid var(--line); }
+.journal-head small { font-size: 13px; color: var(--muted); }
+.moods { display: flex; gap: 2px; }
+.moods button { width: 34px; height: 34px; border-radius: 99px; font-size: 20px; filter: grayscale(.9); opacity: .55; transition: transform .15s, filter .15s, opacity .15s, background-color .15s; }
+.moods button:hover { opacity: .9; }
+.moods button.sel { filter: none; opacity: 1; background: var(--accent-soft); transform: scale(1.1); }
+.journal-page textarea.journal-text {
+  flex: 1; width: 100%; margin: 0; padding: 16px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none;
+  resize: none; font-size: 16.5px; line-height: 1.9; color: var(--ink);
+}
+.journal-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 10px 0 14px; border-top: 1px solid var(--line); }
 
 /* ------------------------------------------------------------------ Today's tasks */
 .tasks { margin-top: 26px; }
@@ -501,3 +514,12 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .pager-dots i.on { width: 14px; background: var(--faint); }
 
 /* Task icons */
+
+/* Quieter Today journal card: one line, no heavy tile. */
+.journal-card { padding: 9px 12px; gap: 9px; border-radius: 14px; box-shadow: none; border: 1px solid var(--line); background: transparent; }
+.journal-card .journal-ico { width: auto; height: auto; background: none; }
+.journal-card .journal-body { flex-direction: row; align-items: baseline; gap: 8px; }
+.journal-card .journal-body b { flex: none; font-size: 13.5px; font-weight: 500; }
+.journal-card .journal-body b em { font-size: 13px; }
+.journal-card .journal-body > span { flex: 1; font-size: 12.5px; }
+.journal-card .journal-go { width: 15px; height: 15px; }

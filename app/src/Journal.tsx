@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, NotebookPen, X } from './lib/ui-icons'
+import { ChevronLeft, ChevronRight, NotebookPen, Trash2 } from './lib/ui-icons'
 import type { CalendarMode, JournalEntry, Mood } from './types'
 import { fromKey, longDate } from './lib/date'
 import { isRtl, t } from './lib/i18n'
@@ -11,17 +11,17 @@ export function JournalCard({ entry, onOpen }: { entry?: JournalEntry; onOpen: (
   const text = entry?.text.trim()
   return (
     <button className={`journal-card ${text ? 'has-text' : ''}`} onClick={onOpen}>
-      <span className="journal-ico"><NotebookPen size={16} /></span>
+      <span className="journal-ico"><NotebookPen size={15} /></span>
       <span className="journal-body">
         <b>{t('journalToday')}{entry?.mood && <em>{moodEmoji(entry.mood)}</em>}</b>
         <span dir="auto">{text || t('journalPrompt')}</span>
       </span>
-      <Go size={18} className="journal-go" />
+      <Go size={15} className="journal-go" />
     </button>
   )
 }
 
-/** Full-height sheet for writing one day's journal entry. Every change is saved right away. */
+/** Full-screen page for writing one day's journal entry, like a notes app. Every change is saved right away. */
 export function JournalSheet({ dateKey, cal, entry, onSave, onClear, onClose }: {
   dateKey: string
   cal: CalendarMode
@@ -43,39 +43,33 @@ export function JournalSheet({ dateKey, cal, entry, onSave, onClear, onClose }: 
     onSave({ mood: next })
   }
 
+  const Back = isRtl() ? ChevronRight : ChevronLeft
   return (
-    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet journal-sheet">
-        <div className="grab" />
-        <div className="sheet-head">
-          <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
-          <div className="journal-title">
-            <b>{t('journal')}</b>
-            <small>{longDate(fromKey(dateKey), cal)}</small>
-          </div>
-          <span className="badge journal-badge"><NotebookPen size={19} /></span>
-        </div>
+    <div className="journal-page" role="dialog" aria-label={t('journal')}>
+      <header className="journal-top">
+        <button className="journal-back" onClick={onClose}><Back size={20} />{t('journalDone')}</button>
+        {entry && (
+          confirmDel
+            ? <button className="journal-del sure" onClick={() => { onClear(); onClose() }}>{t('deleteSure')}</button>
+            : <button className="journal-del" onClick={() => setConfirmDel(true)} aria-label={t('journalDelete')}><Trash2 size={17} /></button>
+        )}
+      </header>
 
-        <label className="lbl">{t('mood')}</label>
-        <div className="moods">
+      <div className="journal-head">
+        <small>{longDate(fromKey(dateKey), cal)}</small>
+        <div className="moods" aria-label={t('mood')}>
           {MOODS.map((m) => (
             <button key={m.v} className={mood === m.v ? 'sel' : ''} onClick={() => pickMood(m.v)} aria-pressed={mood === m.v}>{m.e}</button>
           ))}
         </div>
-
-        <textarea className="journal-text" autoFocus value={text} onChange={(e) => write(e.target.value)} placeholder={t('journalPh')} />
-        <p className="journal-meta">
-          <span>{t('journalWords', { n: words })}</span>
-          <span>{t('journalSaved')}</span>
-        </p>
-
-        <button className="primary" onClick={onClose}>{t('journalDone')}</button>
-        {entry && (
-          confirmDel
-            ? <button className="danger" onClick={() => { onClear(); onClose() }}>{t('deleteSure')}</button>
-            : <button className="ghost-danger" onClick={() => setConfirmDel(true)}>{t('journalDelete')}</button>
-        )}
       </div>
+
+      <textarea className="journal-text" dir="auto" autoFocus value={text} onChange={(e) => write(e.target.value)} placeholder={t('journalPh')} />
+
+      <footer className="journal-meta">
+        <span>{t('journalWords', { n: words })}</span>
+        <span>{t('journalSaved')}</span>
+      </footer>
     </div>
   )
 }
