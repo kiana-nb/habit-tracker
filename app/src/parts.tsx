@@ -3,7 +3,7 @@ import { Ban, Check, Moon, Plus, X } from './lib/ui-icons'
 import type { Category, Habit, Mood } from './types'
 import { isDue, restReason } from './lib/date'
 import { num, t } from './lib/i18n'
-import { HABIT_EMOJIS, HABIT_ICONS, HABIT_SPRITES, HabitIcon, iconId, spriteId } from './lib/icons'
+import { HABIT_EMOJIS, HABIT_ICONS, HABIT_SPRITE_GROUPS, HabitIcon, iconId, spriteId } from './lib/icons'
 
 type IconTab = 'pixel' | 'icons' | 'emojis'
 const tabOf = (icon?: string): IconTab => (!icon || icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : 'emojis')
@@ -16,7 +16,9 @@ export function IconPicker({ value, onChange, color, allowNone }: {
   allowNone?: boolean
 }) {
   const [tab, setTab] = useState<IconTab>(tabOf(value))
-  const choices = tab === 'pixel' ? HABIT_SPRITES.map(spriteId) : tab === 'icons' ? Object.keys(HABIT_ICONS).map(iconId) : HABIT_EMOJIS
+  const choices = tab === 'icons' ? Object.keys(HABIT_ICONS).map(iconId) : HABIT_EMOJIS
+  // Tasks see everyday errands first.
+  const groups = allowNone ? [...HABIT_SPRITE_GROUPS].sort((a, b) => Number(b.key === 'Errands') - Number(a.key === 'Errands')) : HABIT_SPRITE_GROUPS
   const selStyle = (on: boolean): CSSProperties | undefined =>
     on && color ? { background: color + '40', borderColor: color, color } : undefined
   return (
@@ -29,18 +31,39 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           <button className={tab === 'emojis' ? 'on' : ''} onClick={() => setTab('emojis')}>{t('emojis')}</button>
         </div>
       </div>
-      <div className="icons">
-        {allowNone && (
+      {allowNone && (
+        <div className="icons">
           <button className={!value ? 'sel' : ''} onClick={() => onChange(undefined)} aria-label={t('noIcon')} title={t('noIcon')}>
             <Ban size={18} />
           </button>
+        </div>
+      )}
+      {tab === 'pixel'
+        ? (
+          <div className="icon-groups">
+            {groups.map((g) => (
+              <section key={g.key}>
+                <h4>{t(('grp' + g.key) as Parameters<typeof t>[0])}</h4>
+                <div className="icons">
+                  {g.names.map(spriteId).map((i) => (
+                    <button key={i} className={value === i ? 'sel' : ''} style={selStyle(value === i)} onClick={() => onChange(i)}>
+                      <HabitIcon icon={i} size={20} />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )
+        : (
+          <div className="icons">
+            {choices.map((i) => (
+              <button key={i} className={value === i ? 'sel' : ''} style={selStyle(value === i)} onClick={() => onChange(i)}>
+                <HabitIcon icon={i} size={20} />
+              </button>
+            ))}
+          </div>
         )}
-        {choices.map((i) => (
-          <button key={i} className={value === i ? 'sel' : ''} style={selStyle(value === i)} onClick={() => onChange(i)}>
-            <HabitIcon icon={i} size={20} />
-          </button>
-        ))}
-      </div>
     </>
   )
 }

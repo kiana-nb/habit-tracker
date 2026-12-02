@@ -6,10 +6,18 @@ import { HABIT_LINE as HABIT_PX } from './ui-icons'
  * - "i:<Name>"  line icon from HABIT_PX (older icon names are mapped below)
  * - anything else is an emoji
  */
-export const HABIT_SPRITES = [
-  'meditate', 'skincare', 'toothbrush', 'journal', 'laptop', 'water', 'run', 'book',
-  'dumbbell', 'sleep', 'apple', 'tea', 'pill', 'music', 'plant', 'sun',
-] as const
+/** Pixel sprites in picker groups. The key names an i18n label (grp + Key). */
+export const HABIT_SPRITE_GROUPS: { key: string; names: string[] }[] = [
+  { key: 'Basics', names: ['meditate', 'skincare', 'toothbrush', 'journal', 'laptop', 'water', 'run', 'book', 'dumbbell', 'sleep', 'apple', 'tea', 'pill', 'music', 'plant', 'sun'] },
+  { key: 'Sport', names: ['swim', 'walk', 'bike', 'yoga', 'stretch', 'hike', 'jumprope', 'football', 'basketball', 'tennis', 'dance', 'stairs', 'boxing', 'climb', 'skate', 'kettlebell'] },
+  { key: 'Care', names: ['shower', 'bath', 'shave', 'comb', 'floss', 'nails', 'shampoo', 'sunscreen', 'facemask', 'perfume', 'scale', 'eyemask', 'coldshower', 'checkup', 'shake', 'salad'] },
+  { key: 'Home', names: ['bed', 'broom', 'vacuum', 'laundry', 'clothes', 'dishes', 'cook', 'groceries', 'trash', 'wateringcan', 'declutter', 'iron', 'spray', 'petbowl', 'leash', 'lunchbox'] },
+  { key: 'Creative', names: ['paint', 'sketch', 'guitar', 'piano', 'mic', 'camera', 'pen', 'language', 'code', 'study', 'chess', 'puzzle', 'yarn', 'pottery', 'headphones', 'calligraphy'] },
+  { key: 'Mind', names: ['tasbih', 'gratitude', 'call', 'friends', 'volunteer', 'piggybank', 'wallet', 'nophone', 'nosugar', 'nosmoke', 'nojunk', 'hourglass', 'breathe', 'alarm', 'planner', 'envelope'] },
+  { key: 'Errands', names: ['cart', 'parcel', 'appointment', 'bill', 'bank', 'car', 'fuel', 'gift', 'cake', 'suitcase', 'ticket', 'keys', 'document', 'scissors', 'wrench', 'mailbox'] },
+]
+
+export const HABIT_SPRITES = HABIT_SPRITE_GROUPS.flatMap((g) => g.names)
 
 export const HABIT_ICONS = HABIT_PX
 

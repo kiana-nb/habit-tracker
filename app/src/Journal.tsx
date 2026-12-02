@@ -11,7 +11,7 @@ export function JournalCard({ entry, onOpen }: { entry?: JournalEntry; onOpen: (
   const text = entry?.text.trim()
   return (
     <button className={`journal-card ${text ? 'has-text' : ''}`} onClick={onOpen}>
-      <span className="journal-ico"><NotebookPen size={19} /></span>
+      <span className="journal-ico"><NotebookPen size={16} /></span>
       <span className="journal-body">
         <b>{t('journalToday')}{entry?.mood && <em>{moodEmoji(entry.mood)}</em>}</b>
         <span dir="auto">{text || t('journalPrompt')}</span>
