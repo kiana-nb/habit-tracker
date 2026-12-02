@@ -1,3 +1,5 @@
+import { haptic } from './lib/native'
+import { Annoyed, Frown, Laugh, Meh, Smile, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Ban, Check, ChevronDown, Moon, Plus, X } from './lib/ui-icons'
 import type { Category, Habit, Mood } from './types'
@@ -173,7 +175,7 @@ export function DayCell({ habit, date, count, isToday, onTap }: { habit: Habit; 
   } else cls += ' todo'
   const tap = () => {
     // A short tick on each check-in, a double tick when the day is complete (Android).
-    navigator.vibrate?.(count + 1 === target ? [12, 50, 18] : 10)
+    haptic(count + 1 === target ? 'done' : 'tap')
     onTap()
   }
   return (
@@ -228,7 +230,11 @@ export function CategoryPicker({ categories, value, onChange, onCreate }: {
   )
 }
 
-export const MOODS: { v: Mood; e: string }[] = [
-  { v: 1, e: '😞' }, { v: 2, e: '😕' }, { v: 3, e: '😐' }, { v: 4, e: '🙂' }, { v: 5, e: '😄' },
+/** Mood scale as line icons (no emoji), worst to best. */
+export const MOODS: { v: Mood; I: LucideIcon }[] = [
+  { v: 1, I: Frown }, { v: 2, I: Annoyed }, { v: 3, I: Meh }, { v: 4, I: Smile }, { v: 5, I: Laugh },
 ]
-export const moodEmoji = (m?: Mood) => MOODS.find((x) => x.v === m)?.e
+export function moodEmoji(m?: Mood, size = 15) {
+  const x = MOODS.find((y) => y.v === m)
+  return x ? <x.I size={size} className={`mood-ico m${x.v}`} /> : null
+}

@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import {
-  CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, ListTodo, Pencil, Play, Plus, Search, Sparkles, Trash2, X,
+  CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, ListTodo, Pencil, Play, Plus, Search, Sparkles, Trash2, Trophy, X,
 } from './lib/ui-icons'
 import type { AppData, CalendarMode, Category, Habit, ItemKind, ItemStatus, ItemUnit, LibItem, Part, ProgressLog, Reminder } from './types'
 import { HabitIcon } from './lib/icons'
@@ -438,7 +438,7 @@ function Mini({ value, min, max, onChange }: { value: number; min: number; max: 
 
 const QUICK: Record<ItemUnit, number[]> = { page: [5, 10, 20, 50], minute: [10, 15, 30, 60], section: [1, 2, 3], episode: [1, 2, 3] }
 
-/** Small sheet for logging progress: an amount or a position, or ticking the next steps. Finishing shows a 🎉. */
+/** Small sheet for logging progress: an amount or a position, or ticking the next steps. Finishing shows a trophy. */
 export function LogSheet({ item, store, onClose }: { item: LibItem; store: Store; onClose: () => void }) {
   const p = progressOf(item, store.data.progress)
   const lk = look(item, store.data.categories)
@@ -472,7 +472,7 @@ export function LogSheet({ item, store, onClose }: { item: LibItem; store: Store
       <div className="sheet-bg lib-sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
         <div className="sheet lib-finish">
           <div className="grab" />
-          <span className="lib-finish-burst">🎉</span>
+          <span className="lib-finish-burst"><Trophy size={30} /></span>
           <Tile icon={lk.icon} color={lk.color} size={84} />
           <b>{t('libCongrats')}</b>
           <span dir="auto">{item.title}</span>

@@ -6,7 +6,7 @@ import { getLang, setLang, t } from './i18n'
 import { spriteId } from './icons'
 
 const KEY = 'habit-tracker:v1'
-const DEFAULT_SETTINGS: AppData['settings'] = { calendar: 'gregorian', lang: 'en', homeView: '4d', theme: 'system' }
+const DEFAULT_SETTINGS: AppData['settings'] = { calendar: 'gregorian', lang: 'en', homeView: '3d', theme: 'system' }
 
 /** Starter categories, named in the given language (the saved one, which may not be applied yet). */
 const defaultCategories = (lang: Lang = getLang()): Category[] => {
@@ -72,6 +72,11 @@ const SEED_RENAMES: Record<string, string> = {
 /** Earlier bright habit colours, mapped to the muted palette that matches the sage accent. */
 const COLOR_RENAMES: Record<string, string> = {"#5fb35a": "#8fae84", "#3fb59a": "#6fa3a0", "#5aa9e6": "#7f9cc2", "#9b7fe0": "#a092c4", "#ee8fa8": "#d4919c", "#f08c5a": "#d39b76", "#e8b931": "#c9a85c", "#7a9b3b": "#9a958c"}
 
+/** The 4-day Today view became a 3-day one, which fits narrow phones. */
+function migrateSettings(s: AppData['settings']): AppData['settings'] {
+  return (s.homeView as string) === '4d' ? { ...s, homeView: '3d' } : s
+}
+
 /** Earlier builds linked one habit and one task per item; now each is a list. */
 function migrateItem(x: LibItem): LibItem {
   const old = x as LibItem & { habitId?: string; taskId?: string }
@@ -95,7 +100,7 @@ function load(): AppData {
         // The journal habit ticks itself when an entry is written, unless the user turned that off.
         linkJournal: h.linkJournal ?? h.icon === spriteId('journal'),
       }))
-      return { ...d, habits, reminders: d.reminders ?? [], categories: d.categories ?? defaultCategories(d.settings?.lang), journal: d.journal ?? {}, items: (d.items ?? []).map(migrateItem), progress: d.progress ?? [], notes: d.notes ?? {}, settings: { ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) } }
+      return { ...d, habits, reminders: d.reminders ?? [], categories: d.categories ?? defaultCategories(d.settings?.lang), journal: d.journal ?? {}, items: (d.items ?? []).map(migrateItem), progress: d.progress ?? [], notes: d.notes ?? {}, settings: migrateSettings({ ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) }) }
     }
   } catch {
     /* fall through to seed data */
