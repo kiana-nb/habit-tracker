@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AlarmClock, Bell, CalendarDays, Check, ChevronDown, ListTodo, Plus, Repeat, X } from './lib/ui-icons'
 import type { CalendarMode, Category, Reminder, ReminderRepeat } from './types'
 import { addDays, diffDays, fromKey, longDate, shortDate, toKey, today } from './lib/date'
@@ -9,6 +9,7 @@ import { fmtTime, isDoneOn, minutesOf, nextOccurrence, occursOn, repeatLabel } f
 import type { useStore } from './lib/store'
 import { CategoryPicker, IconPicker } from './parts'
 import { HabitIcon } from './lib/icons'
+import { LinkedItems } from './Library'
 
 type Store = ReturnType<typeof useStore>
 
@@ -22,11 +23,13 @@ function relDate(d: Date, cal: CalendarMode) {
 const byTime = (a: Reminder, b: Reminder) => minutesOf(a.time) - minutesOf(b.time)
 
 /** One task row, laid out like a habit row: icon tile, title and details, time, then the check. */
-export function TaskRow({ r, day, label, categories, onToggle, onEdit }: {
+export function TaskRow({ r, day, label, categories, linked, onToggle, onEdit }: {
   r: Reminder
   day: Date
   label?: string
   categories: Category[]
+  /** Library items linked to this task, shown as small tags. */
+  linked?: ReactNode
   onToggle: () => void
   onEdit: () => void
 }) {
@@ -43,11 +46,12 @@ export function TaskRow({ r, day, label, categories, onToggle, onEdit }: {
         <span className="rem-body">
           <b>{r.title}</b>
           {r.note && <span className="rem-note">{r.note}</span>}
-          {(cat || r.repeat !== 'none' || label) && (
+          {(cat || r.repeat !== 'none' || label || linked) && (
             <span className="rem-meta">
               {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
               {r.repeat !== 'none' && <><Repeat size={12} />{repeatLabel(r)}</>}
               {label && <em>{label}</em>}
+              {linked}
             </span>
           )}
         </span>
@@ -83,6 +87,7 @@ export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit
 
   const Row = ({ r, day, label }: { r: Reminder; day: Date; label?: string }) => (
     <TaskRow r={r} day={day} label={label} categories={store.data.categories}
+      linked={<LinkedItems items={store.data.items.filter((i) => i.taskId === r.id)} logs={store.data.progress} cats={store.data.categories} />}
       onToggle={() => store.toggleReminder(r.id, toKey(day))} onEdit={() => onEdit(r)} />
   )
 

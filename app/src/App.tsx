@@ -14,8 +14,9 @@ import { Badge, CategoryPicker, DayCell, IconPicker } from './parts'
 import { JournalCard, JournalSheet } from './Journal'
 import { CalendarScreen } from './Calendar'
 import { ItemAddSheet, ItemPage, LibraryScreen, LogSheet, doingItems } from './Library'
-import { KindMini, progressLabel } from './Library'
+import { KindMini, LinkedItems, progressLabel } from './Library'
 import { TimePicker } from './TimePicker'
+import { DatePicker } from './DatePicker'
 import {
   addDays, dayNum, fromKey, gregDayNum, isDue, longDate, monthDays, monthLabel, restReason,
   satIndex, scheduleLabel, shortDate, toKey, today, weekHeaders, weekdayName, weekdayShort,
@@ -95,7 +96,8 @@ export default function App() {
     <div className="shell">
       <div className="app">
         {detail ? (
-          <Detail habit={detail} store={store} onBack={() => setDetailId(null)} onEdit={() => setSheet({ habit: detail })} />
+          <Detail habit={detail} store={store} onBack={() => setDetailId(null)} onEdit={() => setSheet({ habit: detail })}
+            onOpenItem={(id) => { setDetailId(null); setItemId(id); setTab('library') }} onLog={setLogId} />
         ) : tab === 'settings' ? (
           <SettingsScreen store={store} onBack={() => setTab('today')} />
         ) : tab === 'today' ? (
@@ -162,7 +164,7 @@ export default function App() {
           />
         )}
         {addItem && (
-          <ItemAddSheet onClose={() => setAddItem(false)}
+          <ItemAddSheet categories={store.data.categories} onCreateCategory={newCategory} onClose={() => setAddItem(false)}
             onSave={(it) => { const id = store.upsertItem(it); setAddItem(false); setTab('library'); if (it.parts?.length || it.status === 'doing') setItemId(id) }} />
         )}
         {openItem && <ItemPage item={openItem} store={store} onBack={() => setItemId(null)} onLog={() => setLogId(openItem.id)} />}
@@ -264,6 +266,13 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
 }) {
   const { data } = store
   const continuing = doingItems(data)
+  /** Completing a task that has a linked library item offers to log progress on it. */
+  const tapTask = (r: Reminder) => {
+    const wasDone = isDoneOn(r, tday)
+    store.toggleReminder(r.id, toKey(tday))
+    const linked = continuing.find((it) => it.taskId === r.id)
+    if (!wasDone && linked) onLog(linked.id)
+  }
   /** Check-in; finishing a habit that has a linked library item offers to log progress on it. */
   const tap = (h: Habit, d: Date) => {
     const key = toKey(d)
@@ -424,6 +433,9 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
                   <Pri p={h.priority} />
                   {scheduleLabel(h)}
                 </span>
+                {data.items.some((i) => i.habitId === h.id) && (
+                  <span className="lib-tags"><LinkedItems items={data.items.filter((i) => i.habitId === h.id)} logs={data.progress} cats={data.categories} /></span>
+                )}
               </div>
             </button>
             {days.map((d, i) => (
@@ -444,7 +456,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
             {continuing.map((it) => (
               <article key={it.id} className="continue-card">
                 <button className="continue-main" onClick={() => onOpenItem(it.id)}>
-                  <KindMini kind={it.kind} />
+                  <KindMini item={it} cats={data.categories} />
                   <span><b dir="auto">{it.title}</b><small>{progressLabel(it, data.progress)}</small></span>
                 </button>
                 <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button>
@@ -462,7 +474,8 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
         <div className="task-list">
           {tasks.map((r) => (
             <TaskRow key={r.id} r={r} day={tday} categories={data.categories}
-              onToggle={() => store.toggleReminder(r.id, tKey)} onEdit={() => onEditTask(r)} />
+              linked={<LinkedItems items={data.items.filter((i) => i.taskId === r.id)} logs={data.progress} cats={data.categories} />}
+              onToggle={() => tapTask(r)} onEdit={() => onEditTask(r)} />
           ))}
           <form className="task-quick" onSubmit={(e) => { e.preventDefault(); addQuick() }}>
             <Plus size={18} />
@@ -594,7 +607,9 @@ const Pri = ({ p }: { p?: Priority }) =>
 
 /* ----------------------------------------------------------------- Detail */
 
-function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; onBack: () => void; onEdit: () => void }) {
+function Detail({ habit, store, onBack, onEdit, onOpenItem, onLog }: {
+  habit: Habit; store: Store; onBack: () => void; onEdit: () => void; onOpenItem: (id: string) => void; onLog: (id: string) => void
+}) {
   const cal = store.data.settings.calendar
   const counts = store.data.checkIns[habit.id] ?? {}
   const s = stats(habit, counts)
@@ -674,6 +689,8 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
         </p>
       </section>
 
+      <LinkedLibrary habit={habit} store={store} onOpenItem={onOpenItem} onLog={onLog} />
+
       <DayNote habit={habit} store={store} />
 
       <section className="panel">
@@ -694,10 +711,31 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
   )
 }
 
+/** Library items linked to this habit, with progress and a quick log button. */
+function LinkedLibrary({ habit, store, onOpenItem, onLog }: { habit: Habit; store: Store; onOpenItem: (id: string) => void; onLog: (id: string) => void }) {
+  const linked = store.data.items.filter((i) => i.habitId === habit.id)
+  if (!linked.length) return null
+  return (
+    <section className="panel">
+      <h3><Ico I={LibraryIcon} />{t('libTab')}</h3>
+      {linked.map((it) => (
+        <article key={it.id} className="continue-card detail-lib">
+          <button className="continue-main" onClick={() => onOpenItem(it.id)}>
+            <KindMini item={it} cats={store.data.categories} />
+            <span><b dir="auto">{it.title}</b><small>{progressLabel(it, store.data.progress)}</small></span>
+          </button>
+          {it.status !== 'done' && (it.total || it.parts?.length) ? <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button> : null}
+        </article>
+      ))}
+    </section>
+  )
+}
+
 /** A note for one day on this habit (today by default), saved as you type. Arrows move between days; past notes are listed below. */
 function DayNote({ habit, store }: { habit: Habit; store: Store }) {
   const tKey = toKey(today())
   const [key, setKey] = useState(tKey)
+  const [picking, setPicking] = useState(false)
   const mine = store.data.notes[habit.id] ?? {}
   const withNotes = Object.keys(mine).filter((k) => k !== key).sort().reverse().slice(0, 6)
   const cal = store.data.settings.calendar
@@ -710,11 +748,17 @@ function DayNote({ habit, store }: { habit: Habit; store: Store }) {
       <h3><Ico I={NotebookPen} />{t('noteDay')}</h3>
       <div className="note-nav">
         <button className="icon-btn" onClick={() => move(-1)} aria-label="previous day"><Prev size={18} /></button>
-        <button className="note-date" onClick={() => setKey(tKey)} disabled={key === tKey}>
-          {key === tKey ? t('today') + ' · ' : ''}{shortDate(fromKey(key), cal)}
+        <button className={`note-date ${picking ? 'open' : ''}`} onClick={() => setPicking(!picking)} aria-expanded={picking}>
+          <CalendarDays size={14} />{key === tKey ? t('today') + ' · ' : ''}{shortDate(fromKey(key), cal)}<ChevronDown size={13} className={picking ? 'flip' : ''} />
         </button>
         <button className="icon-btn" onClick={() => move(1)} disabled={key >= tKey} aria-label="next day"><Next size={18} /></button>
       </div>
+      {picking && (
+        <div className="note-picker">
+          <DatePicker value={key} cal={cal} maxDate={tKey} marks={new Set(Object.keys(mine))} onChange={(k) => { setKey(k); setPicking(false) }} />
+          {key !== tKey && <button className="chip" onClick={() => { setKey(tKey); setPicking(false) }}>{t('today')}</button>}
+        </div>
+      )}
       <textarea className="day-note" rows={4} dir="auto" value={mine[key] ?? ''}
         onChange={(e) => store.setNote(habit.id, key, e.target.value)} placeholder={t('noteTodayPh')} />
       {withNotes.length > 0 && (

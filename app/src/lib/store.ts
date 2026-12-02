@@ -148,7 +148,7 @@ export function useStore() {
   }, [])
 
   const deleteReminder = useCallback((id: string) => {
-    setData((d) => ({ ...d, reminders: d.reminders.filter((r) => r.id !== id) }))
+    setData((d) => ({ ...d, reminders: d.reminders.filter((r) => r.id !== id), items: d.items.map((x) => (x.taskId === id ? { ...x, taskId: undefined } : x)) }))
   }, [])
 
   /** Toggles done: the whole reminder if one-off, otherwise just the occurrence on dayKey. */
@@ -194,6 +194,7 @@ export function useStore() {
       categories: d.categories.filter((c) => c.id !== id),
       habits: d.habits.map((h) => (h.categoryId === id ? { ...h, categoryId: undefined } : h)),
       reminders: d.reminders.map((r) => (r.categoryId === id ? { ...r, categoryId: undefined } : r)),
+      items: d.items.map((x) => (x.categoryId === id ? { ...x, categoryId: undefined } : x)),
     }))
   }, [])
 

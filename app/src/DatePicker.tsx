@@ -8,12 +8,16 @@ import { isRtl } from './lib/i18n'
  * Month-grid date picker that follows the user's calendar setting:
  * Persian (Jalali) months for 'jalali' and 'both' (with small Gregorian numbers in 'both'), Gregorian otherwise.
  */
-export function DatePicker({ value, onChange, cal, minDate }: {
+export function DatePicker({ value, onChange, cal, minDate, maxDate, marks }: {
   value: string
   onChange: (key: string) => void
   cal: CalendarMode
   /** Days before this key are disabled. */
   minDate?: string
+  /** Days after this key are disabled. */
+  maxDate?: string
+  /** Days to mark with a small dot (e.g. days that have a note). */
+  marks?: Set<string>
 }) {
   const [anchor, setAnchor] = useState(() => fromKey(value))
   const days = useMemo(() => monthDays(anchor, cal), [anchor, cal])
@@ -36,10 +40,10 @@ export function DatePicker({ value, onChange, cal, minDate }: {
         {Array.from({ length: lead }, (_, i) => <span key={'e' + i} />)}
         {days.map((d) => {
           const k = toKey(d)
-          const disabled = !!minDate && k < minDate
+          const disabled = (!!minDate && k < minDate) || (!!maxDate && k > maxDate)
           return (
             <button key={k} disabled={disabled}
-              className={`dp-day ${k === value ? 'sel' : ''} ${k === tKey ? 'today' : ''}`}
+              className={`dp-day ${k === value ? 'sel' : ''} ${k === tKey ? 'today' : ''} ${marks?.has(k) ? 'marked' : ''}`}
               onClick={() => onChange(k)}>
               {dayNum(d, cal)}
               {cal === 'both' && <em>{gregDayNum(d)}</em>}

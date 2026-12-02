@@ -137,6 +137,11 @@ export interface LibItem {
   parts?: Part[]
   /** A habit that goes with this item: finishing it offers to log progress here. */
   habitId?: string
+  /** A task that goes with this item, the same way. */
+  taskId?: string
+  /** Pixel icon id (same format as habit icons) and optional category for colour. */
+  icon?: string
+  categoryId?: string
   createdAt: number
   doneAt?: number
 }

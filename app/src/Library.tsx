@@ -1,9 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import {
-  BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Film, GraduationCap,
-  Link2, ListTodo, Plane, Play, Plus, Trash2, Tv, X, type UiIcon,
-} from './lib/ui-icons'
-import type { AppData, Habit, ItemKind, ItemStatus, ItemUnit, LibItem, Part, ProgressLog } from './types'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, ListTodo, Plus, Trash2, X } from './lib/ui-icons'
+import type { AppData, Category, Habit, ItemKind, ItemStatus, ItemUnit, LibItem, Part, ProgressLog } from './types'
+import { HabitIcon } from './lib/icons'
+import { CategoryPicker, IconPicker } from './parts'
 import { fromKey, shortDate } from './lib/date'
 import { isRtl, num, t, type TKey } from './lib/i18n'
 import {
@@ -13,9 +12,7 @@ import { uid, type useStore } from './lib/store'
 
 type Store = ReturnType<typeof useStore>
 
-const KIND_ICON: Record<ItemKind, UiIcon> = {
-  book: BookOpen, course: GraduationCap, series: Tv, movie: Film, video: Play, trip: Plane, link: Link2, custom: ListTodo,
-}
+const LOOK_COLORS = ['#8fae84', '#6fa3a0', '#7f9cc2', '#a092c4', '#d4919c', '#d39b76', '#c9a85c', '#9a958c']
 const KIND_COLOR: Record<ItemKind, string> = {
   book: '#c9a85c', course: '#7f9cc2', series: '#a092c4', movie: '#d4919c', video: '#d39b76', trip: '#6fa3a0', link: '#9a958c', custom: '#8fae84',
 }
@@ -50,21 +47,50 @@ function MiniRing({ pct, size, color, children }: { pct: number | null; size: nu
 }
 
 /** Compact kind icon for the Today row. */
-export const KindMini = ({ kind }: { kind: ItemKind }) => <KindTile kind={kind} size={38} />
+export const KindMini = ({ item, cats }: { item: LibItem; cats: Category[] }) => { const l = look(item, cats); return <KindTile icon={l.icon} color={l.color} size={40} /> }
+
+/** Small tag naming the library item linked to a habit or task; empty when there is none. */
+export function LinkedItems({ items, logs, cats, onOpen }: { items: LibItem[]; logs: ProgressLog[]; cats: Category[]; onOpen?: (id: string) => void }) {
+  if (!items.length) return null
+  return (
+    <>
+      {items.map((it) => {
+        const lk = look(it, cats)
+        const pct = progressOf(it, logs).pct
+        return (
+          <span key={it.id} className="lib-tag" style={{ background: lk.color + '24', color: lk.color }}
+            onClick={onOpen ? (e) => { e.stopPropagation(); onOpen(it.id) } : undefined}>
+            <HabitIcon icon={lk.icon} size={11} />
+            <span dir="auto">{it.title}</span>
+            {pct !== null && <em>{num(Math.round(pct * 100))}%</em>}
+          </span>
+        )
+      })}
+    </>
+  )
+}
 
 export const progressLabel = (item: LibItem, logs: ProgressLog[]) => {
   const p = progressOf(item, logs)
   return p.pct === null ? amountText(item, p) : `${num(Math.round(p.pct * 100))}% · ${amountText(item, p)}`
 }
 
-const KindTile = ({ kind, size = 44 }: { kind: ItemKind; size?: number }) => {
-  const I = KIND_ICON[kind]
-  return (
-    <span className="lib-tile" style={{ width: size, height: size, background: KIND_COLOR[kind] + '30', color: KIND_COLOR[kind] }}>
-      <I size={size * 0.46} strokeWidth={1.9} />
-    </span>
-  )
+/** Pixel icon each kind starts with, until the user picks another. */
+const KIND_SPRITE: Record<ItemKind, string> = {
+  book: 's:book', course: 's:study', series: 's:ticket', movie: 's:ticket', video: 's:camera', trip: 's:suitcase', link: 's:document', custom: 's:plant',
 }
+
+/** Icon and colour of an item: its own pick, else its category's colour, else the kind's default. */
+export function look(item: Pick<LibItem, 'kind' | 'icon' | 'categoryId'>, cats: Category[] = []) {
+  const cat = cats.find((c) => c.id === item.categoryId)
+  return { icon: item.icon ?? KIND_SPRITE[item.kind], color: cat?.color ?? KIND_COLOR[item.kind] }
+}
+
+const KindTile = ({ icon, color, size = 44 }: { icon: string; color: string; size?: number }) => (
+  <span className="lib-tile" style={{ width: size, height: size, background: color + '30', color }}>
+    <HabitIcon icon={icon} size={size * 0.6} />
+  </span>
+)
 
 /* ------------------------------------------------------------ Library tab */
 
@@ -82,12 +108,13 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
 
   const Row = ({ item }: { item: LibItem }) => {
     const p = progressOf(item, progress)
+    const lk = look(item, store.data.categories)
     const host = hostOf(item.url)
     const canLog = item.status !== 'done' && (item.parts?.length || item.total)
     return (
       <article className="lib-row">
         <button className="lib-row-main" onClick={() => onOpen(item.id)}>
-          <KindTile kind={item.kind} />
+          <KindTile icon={lk.icon} color={lk.color} />
           <span className="lib-row-body">
             <b dir="auto">{item.title}</b>
             <span>
@@ -96,7 +123,7 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
               {!amountText(item, p) && host && <> · {host}</>}
             </span>
             {p.pct !== null && item.status !== 'someday' && (
-              <span className="lib-bar"><i style={{ width: `${p.pct * 100}%`, background: KIND_COLOR[item.kind] }} /></span>
+              <span className="lib-bar"><i style={{ width: `${p.pct * 100}%`, background: lk.color }} /></span>
             )}
           </span>
         </button>
@@ -131,14 +158,17 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
           <div className="lib-doing">
             {doing.map((item) => {
               const p = progressOf(item, progress)
+              const lk = look(item, store.data.categories)
               return (
-                <article key={item.id} className="lib-card">
+                <article key={item.id} className="lib-card" style={{ '--ic': lk.color } as React.CSSProperties}>
                   <button className="lib-card-main" onClick={() => onOpen(item.id)}>
-                    <MiniRing pct={p.pct} size={58} color={KIND_COLOR[item.kind]}>
-                      {p.pct !== null ? <b>{num(Math.round(p.pct * 100))}<small>%</small></b> : (() => { const I = KIND_ICON[item.kind]; return <I size={20} /> })()}
-                    </MiniRing>
+                    <span className="lib-card-top">
+                      <KindTile icon={lk.icon} color={lk.color} size={46} />
+                      {p.pct !== null && <b className="lib-pct">{num(Math.round(p.pct * 100))}<small>%</small></b>}
+                    </span>
                     <b dir="auto" className="lib-card-title">{item.title}</b>
                     <small>{amountText(item, p) || kindLabel(item.kind)}</small>
+                    {p.pct !== null && <span className="lib-bar"><i style={{ width: `${p.pct * 100}%`, background: lk.color }} /></span>}
                   </button>
                   {(item.parts?.length || item.total) && (
                     <button className="lib-card-log" onClick={() => onLog(item.id)}><Plus size={14} />{t('libLog')}</button>
@@ -174,7 +204,10 @@ export function LibraryScreen({ store, onOpen, onAdd, onLog }: {
 /* ---------------------------------------------------------------- Add sheet */
 
 /** Quick add: a title or a pasted link, what it is, and optionally how big it is. */
-export function ItemAddSheet({ onClose, onSave }: { onClose: () => void; onSave: (it: Omit<LibItem, 'id' | 'createdAt'>) => void }) {
+export function ItemAddSheet({ categories, onCreateCategory, onClose, onSave }: {
+  categories: Category[]; onCreateCategory: (name: string) => string
+  onClose: () => void; onSave: (it: Omit<LibItem, 'id' | 'createdAt'>) => void
+}) {
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [kind, setKind] = useState<ItemKind>('book')
@@ -184,6 +217,11 @@ export function ItemAddSheet({ onClose, onSave }: { onClose: () => void; onSave:
   const [seasons, setSeasons] = useState(1)
   const [eps, setEps] = useState(10)
   const [status, setStatus] = useState<ItemStatus>('someday')
+  /** Own icon pick; until then the icon follows the kind. */
+  const [icon, setIcon] = useState<string>()
+  const [categoryId, setCategoryId] = useState<string>()
+  const shownIcon = icon ?? KIND_SPRITE[kind]
+  const shownColor = look({ kind, categoryId }, categories).color
 
   const pickKind = (k: ItemKind) => { setKind(k); setTouched(true); setUnit(KIND_UNIT[k] ?? (k === 'series' ? 'episode' : undefined)) }
   // A pasted link fills the link field, and the host tells us what it probably is.
@@ -206,7 +244,7 @@ export function ItemAddSheet({ onClose, onSave }: { onClose: () => void; onSave:
 
   const save = () => {
     if (!finalTitle) return
-    const base: Omit<LibItem, 'id' | 'createdAt'> = { kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, status }
+    const base: Omit<LibItem, 'id' | 'createdAt'> = { kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, status, icon, categoryId }
     if (stepped) {
       const parts: Part[] = Array.from({ length: seasons }, (_, s) => ({
         id: uid(), title: t('libSeason', { n: s + 1 }),
@@ -224,7 +262,7 @@ export function ItemAddSheet({ onClose, onSave }: { onClose: () => void; onSave:
         <div className="sheet-head">
           <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
           <b>{t('libAdd')}</b>
-          <KindTile kind={kind} size={40} />
+          <KindTile icon={shownIcon} color={shownColor} size={40} />
         </div>
 
         <input autoFocus value={title} onChange={(e) => onTitle(e.target.value)} placeholder={t('libTitlePh')} dir="auto" />
@@ -236,6 +274,11 @@ export function ItemAddSheet({ onClose, onSave }: { onClose: () => void; onSave:
             <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} onClick={() => pickKind(k)}>{kindLabel(k)}</button>
           ))}
         </div>
+
+        <IconPicker value={shownIcon} onChange={(i) => i && setIcon(i)} color={shownColor} />
+
+        <label className="lbl">{t('category')}</label>
+        <CategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory} />
 
         {measured && (
           <>
@@ -309,7 +352,7 @@ export function LogSheet({ item, store, onClose }: { item: LibItem; store: Store
         <div className="sheet-head">
           <button className="icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
           <b dir="auto" className="lib-log-title">{item.title}</b>
-          <KindTile kind={item.kind} size={40} />
+          <KindTile icon={look(item, store.data.categories).icon} color={look(item, store.data.categories).color} size={40} />
         </div>
         <p className="muted small lib-log-now">{amountText(item, p) || t('libLog')}</p>
 
@@ -368,7 +411,10 @@ export function ItemPage({ item, store, onBack, onLog }: { item: LibItem; store:
   const [newPart, setNewPart] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const Back = isRtl() ? ChevronRight : ChevronLeft
-  const color = KIND_COLOR[item.kind]
+  const lk = look(item, store.data.categories)
+  const color = lk.color
+  const [styling, setStyling] = useState(false)
+  const tasks = store.data.reminders.filter((r) => !(r.repeat === 'none' && r.done)).slice(0, 12)
   const set = (patch: Partial<LibItem>) => store.upsertItem({ id: item.id, title: item.title, ...patch })
 
   const addPart = (parentId?: string) => {
@@ -394,7 +440,9 @@ export function ItemPage({ item, store, onBack, onLog }: { item: LibItem; store:
       <div className="lib-scroll">
         <div className="lib-hero">
           <MiniRing pct={p.pct} size={96} color={color}>
-            {p.pct !== null ? <b>{num(Math.round(p.pct * 100))}<small>%</small></b> : <KindTile kind={item.kind} size={44} />}
+            <button className="lib-hero-tile" onClick={() => setStyling(!styling)} aria-label={t('libLook')}>
+              <KindTile icon={lk.icon} color={lk.color} size={64} />
+            </button>
           </MiniRing>
           <div className="lib-hero-text">
             <input className="lib-title" dir="auto" value={item.title} onChange={(e) => set({ title: e.target.value })} />
@@ -404,6 +452,19 @@ export function ItemPage({ item, store, onBack, onLog }: { item: LibItem; store:
             )}
           </div>
         </div>
+
+        {p.pct !== null && <div className="lib-hero-pct"><b>{num(Math.round(p.pct * 100))}%</b><span className="lib-bar"><i style={{ width: `${p.pct * 100}%`, background: color }} /></span></div>}
+
+        <button className={`chip lib-look-btn ${styling ? 'sel' : ''}`} onClick={() => setStyling(!styling)}>{t('libLook')}</button>
+
+        {styling && (
+          <div className="lib-look">
+            <IconPicker value={item.icon ?? KIND_SPRITE[item.kind]} color={color} onChange={(i) => i && set({ icon: i })} />
+            <label className="lbl">{t('category')}</label>
+            <CategoryPicker categories={store.data.categories} value={item.categoryId} onChange={(id) => set({ categoryId: id })}
+              onCreate={(name) => store.upsertCategory({ name, color: LOOK_COLORS[store.data.categories.length % LOOK_COLORS.length] })} />
+          </div>
+        )}
 
         {item.status !== 'done' && (item.total || item.parts?.length) && (
           <button className="primary slim" onClick={onLog}><Plus size={17} />{t('libLog')}</button>
@@ -474,6 +535,18 @@ export function ItemPage({ item, store, onBack, onLog }: { item: LibItem; store:
             </button>
           ))}
         </div>
+
+        {tasks.length > 0 && (
+          <>
+            <label className="lbl">{t('libLinkTask')}</label>
+            <div className="chips">
+              <button className={`chip ${!item.taskId ? 'sel' : ''}`} onClick={() => set({ taskId: undefined })}>{t('noCategory')}</button>
+              {tasks.map((r) => (
+                <button key={r.id} className={`chip ${item.taskId === r.id ? 'sel' : ''}`} onClick={() => set({ taskId: r.id })}><ListTodo size={13} />{r.title}</button>
+              ))}
+            </div>
+          </>
+        )}
 
         <label className="lbl">{t('libNotes')}</label>
         <textarea rows={3} dir="auto" value={item.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder={t('libNoteOpt')} />
