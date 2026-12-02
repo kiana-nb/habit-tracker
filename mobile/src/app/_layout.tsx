@@ -1,0 +1,63 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import * as SplashScreen from 'expo-splash-screen'
+import * as SystemUI from 'expo-system-ui'
+import { useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from '@expo-google-fonts/vazirmatn'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
+import { applyDirection } from '../lib/direction'
+import type { AppData } from '../lib/types'
+import { setLang } from '../lib/i18n'
+import { loadData, StoreProvider, useStore } from '../lib/store'
+import { useReminderSchedule } from '../lib/notifications'
+import { ThemeProvider, useTheme } from '../ui/theme'
+import { SheetHost } from '../ui/Sheet'
+
+void SplashScreen.preventAutoHideAsync()
+
+function Themed({ children }: { children: ReactNode }) {
+  const { data } = useStore()
+  useReminderSchedule(data)
+  return <ThemeProvider theme={data.settings.theme}>{children}</ThemeProvider>
+}
+
+function Chrome() {
+  const { c, dark } = useTheme()
+  useEffect(() => { void SystemUI.setBackgroundColorAsync(c.bg) }, [c.bg])
+  return (
+    <>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <BottomSheetModalProvider>
+        <SheetHost>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'slide_from_right' }} />
+        </SheetHost>
+      </BottomSheetModalProvider>
+    </>
+  )
+}
+
+export default function Root() {
+  const [data, setData] = useState<AppData | null>(null)
+  const [fonts] = useFonts({ Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold })
+  useEffect(() => {
+    void loadData().then(async (d) => {
+      setLang(d.settings.lang)
+      try { if (await applyDirection(d.settings.lang)) return } catch { /* keep the current direction */ }
+      setData(d)
+    })
+  }, [])
+  const ready = !!data && fonts
+  useEffect(() => { if (ready) void SplashScreen.hideAsync() }, [ready])
+  if (!ready) return null
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <StoreProvider initial={data}>
+          <Themed><Chrome /></Themed>
+        </StoreProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  )
+}

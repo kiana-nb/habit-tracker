@@ -1,0 +1,170 @@
+export type ScheduleType = 'daily' | 'interval' | 'weekdays'
+
+export interface Schedule {
+  type: ScheduleType
+  /** For 'interval': repeat every N days, counted from the habit's start date. */
+  everyDays?: number
+  /** For 'weekdays': JS weekday numbers (0 = Sunday … 6 = Saturday). */
+  weekdays?: number[]
+  /** How many check-ins make a day "done" (e.g. 2 = twice a day). */
+  timesPerDay: number
+  /** For 'daily' and 'interval': JS weekdays with no check-in expected (rest days). */
+  restDays?: number[]
+}
+
+export type Priority = 1 | 2 | 3 | 4
+
+export interface Habit {
+  id: string
+  name: string
+  icon: string
+  color: string
+  /** Optional: a habit can have no priority. */
+  priority?: Priority
+  schedule: Schedule
+  /** Local date key YYYY-MM-DD. */
+  startDate: string
+  note: string
+  /** Reminder times as HH:mm. */
+  reminders: string[]
+  createdAt: number
+  /** Manual position in the list (set by long-press drag). */
+  order?: number
+  /** One-off rest days (date keys): not expected, and they don't break the streak. */
+  skips?: string[]
+  categoryId?: string
+  /** Writing a journal entry for a day checks this habit off for that day. */
+  linkJournal?: boolean
+}
+
+export interface Category {
+  id: string
+  name: string
+  color: string
+}
+
+export type Mood = 1 | 2 | 3 | 4 | 5
+
+export interface JournalEntry {
+  text: string
+  mood?: Mood
+  updatedAt: number
+}
+
+/** checkIns[habitId][dateKey] = count */
+export type CheckIns = Record<string, Record<string, number>>
+
+export type CalendarMode = 'jalali' | 'gregorian' | 'both'
+export type Theme = 'light' | 'dark' | 'system'
+
+export type Lang = 'fa' | 'en'
+
+export type HomeView = 'day' | '3d' | 'week' | 'grid'
+
+export interface Settings {
+  calendar: CalendarMode
+  lang: Lang
+  homeView: HomeView
+  theme: Theme
+  /** Pixel sprite name shown next to the greeting; the time-of-day line icon when unset. */
+  greetIcon?: string
+  /** Order of the sections on Today, top to bottom. Missing sections are added at the end. */
+  homeOrder?: HomeSection[]
+  /** Sections left off Today. */
+  homeHidden?: HomeSection[]
+  /** The two tabs shown in the bottom bar next to Today; the others are reached from More. */
+  navTabs?: NavTab[]
+}
+
+export type NavTab = 'calendar' | 'library' | 'reminders'
+
+export type HomeSection = 'habits' | 'journal' | 'continue' | 'tasks'
+
+export type ReminderRepeat = 'none' | 'daily' | 'weekly' | 'everyN'
+
+/** A standalone reminder (not a habit): something to be reminded of at a date and time. */
+export interface Reminder {
+  id: string
+  title: string
+  note: string
+  /** First occurrence, local date key YYYY-MM-DD. */
+  date: string
+  /** HH:mm, or '' for a task with no reminder time. */
+  time: string
+  categoryId?: string
+  /** Optional icon, same format as a habit icon. */
+  icon?: string
+  repeat: ReminderRepeat
+  /** For 'everyN'. */
+  everyDays?: number
+  /** One-off reminders: completed flag. */
+  done?: boolean
+  /** Repeating reminders: occurrence dates marked done. */
+  doneDates?: string[]
+  createdAt: number
+}
+
+export interface AppData {
+  version: 1
+  habits: Habit[]
+  checkIns: CheckIns
+  reminders: Reminder[]
+  settings: Settings
+  categories: Category[]
+  /** journal[dateKey] */
+  journal: Record<string, JournalEntry>
+  /** Library: books, courses, series, films, trips and bookmarks. */
+  items: LibItem[]
+  progress: ProgressLog[]
+  /** notes[habitId][dateKey]: a note about one habit on one day. */
+  notes: Record<string, Record<string, string>>
+}
+
+export type ItemKind = 'book' | 'course' | 'series' | 'movie' | 'video' | 'trip' | 'link' | 'custom'
+export type ItemStatus = 'someday' | 'doing' | 'done'
+export type ItemUnit = 'page' | 'minute' | 'episode' | 'section'
+
+/** One step of a course or series. A season holds episodes as children. */
+export interface Part {
+  id: string
+  title: string
+  done?: boolean
+  children?: Part[]
+}
+
+/** Something in the library: a book, course, series, film, trip or bookmark. */
+export interface LibItem {
+  id: string
+  kind: ItemKind
+  title: string
+  url?: string
+  note?: string
+  status: ItemStatus
+  /** Progress target for items tracked by amount (pages, minutes…). */
+  total?: number
+  unit?: ItemUnit
+  /** Items tracked by steps (episodes, sections) use this instead of a total. */
+  parts?: Part[]
+  /** Habits that go with this item: finishing one offers to log progress here. */
+  habitIds?: string[]
+  /** Tasks that go with this item, the same way. */
+  taskIds?: string[]
+  /** Pixel icon id (same format as habit icons) and optional category for colour. */
+  icon?: string
+  categoryId?: string
+  /** Optional "by when" date for someday items (YYYY-MM-DD). */
+  dueDate?: string
+  createdAt: number
+  doneAt?: number
+}
+
+/** One logged chunk of progress, e.g. 20 pages on a day. */
+export interface ProgressLog {
+  id: string
+  itemId: string
+  /** Local date key YYYY-MM-DD. */
+  date: string
+  amount: number
+  note?: string
+  at: number
+}

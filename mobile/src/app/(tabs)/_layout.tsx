@@ -1,0 +1,70 @@
+import { Pressable, View } from 'react-native'
+import { Tabs } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Plus } from 'lucide-react-native'
+import { t } from '../../lib/i18n'
+import { TAB_META as META, navTabs, routeOf, type Route } from '../../ui/nav'
+import { toKey, today } from '../../lib/date'
+import { useStore } from '../../lib/store'
+import { useTheme } from '../../ui/theme'
+import { Txt, haptic } from '../../ui/kit'
+import { useOpenSheet } from '../../ui/Sheet'
+import { getUi } from '../../ui/uiState'
+import { AddChooser, ItemSheet, ReminderSheet } from '../../sheets'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function TabBar({ state, navigation }: any) {
+  const store = useStore()
+  const { c } = useTheme()
+  const insets = useSafeAreaInsets()
+  const open = useOpenSheet()
+  const current = state.routes[state.index].name as Route
+  const pinned = navTabs(store.data.settings.navTabs).map(routeOf)
+  const go = (r: Route) => { haptic('select'); navigation.navigate(r) }
+  const onAdd = () => {
+    haptic('tap')
+    if (current === 'library') open(ItemSheet, {})
+    else if (current === 'tasks') open(ReminderSheet, {})
+    else open(AddChooser, { date: current === 'calendar' ? getUi().calDate : toKey(today()), categoryId: current === 'index' ? getUi().todayCat ?? undefined : undefined })
+  }
+  const items: (Route | 'add')[] = ['index', pinned[0], 'add', pinned[1], 'more']
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderTopWidth: 0.5, borderColor: c.line, paddingBottom: insets.bottom, paddingTop: 6 }}>
+      {items.map((id) => {
+        if (id === 'add')
+          return (
+            <View key="add" style={{ flex: 1, alignItems: 'center' }}>
+              <Pressable onPress={onAdd} android_ripple={{ color: '#ffffff55', borderless: true }}
+                style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', elevation: 3 }}>
+                <Plus size={26} color={c.onAccent} />
+              </Pressable>
+            </View>
+          )
+        const { I, k } = META[id]
+        // More stays lit while one of its tabs is open.
+        const on = current === id || (id === 'more' && current !== 'index' && !pinned.includes(current))
+        const col = on ? c.accentInk : c.muted
+        return (
+          <Pressable key={id} onPress={() => go(id)} android_ripple={{ color: c.line2, borderless: true }} style={{ flex: 1, alignItems: 'center', paddingVertical: 6, gap: 3 }}>
+            <I size={22} color={col} strokeWidth={on ? 2.2 : 1.8} />
+            <Txt size={11} w={on ? 700 : 500} color={col} numberOfLines={1} style={{ textAlign: 'center' }}>{t(k)}</Txt>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+export default function TabsLayout() {
+  const { c } = useTheme()
+  return (
+    <Tabs backBehavior="firstRoute" tabBar={(p) => <TabBar {...p} />}
+      screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: c.bg } }}>
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="calendar" />
+      <Tabs.Screen name="library" />
+      <Tabs.Screen name="tasks" />
+      <Tabs.Screen name="more" />
+    </Tabs>
+  )
+}

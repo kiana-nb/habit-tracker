@@ -1,0 +1,71 @@
+import type { ItemKind, ItemUnit, LibItem, Part, ProgressLog } from './types'
+
+export const KINDS: ItemKind[] = ['book', 'course', 'series', 'movie', 'video', 'trip', 'link', 'custom']
+export const UNITS: ItemUnit[] = ['page', 'minute', 'section', 'episode']
+
+/** Default way to measure progress for each kind. */
+export const KIND_UNIT: Partial<Record<ItemKind, ItemUnit>> = { book: 'page', course: 'minute', video: 'minute' }
+
+/** Guesses what a pasted link is from its host. */
+export function guessKind(url: string): ItemKind | undefined {
+  let host = ''
+  try { host = new URL(/^https?:\/\//i.test(url) ? url : 'https://' + url).hostname.replace(/^www\./, '') } catch { return undefined }
+  const path = url.toLowerCase()
+  if (/linkedin\.com/.test(host) && path.includes('/learning')) return 'course'
+  if (/(udemy|coursera|edx|udacity|skillshare|maktabkhooneh|faradars)\./.test(host)) return 'course'
+  if (/(youtube\.com|youtu\.be|vimeo\.com|aparat\.com)/.test(host)) return 'video'
+  if (/(imdb\.com|letterboxd\.com|netflix\.com|filimo\.com|namava\.ir)/.test(host)) return 'movie'
+  if (/(goodreads\.com|fidibo\.com|taaghche\.com|ketabrah\.ir|amazon\.|audible\.)/.test(host)) return 'book'
+  if (/(booking\.com|airbnb\.|tripadvisor\.|flightio\.com|alibaba\.ir)/.test(host)) return 'trip'
+  return undefined
+}
+
+export function hostOf(url?: string) {
+  if (!url) return ''
+  try { return new URL(/^https?:\/\//i.test(url) ? url : 'https://' + url).hostname.replace(/^www\./, '') } catch { return url }
+}
+
+export const normUrl = (u: string) => {
+  const s = u.trim()
+  return !s ? '' : /^https?:\/\//i.test(s) ? s : 'https://' + s
+}
+
+export const looksLikeUrl = (s: string) => /^(https?:\/\/|www\.)\S+$/i.test(s.trim()) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(s.trim())
+
+/** All steps without children: episodes of a season, or plain sections. */
+export function leaves(parts: Part[] = []): Part[] {
+  return parts.flatMap((p) => (p.children?.length ? leaves(p.children) : [p]))
+}
+
+export interface Progress {
+  done: number
+  total?: number
+  /** 0..1, or null when there is nothing to measure against. */
+  pct: number | null
+}
+
+export function progressOf(item: LibItem, logs: ProgressLog[]): Progress {
+  if (item.parts?.length) {
+    const l = leaves(item.parts)
+    const done = l.filter((p) => p.done).length
+    return { done, total: l.length, pct: l.length ? done / l.length : null }
+  }
+  const done = logs.filter((x) => x.itemId === item.id).reduce((n, x) => n + x.amount, 0)
+  if (item.total) return { done, total: item.total, pct: Math.max(0, Math.min(1, done / item.total)) }
+  return { done, pct: item.status === 'done' ? 1 : null }
+}
+
+/** Marks a part and, for a parent, all of its children. A parent also follows its children. */
+export function togglePart(parts: Part[], id: string): Part[] {
+  const walk = (list: Part[]): Part[] => list.map((p) => {
+    if (p.id === id) {
+      const to = !(p.children?.length ? leaves([p]).every((x) => x.done) : p.done)
+      const set = (q: Part): Part => q.children?.length ? { ...q, children: q.children.map(set) } : { ...q, done: to }
+      return set(p)
+    }
+    return p.children ? { ...p, children: walk(p.children) } : p
+  })
+  return walk(parts)
+}
+
+export const partDone = (p: Part) => (p.children?.length ? leaves([p]).every((x) => x.done) : !!p.done)
