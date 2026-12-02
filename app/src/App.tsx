@@ -1,22 +1,25 @@
 import {
-  useEffect, useMemo, useRef, useState,
+  Fragment, useEffect, useMemo, useRef, useState,
   type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent,
 } from 'react'
 import {
   ArrowLeft, ArrowRight, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, Download, FileSpreadsheet,
   FlaskConical, Flame, GripVertical, HardDrive, House, Languages, ListTodo, Moon, NotebookPen, Pencil, Plus, Settings, Sparkles,
   Sun, Sunset, Tags, Trash2, Trophy, TrendingUp, Upload, X, type UiIcon,
-  Settings2,
+  Settings2, Library as LibraryIcon, Eye, EyeOff,
 } from './lib/ui-icons'
-import type { AppData, CalendarMode, Category, Theme, Habit, HomeView, Lang, Priority, Reminder, Schedule } from './types'
+import type { AppData, CalendarMode, Category, Theme, Habit, HomeSection, HomeView, Lang, LibItem, Priority, Reminder, Schedule } from './types'
 import { RemindersScreen, ReminderSheet, TaskRow } from './Reminders'
 import { Badge, CategoryPicker, DayCell, IconPicker } from './parts'
 import { JournalCard, JournalSheet } from './Journal'
 import { CalendarScreen } from './Calendar'
+import { ItemPage, ItemSheet, LibraryScreen, LogSheet, doingItems, look } from './Library'
+import { KindMini, LinkedItems, progressLabel } from './Library'
 import { TimePicker } from './TimePicker'
+import { DatePicker } from './DatePicker'
 import {
   addDays, dayNum, fromKey, gregDayNum, isDue, longDate, monthDays, monthLabel, restReason,
-  satIndex, scheduleLabel, toKey, today, weekHeaders, weekdayName, weekdayShort,
+  satIndex, scheduleLabel, shortDate, toKey, today, weekHeaders, weekdayName, weekdayShort,
 } from './lib/date'
 import { digits, isRtl, num, setLang, t, type TKey } from './lib/i18n'
 import { HABIT_SPRITES, HabitIcon, spriteId } from './lib/icons'
@@ -55,15 +58,20 @@ export default function App() {
   setLang(store.data.settings.lang)
   useReminderLoop(store.data)
   useTheme(store.data.settings.theme)
-  const [tab, setTab] = useState<'today' | 'calendar' | 'reminders' | 'settings'>('today')
+  const [tab, setTab] = useState<'today' | 'calendar' | 'library' | 'reminders' | 'settings'>('today')
   const [detailId, setDetailId] = useState<string | null>(null)
-  const [sheet, setSheet] = useState<{ habit?: Habit; startDate?: string; categoryId?: string } | null>(null)
-  const [remSheet, setRemSheet] = useState<{ reminder?: Reminder; date?: string; categoryId?: string } | null>(null)
+  /** forItem: a habit or task started from a library item, linked to it once saved. */
+  const [sheet, setSheet] = useState<{ habit?: Habit; startDate?: string; categoryId?: string; preset?: Partial<Habit>; forItem?: string } | null>(null)
+  const [remSheet, setRemSheet] = useState<{ reminder?: Reminder; date?: string; categoryId?: string; title?: string; forItem?: string } | null>(null)
   /** Category filter on Today. New habits and tasks added from Today start in it. */
   const [todayCat, setTodayCat] = useState<string | null>(null)
   const activeCat = store.data.categories.some((c) => c.id === todayCat) ? todayCat : null
   const newIn = tab === 'today' && activeCat ? activeCat : undefined
   const [manageCats, setManageCats] = useState(false)
+  /** Library: the open item page, the item whose progress is being logged, and the add sheet. */
+  const [itemId, setItemId] = useState<string | null>(null)
+  const [logId, setLogId] = useState<string | null>(null)
+  const [itemSheet, setItemSheet] = useState<{ item?: LibItem } | null>(null)
   const [calDate, setCalDate] = useState(() => toKey(today()))
   /** Date for the "add a habit or a reminder" chooser, when open. */
   const [addFor, setAddFor] = useState<string | null>(null)
@@ -76,9 +84,12 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [detailId, tab])
 
+  const openItem = store.data.items.find((i) => i.id === itemId)
+  const logItem = store.data.items.find((i) => i.id === logId)
   const overlay = !!detail
   const onAdd = () => {
-    if (tab === 'reminders') setRemSheet({})
+    if (tab === 'library') setItemSheet({})
+    else if (tab === 'reminders') setRemSheet({})
     else setAddFor(tab === 'calendar' ? calDate : toKey(today()))
   }
 
@@ -86,16 +97,20 @@ export default function App() {
     <div className="shell">
       <div className="app">
         {detail ? (
-          <Detail habit={detail} store={store} onBack={() => setDetailId(null)} onEdit={() => setSheet({ habit: detail })} />
+          <Detail habit={detail} store={store} onBack={() => setDetailId(null)} onEdit={() => setSheet({ habit: detail })}
+            onOpenItem={(id) => { setDetailId(null); setItemId(id); setTab('library') }} onLog={setLogId} />
         ) : tab === 'settings' ? (
-          <SettingsScreen store={store} />
+          <SettingsScreen store={store} onBack={() => setTab('today')} />
         ) : tab === 'today' ? (
           <Today store={store} cat={activeCat} onCat={setTodayCat} onManageCats={() => setManageCats(true)}
             onOpen={setDetailId} onAdd={() => setSheet({ categoryId: activeCat ?? undefined })}
-            onJournal={() => setJournalFor(toKey(today()))} onEditTask={(r) => setRemSheet({ reminder: r })} />
+            onJournal={() => setJournalFor(toKey(today()))} onEditTask={(r) => setRemSheet({ reminder: r })}
+            onLog={setLogId} onOpenItem={(id) => { setItemId(id); setTab('library') }} onSettings={() => setTab('settings')} />
         ) : tab === 'calendar' ? (
           <CalendarScreen store={store} selected={calDate} onSelect={setCalDate} onAddFor={setAddFor}
-            onOpenHabit={setDetailId} onEditReminder={(r) => setRemSheet({ reminder: r })} onOpenJournal={setJournalFor} />
+            onOpenHabit={setDetailId} onOpenItem={setItemId} onEditReminder={(r) => setRemSheet({ reminder: r })} onOpenJournal={setJournalFor} />
+        ) : tab === 'library' ? (
+          <LibraryScreen store={store} onOpen={setItemId} onAdd={() => setItemSheet({})} onLog={setLogId} />
         ) : (
           <RemindersScreen store={store} onEdit={(r) => setRemSheet({ reminder: r })} onAdd={() => setRemSheet({})} />
         )}
@@ -109,15 +124,22 @@ export default function App() {
               <CalendarDays size={21} />{t('calTab')}
             </button>
             <button className="nav-add" onClick={onAdd} aria-label={t('add')}><Plus size={26} /></button>
+            <button className={tab === 'library' ? 'on' : ''} onClick={() => setTab('library')}>
+              <LibraryIcon size={21} />{t('libTab')}
+            </button>
             <button className={tab === 'reminders' ? 'on' : ''} onClick={() => setTab('reminders')}>
               <ListTodo size={21} />{t('remTab')}
-            </button>
-            <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>
-              <Settings size={21} />{t('settings')}
             </button>
           </nav>
         )}
 
+        {openItem && (
+          <ItemPage item={openItem} store={store} onBack={() => setItemId(null)} onLog={() => setLogId(openItem.id)}
+            onEdit={() => setItemSheet({ item: openItem })}
+            onNewHabit={() => { const lk = look(openItem, store.data.categories); setSheet({ forItem: openItem.id, categoryId: openItem.categoryId, preset: { name: openItem.title, icon: lk.icon } }) }}
+            onNewTask={() => setRemSheet({ forItem: openItem.id, categoryId: openItem.categoryId, title: openItem.title + ': ' })}
+            onOpenHabit={(id) => { setItemId(null); setDetailId(id) }} />
+        )}
         {sheet && (
           <HabitSheet
             habit={sheet.habit}
@@ -126,7 +148,8 @@ export default function App() {
             categories={store.data.categories}
             onCreateCategory={newCategory}
             onClose={() => setSheet(null)}
-            onSave={(h) => { store.upsertHabit(h); setSheet(null) }}
+            preset={sheet.preset}
+            onSave={(h) => { const id = store.upsertHabit(h); if (sheet.forItem) store.toggleLink(sheet.forItem, 'habit', id, true); setSheet(null) }}
             onDelete={sheet.habit ? () => { store.deleteHabit(sheet.habit!.id); setSheet(null); setDetailId(null) } : undefined}
           />
         )}
@@ -145,10 +168,16 @@ export default function App() {
             categories={store.data.categories}
             onCreateCategory={newCategory}
             onClose={() => setRemSheet(null)}
-            onSave={(r) => { store.upsertReminder(r); setRemSheet(null) }}
+            presetTitle={remSheet.title}
+            onSave={(r) => { const id = store.upsertReminder(r); if (remSheet.forItem) store.toggleLink(remSheet.forItem, 'task', id, true); setRemSheet(null) }}
             onDelete={remSheet.reminder ? () => { store.deleteReminder(remSheet.reminder!.id); setRemSheet(null) } : undefined}
           />
         )}
+        {itemSheet && (
+          <ItemSheet item={itemSheet.item} categories={store.data.categories} cal={store.data.settings.calendar} onCreateCategory={newCategory} onClose={() => setItemSheet(null)}
+            onSave={(it) => { const id = store.upsertItem(it); setItemSheet(null); setTab('library'); if (!itemSheet.item) setItemId(id) }} />
+        )}
+        {logItem && <LogSheet item={logItem} store={store} onClose={() => setLogId(null)} />}
         {manageCats && (
           <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && setManageCats(false)}>
             <div className="sheet cat-sheet">
@@ -239,11 +268,30 @@ function Ring({ pct }: { pct: number }) {
   )
 }
 
-function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask }: {
+function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask, onLog, onOpenItem, onSettings }: {
   store: Store; cat: string | null; onCat: (id: string | null) => void; onManageCats: () => void
   onOpen: (id: string) => void; onAdd: () => void; onJournal: () => void; onEditTask: (r: Reminder) => void
+  onLog: (itemId: string) => void; onOpenItem: (itemId: string) => void; onSettings: () => void
 }) {
   const { data } = store
+  const continuing = doingItems(data)
+  /** Completing a task that has a linked library item offers to log progress on it. */
+  const tapTask = (r: Reminder) => {
+    const wasDone = isDoneOn(r, tday)
+    store.toggleReminder(r.id, toKey(tday))
+    const linked = continuing.find((it) => it.taskIds?.includes(r.id))
+    if (!wasDone && linked) onLog(linked.id)
+  }
+  /** Check-in; finishing a habit that has a linked library item offers to log progress on it. */
+  const tap = (h: Habit, d: Date) => {
+    const key = toKey(d)
+    const next = ((data.checkIns[h.id]?.[key] ?? 0) + 1) % (h.schedule.timesPerDay + 1)
+    store.cycle(h, key)
+    if (next === h.schedule.timesPerDay && key === toKey(today())) {
+      const linked = continuing.find((it) => it.habitIds?.includes(h.id))
+      if (linked) onLog(linked.id)
+    }
+  }
   const tday = today()
   const view = data.settings.homeView
   const isGrid = view === 'grid'
@@ -267,6 +315,10 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
     .sort((a, b) => Number(isDoneOn(a, tday)) - Number(isDoneOn(b, tday)) || minutesOf(a.time) - minutesOf(b.time) || a.createdAt - b.createdAt)
   const tasksDone = tasks.filter((r) => isDoneOn(r, tday)).length
   const [quick, setQuick] = useState('')
+  /** Habits whose linked library items are expanded under the card (closed by default). */
+  const [libOpen, setLibOpen] = useState<Set<string>>(new Set())
+  const toggleLib = (id: string) => setLibOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const trackable = (it: LibItem) => doingItems(data).some((x) => x.id === it.id)
   const addQuick = () => {
     if (!quick.trim()) return
     store.upsertReminder({ title: quick.trim(), date: tKey, time: '', repeat: 'none', categoryId: cat ?? undefined })
@@ -289,6 +341,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
   return (
     <main className="screen">
       <header className="hero">
+        <button className="hero-gear" onClick={onSettings} aria-label={t('settings')}><Settings size={20} /></button>
         <p className="hero-date"><CalendarDays size={14} />{longDate(tday, cal)}</p>
         <h1>
           {g.text}
@@ -340,89 +393,147 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
         </div>
       )}
 
-      <div className={`strip v-${view}`} style={grid}>
-        <ViewPicker view={view} onChange={(v) => store.setSettings({ homeView: v })} />
-        {!isGrid && days.map((d, i) => {
-          const isT = i === span - 1
-          return (
-            <div key={i} className={isT ? 'is-today' : ''}>
-              <small>{isT ? t('today') : view === 'week' ? weekdayName(d.getDay(), 'narrow') : weekdayShort(d)}</small>
-              <b>{dayNum(d, cal)}</b>
-              {cal === 'both' && <em>{gregDayNum(d)}</em>}
+      {homeOrder(data.settings.homeOrder).filter((sec) => !data.settings.homeHidden?.includes(sec)).map((sec) => ({
+        habits: (
+          <Fragment key="habits">
+          <div className={`strip v-${view}`} style={grid}>
+            <ViewPicker view={view} onChange={(v) => store.setSettings({ homeView: v })} />
+            {!isGrid && days.map((d, i) => {
+              const isT = i === span - 1
+              return (
+                <div key={i} className={isT ? 'is-today' : ''}>
+                  <small>{isT ? t('today') : view === 'week' ? weekdayName(d.getDay(), 'narrow') : weekdayShort(d)}</small>
+                  <b>{dayNum(d, cal)}</b>
+                  {cal === 'both' && <em>{gregDayNum(d)}</em>}
+                </div>
+              )
+            })}
+          </div>
+    
+          <div className={`list v-${view}`}>
+            {allHabits.length === 0 && <button className="empty" onClick={onAdd}>{t('empty')} 🌱</button>}
+            {allHabits.length > 0 && habits.length === 0 && <p className="empty small">{t('dayEmpty')}</p>}
+            {isGrid && habits.map((h) => {
+              const k = toKey(tday)
+              const c = data.checkIns[h.id]?.[k] ?? 0
+              const done = c >= h.schedule.timesPerDay
+              return (
+                <article key={h.id} className={`tile ${done ? 'done' : ''} ${isDue(h, tday) ? '' : 'not-due'}`}
+                  style={{ '--hc': h.color } as CSSProperties}>
+                  <div className="tile-top">
+                    <Badge habit={h} />
+                    <DayCell habit={h} date={tday} count={c} isToday onTap={() => tap(h, tday)} />
+                  </div>
+                  <button className="tile-body" onClick={() => onOpen(h.id)}>
+                    <b>{h.name}</b>
+                    <span>{scheduleLabel(h)}</span>
+                  </button>
+                  <div className="tile-week" aria-hidden>
+                    {week.map((d) => {
+                      const n = data.checkIns[h.id]?.[toKey(d)] ?? 0
+                      const cls = n >= h.schedule.timesPerDay ? 'full' : n > 0 ? 'part' : isDue(h, d) ? 'due' : ''
+                      return <i key={toKey(d)} className={cls} />
+                    })}
+                  </div>
+                </article>
+              )
+            })}
+            {!isGrid && habits.map((h) => {
+              const linkedLib = data.items.filter((i) => i.habitIds?.includes(h.id))
+              const libIsOpen = libOpen.has(h.id) && linkedLib.length > 0
+              return (
+                <article key={h.id} className={`card ${isDue(h, tday) ? '' : 'not-due'} ${dnd.dragId === h.id ? 'dragging' : ''}`}
+                  style={{ ...grid, ...dnd.styleFor(h.id) }} {...(canDrag ? dnd.bind(h.id) : {})}>
+                  <div className="card-main" role="button" tabIndex={0} onClick={() => onOpen(h.id)}
+                    onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(h.id) } }}>
+                    <Badge habit={h} />
+                    <div className="card-text">
+                      <b>{h.name}</b>
+                      <span>
+                        <Pri p={h.priority} />
+                        {scheduleLabel(h)}
+                      </span>
+                      {linkedLib.length > 0 && (
+                        <span className="lib-tags">
+                          <LinkedItems items={linkedLib} logs={data.progress} cats={data.categories} open={libIsOpen} onToggle={() => toggleLib(h.id)} />
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {days.map((d, i) => (
+                    <DayCell key={i} habit={h} date={d} count={data.checkIns[h.id]?.[toKey(d)] ?? 0} isToday={i === span - 1}
+                      onTap={() => tap(h, d)} />
+                  ))}
+                  {libIsOpen && (
+                    <div className="card-libs">
+                      {linkedLib.map((it) => (
+                        <div key={it.id} className="card-lib">
+                          <button className="card-lib-main" onClick={() => onOpenItem(it.id)}>
+                            <KindMini item={it} cats={data.categories} />
+                            <span><b><bdi>{it.title}</bdi></b><small>{progressLabel(it, data.progress)}</small></span>
+                          </button>
+                          {it.status === 'doing' && trackable(it) && (
+                            <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              )
+            })}
+            {habits.length > 1 && canDrag && !dnd.dragId && !isGrid && <p className="hint"><GripVertical size={13} />{t('dragHint')}</p>}
+          </div>
+          </Fragment>
+        ),
+        journal: (
+          <Fragment key="journal">
+          <JournalCard entry={data.journal[tKey]} onOpen={onJournal} />
+          </Fragment>
+        ),
+        continue: (
+          <Fragment key="continue">
+          {continuing.length > 0 && (
+            <section className="continue">
+              <div className="sec-head"><h2><LibraryIcon size={18} />{t('libContinue')}</h2></div>
+              <div className="continue-row">
+                {continuing.map((it) => (
+                  <article key={it.id} className="continue-card">
+                    <button className="continue-main" onClick={() => onOpenItem(it.id)}>
+                      <KindMini item={it} cats={data.categories} />
+                      <span><b><bdi>{it.title}</bdi></b><small>{progressLabel(it, data.progress)}</small></span>
+                    </button>
+                    <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+          </Fragment>
+        ),
+        tasks: (
+          <Fragment key="tasks">
+          <section className="tasks">
+            <div className="sec-head">
+              <h2><ListTodo size={18} />{t('tasksToday')}</h2>
+              {tasks.length > 0 && <span className="count">{num(tasksDone)}/{num(tasks.length)}</span>}
             </div>
-          )
-        })}
-      </div>
-
-      <div className={`list v-${view}`}>
-        {allHabits.length === 0 && <button className="empty" onClick={onAdd}>{t('empty')} 🌱</button>}
-        {allHabits.length > 0 && habits.length === 0 && <p className="empty small">{t('dayEmpty')}</p>}
-        {isGrid && habits.map((h) => {
-          const k = toKey(tday)
-          const c = data.checkIns[h.id]?.[k] ?? 0
-          const done = c >= h.schedule.timesPerDay
-          return (
-            <article key={h.id} className={`tile ${done ? 'done' : ''} ${isDue(h, tday) ? '' : 'not-due'}`}
-              style={{ '--hc': h.color } as CSSProperties}>
-              <div className="tile-top">
-                <Badge habit={h} />
-                <DayCell habit={h} date={tday} count={c} isToday onTap={() => store.cycle(h, k)} />
-              </div>
-              <button className="tile-body" onClick={() => onOpen(h.id)}>
-                <b>{h.name}</b>
-                <span>{scheduleLabel(h)}</span>
-              </button>
-              <div className="tile-week" aria-hidden>
-                {week.map((d) => {
-                  const n = data.checkIns[h.id]?.[toKey(d)] ?? 0
-                  const cls = n >= h.schedule.timesPerDay ? 'full' : n > 0 ? 'part' : isDue(h, d) ? 'due' : ''
-                  return <i key={toKey(d)} className={cls} />
-                })}
-              </div>
-            </article>
-          )
-        })}
-        {!isGrid && habits.map((h) => (
-          <article key={h.id} className={`card ${isDue(h, tday) ? '' : 'not-due'} ${dnd.dragId === h.id ? 'dragging' : ''}`}
-            style={{ ...grid, ...dnd.styleFor(h.id) }} {...(canDrag ? dnd.bind(h.id) : {})}>
-            <button className="card-main" onClick={() => onOpen(h.id)}>
-              <Badge habit={h} />
-              <div className="card-text">
-                <b>{h.name}</b>
-                <span>
-                  <Pri p={h.priority} />
-                  {scheduleLabel(h)}
-                </span>
-              </div>
-            </button>
-            {days.map((d, i) => (
-              <DayCell key={i} habit={h} date={d} count={data.checkIns[h.id]?.[toKey(d)] ?? 0} isToday={i === span - 1}
-                onTap={() => store.cycle(h, toKey(d))} />
-            ))}
-          </article>
-        ))}
-        {habits.length > 1 && canDrag && !dnd.dragId && !isGrid && <p className="hint"><GripVertical size={13} />{t('dragHint')}</p>}
-      </div>
-
-      <JournalCard entry={data.journal[tKey]} onOpen={onJournal} />
-
-      <section className="tasks">
-        <div className="sec-head">
-          <h2><ListTodo size={18} />{t('tasksToday')}</h2>
-          {tasks.length > 0 && <span className="count">{num(tasksDone)}/{num(tasks.length)}</span>}
-        </div>
-        <div className="task-list">
-          {tasks.map((r) => (
-            <TaskRow key={r.id} r={r} day={tday} categories={data.categories}
-              onToggle={() => store.toggleReminder(r.id, tKey)} onEdit={() => onEditTask(r)} />
-          ))}
-          <form className="task-quick" onSubmit={(e) => { e.preventDefault(); addQuick() }}>
-            <Plus size={18} />
-            <input value={quick} onChange={(e) => setQuick(e.target.value)} placeholder={t('taskQuickPh')} enterKeyHint="done" />
-            {quick.trim() && <button type="submit" className="chip sel">{t('taskAdd')}</button>}
-          </form>
-        </div>
-      </section>
+            <div className="task-list">
+              {tasks.map((r) => (
+                <TaskRow key={r.id} r={r} day={tday} categories={data.categories}
+                  linked={<LinkedItems items={data.items.filter((i) => i.taskIds?.includes(r.id))} logs={data.progress} cats={data.categories} />}
+                  onToggle={() => tapTask(r)} onEdit={() => onEditTask(r)} />
+              ))}
+              <form className="task-quick" onSubmit={(e) => { e.preventDefault(); addQuick() }}>
+                <Plus size={18} />
+                <input value={quick} onChange={(e) => setQuick(e.target.value)} placeholder={t('taskQuickPh')} enterKeyHint="done" />
+                {quick.trim() && <button type="submit" className="chip sel">{t('taskAdd')}</button>}
+              </form>
+            </div>
+          </section>
+          </Fragment>
+        ),
+      })[sec])}
     </main>
   )
 }
@@ -487,6 +598,7 @@ function useLongPressReorder(ids: string[], onCommit: (ids: string[]) => void) {
   }
 
   const bind = (id: string) => ({
+    'data-dnd': '',
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       if (e.button !== 0) return
       const el = e.currentTarget
@@ -494,7 +606,7 @@ function useLongPressReorder(ids: string[], onCommit: (ids: string[]) => void) {
       Object.assign(s.current, { x0: e.clientX, y0: e.clientY, swallow: false })
       clearTimeout(s.current.timer)
       s.current.timer = window.setTimeout(() => {
-        const cards = el.parentElement?.querySelectorAll('.card') ?? []
+        const cards = el.parentElement?.querySelectorAll(':scope > [data-dnd]') ?? []
         const a = cards[0]?.getBoundingClientRect()
         const b = cards[1]?.getBoundingClientRect()
         s.current.slot = a && b ? b.top - a.top : el.offsetHeight + 10
@@ -546,7 +658,9 @@ const Pri = ({ p }: { p?: Priority }) =>
 
 /* ----------------------------------------------------------------- Detail */
 
-function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; onBack: () => void; onEdit: () => void }) {
+function Detail({ habit, store, onBack, onEdit, onOpenItem, onLog }: {
+  habit: Habit; store: Store; onBack: () => void; onEdit: () => void; onOpenItem: (id: string) => void; onLog: (id: string) => void
+}) {
   const cal = store.data.settings.calendar
   const counts = store.data.checkIns[habit.id] ?? {}
   const s = stats(habit, counts)
@@ -561,6 +675,10 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
   const Next = rtl ? ChevronLeft : ChevronRight
   const cat = store.data.categories.find((c) => c.id === habit.categoryId)
   const skippedToday = restReason(habit, today()) === 'skip'
+  const linkedCount = store.data.items.filter((i) => i.habitIds?.includes(habit.id)).length
+  const noteCount = Object.keys(store.data.notes[habit.id] ?? {}).length
+  const detailTabs = ['cal', 'notes', 'lib', 'about'] as const
+  const [dTab, setDTab] = useState<(typeof detailTabs)[number]>('cal')
 
   return (
     <main className="screen">
@@ -570,28 +688,40 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
         <button className="icon-btn" onClick={onEdit} aria-label={t('edit')}><Pencil size={16} /></button>
       </div>
 
-      <div className="detail-head">
+      <div className="detail-head2">
         <Badge habit={habit} big />
-        <h1>{habit.name}</h1>
-        <p className="muted"><Pri p={habit.priority} /> {scheduleLabel(habit)}</p>
-        {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
-        {(isDue(habit, today()) || skippedToday) && (
-          <div className="rest-today">
-            <button className={`chip ${skippedToday ? 'sel' : ''}`} onClick={() => store.toggleSkip(habit.id, tKey)}>
-              <Moon size={14} />{skippedToday ? t('restTodayOff') : t('restToday')}
-            </button>
-            <small>{t('restTodayHint')}</small>
+        <div className="detail-head2-text">
+          <h1>{habit.name}</h1>
+          <p className="muted"><Pri p={habit.priority} /> {scheduleLabel(habit)}</p>
+          <div className="detail-tags">
+            {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
+            {(isDue(habit, today()) || skippedToday) && (
+              <button className={`chip mini-chip ${skippedToday ? 'sel' : ''}`} onClick={() => store.toggleSkip(habit.id, tKey)} title={t('restTodayHint')}>
+                <Moon size={13} />{skippedToday ? t('restTodayOff') : t('restToday')}
+              </button>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
-      <div className="stat-row">
-        <div className="stat"><Flame size={20} color="#e3895f" /><b>{num(s.current)}</b><small>{t('streak')}</small></div>
-        <div className="stat"><Trophy size={20} color="#c9a24a" /><b>{num(s.best)}</b><small>{t('best')}</small></div>
-        <div className="stat"><TrendingUp size={20} color="#7d9a7f" /><b>{num(s.rate)}%</b><small>{t('last30')}</small></div>
+      <div className="stat-row compact">
+        <div className="stat"><Flame size={18} color="#e3895f" /><b>{num(s.current)}</b><small>{t('streak')}</small></div>
+        <div className="stat"><Trophy size={18} color="#c9a24a" /><b>{num(s.best)}</b><small>{t('best')}</small></div>
+        <div className="stat"><TrendingUp size={18} color="#7d9a7f" /><b>{num(s.rate)}%</b><small>{t('last30')}</small></div>
       </div>
 
-      <section className="panel">
+      <div className="lib-tabs detail-tabs" role="tablist" style={{ '--ic': habit.color } as CSSProperties}>
+        {detailTabs.map((tb) => (
+          <button key={tb} role="tab" aria-selected={dTab === tb} className={dTab === tb ? 'on' : ''} onClick={() => setDTab(tb)}>
+            {t(tb === 'cal' ? 'calTab' : tb === 'notes' ? 'noteDay' : tb === 'lib' ? 'libTab' : 'about')}
+            {tb === 'lib' && <small>{num(linkedCount)}</small>}
+            {tb === 'notes' && noteCount > 0 && <small>{num(noteCount)}</small>}
+          </button>
+        ))}
+      </div>
+
+      {dTab === 'cal' && (
+      <section className="panel tab-panel">
         <div className="month-head">
           <button className="icon-btn" onClick={() => setAnchor(addDays(days[0], -1))}><Prev size={18} /></button>
           <b key={lang}>{monthLabel(days[0], cal)}</b>
@@ -613,6 +743,7 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
                 {dayNum(d, cal)}
                 {cal === 'both' && <em>{gregDayNum(d)}</em>}
                 {k === tKey && <i className="today-dot" />}
+                {store.data.notes[habit.id]?.[k] && <i className="note-dot" />}
               </button>
             )
           })}
@@ -625,22 +756,87 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
           <i className="lg today" />{t('today')}
         </p>
       </section>
+      )}
 
-      <section className="panel">
-        <h3><Ico I={NotebookPen} />{t('note')}</h3>
-        <p className="note">{habit.note || <span className="muted">{t('noNote')}</span>}</p>
-      </section>
+      {dTab === 'notes' && <DayNote habit={habit} store={store} />}
+      {dTab === 'lib' && <LinkedLibrary habit={habit} store={store} onOpenItem={onOpenItem} onLog={onLog} />}
 
-      <section className="panel">
-        <h3><Ico I={Bell} />{t('reminders')}</h3>
-        <div className="chips">
-          {habit.reminders.length
-            ? habit.reminders.map((r) => <span key={r} className="chip"><Bell size={13} />{digits(r)}</span>)
-            : <span className="muted">{t('noReminders')}</span>}
-        </div>
-      </section>
+      {dTab === 'about' && (
+        <section className="panel tab-panel">
+          <h3><Ico I={NotebookPen} />{t('note')}</h3>
+          <p className="note">{habit.note || <span className="muted">{t('noNote')}</span>}</p>
+          <h3 className="about-h"><Ico I={Bell} />{t('reminders')}</h3>
+          <div className="chips">
+            {habit.reminders.length
+              ? habit.reminders.map((r) => <span key={r} className="chip"><Bell size={13} />{digits(r)}</span>)
+              : <span className="muted">{t('noReminders')}</span>}
+          </div>
+        </section>
+      )}
       <div style={{ height: 40 }} />
     </main>
+  )
+}
+
+/** Library items linked to this habit, with progress and a quick log button. */
+function LinkedLibrary({ habit, store, onOpenItem, onLog }: { habit: Habit; store: Store; onOpenItem: (id: string) => void; onLog: (id: string) => void }) {
+  const linked = store.data.items.filter((i) => i.habitIds?.includes(habit.id))
+  return (
+    <section className="panel tab-panel">
+      {!linked.length && <p className="muted small">{t('habitLibEmpty')}</p>}
+      {linked.map((it) => (
+        <article key={it.id} className="continue-card detail-lib">
+          <button className="continue-main" onClick={() => onOpenItem(it.id)}>
+            <KindMini item={it} cats={store.data.categories} />
+            <span><b dir="auto">{it.title}</b><small>{progressLabel(it, store.data.progress)}</small></span>
+          </button>
+          {it.status !== 'done' && (it.total || it.parts?.length) ? <button className="lib-plus" onClick={() => onLog(it.id)} aria-label={t('libLog')}><Plus size={16} /></button> : null}
+        </article>
+      ))}
+    </section>
+  )
+}
+
+/** A note for one day on this habit (today by default), saved as you type. Arrows move between days; past notes are listed below. */
+function DayNote({ habit, store }: { habit: Habit; store: Store }) {
+  const tKey = toKey(today())
+  const [key, setKey] = useState(tKey)
+  const [picking, setPicking] = useState(false)
+  const mine = store.data.notes[habit.id] ?? {}
+  const withNotes = Object.keys(mine).filter((k) => k !== key).sort().reverse().slice(0, 6)
+  const cal = store.data.settings.calendar
+  const rtl = isRtl()
+  const Prev = rtl ? ChevronRight : ChevronLeft
+  const Next = rtl ? ChevronLeft : ChevronRight
+  const move = (n: number) => setKey(toKey(addDays(fromKey(key), n)))
+  return (
+    <section className="panel tab-panel">
+      <div className="note-nav">
+        <button className="icon-btn" onClick={() => move(-1)} aria-label="previous day"><Prev size={18} /></button>
+        <button className={`note-date ${picking ? 'open' : ''}`} onClick={() => setPicking(!picking)} aria-expanded={picking}>
+          <CalendarDays size={14} />{key === tKey ? t('today') + ' · ' : ''}{shortDate(fromKey(key), cal)}<ChevronDown size={13} className={picking ? 'flip' : ''} />
+        </button>
+        <button className="icon-btn" onClick={() => move(1)} disabled={key >= tKey} aria-label="next day"><Next size={18} /></button>
+      </div>
+      {picking && (
+        <div className="note-picker">
+          <DatePicker value={key} cal={cal} maxDate={tKey} marks={new Set(Object.keys(mine))} onChange={(k) => { setKey(k); setPicking(false) }} />
+          {key !== tKey && <button className="chip" onClick={() => { setKey(tKey); setPicking(false) }}>{t('today')}</button>}
+        </div>
+      )}
+      <textarea className="day-note" rows={4} dir="auto" value={mine[key] ?? ''}
+        onChange={(e) => store.setNote(habit.id, key, e.target.value)} placeholder={t('noteTodayPh')} />
+      {withNotes.length > 0 && (
+        <div className="notes-recent">
+          <small className="muted">{t('notesRecent')}</small>
+          {withNotes.map((k) => (
+            <button key={k} className="note-item" onClick={() => setKey(k)}>
+              <em>{shortDate(fromKey(k), cal)}</em><span dir="auto">{mine[k]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -681,12 +877,12 @@ function AddChooser({ date, cal, onClose, onHabit, onReminder, onJournal }: {
   )
 }
 
-function HabitSheet({ habit, startDate, defaultCategoryId, categories, onCreateCategory, onClose, onSave, onDelete }: {
-  habit?: Habit; startDate?: string; defaultCategoryId?: string; categories: Category[]; onCreateCategory: (name: string) => string
+function HabitSheet({ habit, preset, startDate, defaultCategoryId, categories, onCreateCategory, onClose, onSave, onDelete }: {
+  habit?: Habit; preset?: Partial<Habit>; startDate?: string; defaultCategoryId?: string; categories: Category[]; onCreateCategory: (name: string) => string
   onClose: () => void; onSave: (h: Partial<Habit> & { name: string }) => void; onDelete?: () => void
 }) {
-  const [name, setName] = useState(habit?.name ?? '')
-  const [icon, setIcon] = useState(habit?.icon ?? spriteId(HABIT_SPRITES[0]))
+  const [name, setName] = useState(habit?.name ?? preset?.name ?? '')
+  const [icon, setIcon] = useState(habit?.icon ?? preset?.icon ?? spriteId(HABIT_SPRITES[0]))
   const [color, setColor] = useState(habit?.color ?? COLORS[0])
   const [priority, setPriority] = useState<Priority | undefined>(habit ? habit.priority : undefined)
   const [schedule, setSchedule] = useState<Schedule>(habit?.schedule ?? PRESETS[0].s)
@@ -839,7 +1035,46 @@ function Stepper({ value, min, max, onChange }: { value: number; min: number; ma
 
 /* --------------------------------------------------------------- Settings */
 
-function SettingsScreen({ store }: { store: Store }) {
+const HOME_SECTIONS: HomeSection[] = ['habits', 'journal', 'continue', 'tasks']
+const HOME_LABEL: Record<HomeSection, TKey> = { habits: 'myHabits', journal: 'journal', continue: 'libContinue', tasks: 'tasksToday' }
+
+/** Saved section order, with any section it does not mention appended in the default order. */
+function homeOrder(saved?: HomeSection[]): HomeSection[] {
+  const known = (saved ?? []).filter((x, i, a) => HOME_SECTIONS.includes(x) && a.indexOf(x) === i)
+  return [...known, ...HOME_SECTIONS.filter((x) => !known.includes(x))]
+}
+
+/** Settings: hold a section and drag it to change Today's order. */
+function HomeOrderPanel({ store }: { store: Store }) {
+  const order = homeOrder(store.data.settings.homeOrder)
+  const dnd = useLongPressReorder(order, (ids) => store.setSettings({ homeOrder: ids as HomeSection[] }))
+  const hidden = store.data.settings.homeHidden ?? []
+  const toggleHidden = (sec: HomeSection) =>
+    store.setSettings({ homeHidden: hidden.includes(sec) ? hidden.filter((x) => x !== sec) : [...hidden, sec] })
+  const custom = order.some((x, i) => x !== HOME_SECTIONS[i]) || hidden.length > 0
+  return (
+    <section className="panel">
+      <h3><Ico I={House} />{t('homeOrder')}</h3>
+      <p className="muted small">{t('homeOrderHint')}</p>
+      <ol className="order-list">
+        {(dnd.order as HomeSection[]).map((sec, i) => (
+          <li key={sec} className={`${dnd.dragId === sec ? 'dragging' : ''} ${hidden.includes(sec) ? 'off' : ''}`} style={dnd.styleFor(sec)} {...dnd.bind(sec)}>
+            <span className="order-n">{num(i + 1)}</span>
+            <b>{t(HOME_LABEL[sec])}</b>
+            <button className="icon-btn order-eye" onClick={() => toggleHidden(sec)} aria-pressed={!hidden.includes(sec)}
+              aria-label={t(hidden.includes(sec) ? 'showSection' : 'hideSection')} title={t(hidden.includes(sec) ? 'showSection' : 'hideSection')}>
+              {hidden.includes(sec) ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+            <GripVertical size={18} className="order-grip" />
+          </li>
+        ))}
+      </ol>
+      {custom && <button className="link-btn" onClick={() => store.setSettings({ homeOrder: undefined, homeHidden: undefined })}>{t('resetOrder')}</button>}
+    </section>
+  )
+}
+
+function SettingsScreen({ store, onBack }: { store: Store; onBack: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
   const { calendar: cal, lang } = store.data.settings
@@ -863,7 +1098,8 @@ function SettingsScreen({ store }: { store: Store }) {
 
   return (
     <main className="screen">
-      <header className="plain-head">
+      <header className="plain-head settings-head">
+        <button className="icon-btn" onClick={onBack} aria-label={t('back')}>{isRtl() ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}</button>
         <h1>{t('settings')}</h1>
       </header>
 
@@ -894,6 +1130,8 @@ function SettingsScreen({ store }: { store: Store }) {
         </div>
         <p className="muted small">{t('todayIs', { d: longDate(today(), cal) })}</p>
       </section>
+
+      <HomeOrderPanel store={store} />
 
       <CategoriesPanel store={store} />
 

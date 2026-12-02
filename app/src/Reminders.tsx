@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AlarmClock, Bell, CalendarDays, Check, ChevronDown, ListTodo, Plus, Repeat, X } from './lib/ui-icons'
 import type { CalendarMode, Category, Reminder, ReminderRepeat } from './types'
 import { addDays, diffDays, fromKey, longDate, shortDate, toKey, today } from './lib/date'
@@ -9,6 +9,7 @@ import { fmtTime, isDoneOn, minutesOf, nextOccurrence, occursOn, repeatLabel } f
 import type { useStore } from './lib/store'
 import { CategoryPicker, IconPicker } from './parts'
 import { HabitIcon } from './lib/icons'
+import { LinkedItems } from './Library'
 
 type Store = ReturnType<typeof useStore>
 
@@ -22,11 +23,13 @@ function relDate(d: Date, cal: CalendarMode) {
 const byTime = (a: Reminder, b: Reminder) => minutesOf(a.time) - minutesOf(b.time)
 
 /** One task row, laid out like a habit row: icon tile, title and details, time, then the check. */
-export function TaskRow({ r, day, label, categories, onToggle, onEdit }: {
+export function TaskRow({ r, day, label, categories, linked, onToggle, onEdit }: {
   r: Reminder
   day: Date
   label?: string
   categories: Category[]
+  /** Library items linked to this task, shown as small tags. */
+  linked?: ReactNode
   onToggle: () => void
   onEdit: () => void
 }) {
@@ -43,11 +46,12 @@ export function TaskRow({ r, day, label, categories, onToggle, onEdit }: {
         <span className="rem-body">
           <b>{r.title}</b>
           {r.note && <span className="rem-note">{r.note}</span>}
-          {(cat || r.repeat !== 'none' || label) && (
+          {(cat || r.repeat !== 'none' || label || linked) && (
             <span className="rem-meta">
               {cat && <span className="cat-tag"><i className="cat-dot" style={{ background: cat.color }} />{cat.name}</span>}
               {r.repeat !== 'none' && <><Repeat size={12} />{repeatLabel(r)}</>}
               {label && <em>{label}</em>}
+              {linked}
             </span>
           )}
         </span>
@@ -83,6 +87,7 @@ export function RemindersScreen({ store, onEdit, onAdd }: { store: Store; onEdit
 
   const Row = ({ r, day, label }: { r: Reminder; day: Date; label?: string }) => (
     <TaskRow r={r} day={day} label={label} categories={store.data.categories}
+      linked={<LinkedItems items={store.data.items.filter((i) => i.taskIds?.includes(r.id))} logs={store.data.progress} cats={store.data.categories} />}
       onToggle={() => store.toggleReminder(r.id, toKey(day))} onEdit={() => onEdit(r)} />
   )
 
@@ -136,8 +141,10 @@ const REPEATS: { v: ReminderRepeat; k: TKey }[] = [
   { v: 'none', k: 'rOnce' }, { v: 'daily', k: 'rDaily' }, { v: 'weekly', k: 'rWeekly' }, { v: 'everyN', k: 'rEveryN' },
 ]
 
-export function ReminderSheet({ reminder, initialDate, defaultCategoryId, cal, categories, onCreateCategory, onClose, onSave, onDelete }: {
+export function ReminderSheet({ reminder, presetTitle, initialDate, defaultCategoryId, cal, categories, onCreateCategory, onClose, onSave, onDelete }: {
   reminder?: Reminder
+  /** Starting title for a new task, e.g. the library item it is for. */
+  presetTitle?: string
   categories: Category[]
   onCreateCategory: (name: string) => string
   /** Date for a new reminder, e.g. the day picked in the calendar. */
@@ -152,7 +159,7 @@ export function ReminderSheet({ reminder, initialDate, defaultCategoryId, cal, c
   const tKey = toKey(today())
   const tomorrow = toKey(addDays(today(), 1))
   const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
-  const [title, setTitle] = useState(reminder?.title ?? '')
+  const [title, setTitle] = useState(reminder?.title ?? presetTitle ?? '')
   const [date, setDate] = useState(reminder?.date ?? (initialDate && initialDate > tKey ? initialDate : tKey))
   const [time, setTime] = useState(reminder?.time || nextHour)
   /** A task only gets a notification when it has a time. */

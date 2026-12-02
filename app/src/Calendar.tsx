@@ -8,6 +8,7 @@ import { sortHabits, type useStore } from './lib/store'
 import { Badge, DayCell, moodEmoji } from './parts'
 import { HabitIcon } from './lib/icons'
 import { TaskRow } from './Reminders'
+import { KindMini } from './Library'
 
 type Store = ReturnType<typeof useStore>
 
@@ -15,7 +16,8 @@ type Store = ReturnType<typeof useStore>
  * Month calendar. Each day shows its reminders as small bars and how much of the day's habits were done.
  * Tapping a day shows that day's plan below; tapping the selected day again opens "add for this day".
  */
-export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabit, onEditReminder, onOpenJournal }: {
+export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabit, onOpenItem, onEditReminder, onOpenJournal }: {
+  onOpenItem: (id: string) => void
   store: Store
   selected: string
   onSelect: (key: string) => void
@@ -24,7 +26,7 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
   onEditReminder: (r: Reminder) => void
   onOpenJournal: (key: string) => void
 }) {
-  const { habits, reminders, checkIns, settings, journal, categories } = store.data
+  const { habits, reminders, checkIns, settings, journal, categories, items, progress: logs, notes } = store.data
   const cal = settings.calendar
   const tday = today()
   const tKey = toKey(tday)
@@ -51,6 +53,9 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
   // Rest days stay listed (with a moon) so a rest can be seen and undone.
   const selHabits = sorted.filter((h) => isDue(h, sel) || restReason(h, sel))
   const canCheck = diffDays(sel, tday) <= 0
+  const dayLogs = logs.filter((l) => l.date === selected)
+  const dueOn = (k: string) => items.filter((i) => i.status === 'someday' && i.dueDate === k)
+  const selDue = dueOn(selected)
   const goToday = () => { setAnchor(tday); onSelect(tKey) }
 
   return (
@@ -71,16 +76,20 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
           {days.map((d) => {
             const k = toKey(d)
             const rems = remindersOn(d)
+            const due = dueOn(k)
+            const shownRems = rems.slice(0, Math.max(0, 2 - due.length))
+            const hidden = rems.length + due.length - shownRems.length - Math.min(due.length, 2)
             const p = progress(d)
             return (
               <button key={k}
                 className={`cal-day ${k === selected ? 'sel' : ''} ${k === tKey ? 'today' : ''} ${d.getDay() === 5 ? 'fri' : ''}`}
                 onClick={() => (k === selected ? onAddFor(k) : onSelect(k))}>
                 <span className="cal-num">{dayNum(d, cal)}{cal === 'both' && <em>{gregDayNum(d)}</em>}</span>
-                {rems.slice(0, 2).map((r) => (
+                {due.slice(0, 2).map((i) => <span key={i.id} className="cal-ev lib">{i.title}</span>)}
+                {shownRems.map((r) => (
                   <span key={r.id} className={`cal-ev ${isDoneOn(r, d) ? 'done' : ''}`}>{r.title}</span>
                 ))}
-                {rems.length > 2 && <span className="cal-more">+{num(rems.length - 2)}</span>}
+                {hidden > 0 && <span className="cal-more">+{num(hidden)}</span>}
                 {journal[k] && <span className="cal-jr" aria-hidden><NotebookPen size={9} /></span>}
                 {p !== null && <span className="cal-prog"><i style={{ width: `${Math.round(p * 100)}%` }} /></span>}
               </button>
@@ -110,13 +119,34 @@ export function CalendarScreen({ store, selected, onSelect, onAddFor, onOpenHabi
           <article key={h.id} className="agenda-habit">
             <button className="agenda-habit-body" onClick={() => onOpenHabit(h.id)}>
               <Badge habit={h} />
-              <b>{h.name}</b>
+              <span className="agenda-habit-text">
+                <b>{h.name}</b>
+                {notes[h.id]?.[selected] && <small dir="auto">{notes[h.id][selected]}</small>}
+              </span>
             </button>
             {canCheck
               ? <DayCell habit={h} date={sel} count={checkIns[h.id]?.[selected] ?? 0} isToday={selected === tKey} onTap={() => store.cycle(h, selected)} />
               : <span className="cell na">·</span>}
           </article>
         ))}
+
+        {(dayLogs.length > 0 || selDue.length > 0) && <h2 className="agenda-h">{t('libTab')}</h2>}
+        {selDue.map((it) => (
+          <button key={it.id} className="agenda-habit agenda-lib" onClick={() => onOpenItem(it.id)}>
+            <KindMini item={it} cats={categories} />
+            <span className="agenda-habit-body"><b dir="auto">{it.title}</b><small>{t('libDueOn')}</small></span>
+          </button>
+        ))}
+        {dayLogs.map((l) => {
+          const it = items.find((x) => x.id === l.itemId)
+          return it && (
+            <button key={l.id} className="agenda-habit agenda-lib" onClick={() => onOpenItem(it.id)}>
+              <KindMini item={it} cats={categories} />
+              <span className="agenda-habit-body"><b dir="auto">{it.title}</b></span>
+              <span className="muted small"><bdi dir="ltr">{l.amount > 0 ? '+' : ''}{num(l.amount)}</bdi></span>
+            </button>
+          )
+        })}
 
         {canCheck && (<>
           <button className={`journal-row ${journal[selected] ? 'has-text' : ''}`} onClick={() => onOpenJournal(selected)}>

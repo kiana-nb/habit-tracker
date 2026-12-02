@@ -68,7 +68,13 @@ export interface Settings {
   theme: Theme
   /** Pixel sprite name shown next to the greeting; the time-of-day line icon when unset. */
   greetIcon?: string
+  /** Order of the sections on Today, top to bottom. Missing sections are added at the end. */
+  homeOrder?: HomeSection[]
+  /** Sections left off Today. */
+  homeHidden?: HomeSection[]
 }
+
+export type HomeSection = 'habits' | 'journal' | 'continue' | 'tasks'
 
 export type ReminderRepeat = 'none' | 'daily' | 'weekly' | 'everyN'
 
@@ -103,4 +109,58 @@ export interface AppData {
   categories: Category[]
   /** journal[dateKey] */
   journal: Record<string, JournalEntry>
+  /** Library: books, courses, series, films, trips and bookmarks. */
+  items: LibItem[]
+  progress: ProgressLog[]
+  /** notes[habitId][dateKey]: a note about one habit on one day. */
+  notes: Record<string, Record<string, string>>
+}
+
+export type ItemKind = 'book' | 'course' | 'series' | 'movie' | 'video' | 'trip' | 'link' | 'custom'
+export type ItemStatus = 'someday' | 'doing' | 'done'
+export type ItemUnit = 'page' | 'minute' | 'episode' | 'section'
+
+/** One step of a course or series. A season holds episodes as children. */
+export interface Part {
+  id: string
+  title: string
+  done?: boolean
+  children?: Part[]
+}
+
+/** Something in the library: a book, course, series, film, trip or bookmark. */
+export interface LibItem {
+  id: string
+  kind: ItemKind
+  title: string
+  url?: string
+  note?: string
+  status: ItemStatus
+  /** Progress target for items tracked by amount (pages, minutes…). */
+  total?: number
+  unit?: ItemUnit
+  /** Items tracked by steps (episodes, sections) use this instead of a total. */
+  parts?: Part[]
+  /** Habits that go with this item: finishing one offers to log progress here. */
+  habitIds?: string[]
+  /** Tasks that go with this item, the same way. */
+  taskIds?: string[]
+  /** Pixel icon id (same format as habit icons) and optional category for colour. */
+  icon?: string
+  categoryId?: string
+  /** Optional "by when" date for someday items (YYYY-MM-DD). */
+  dueDate?: string
+  createdAt: number
+  doneAt?: number
+}
+
+/** One logged chunk of progress, e.g. 20 pages on a day. */
+export interface ProgressLog {
+  id: string
+  itemId: string
+  /** Local date key YYYY-MM-DD. */
+  date: string
+  amount: number
+  note?: string
+  at: number
 }
