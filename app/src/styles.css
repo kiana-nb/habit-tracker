@@ -212,7 +212,9 @@ body { background: var(--bg); min-height: 100dvh; -webkit-font-smoothing: antial
 .icons { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 .icons button { aspect-ratio: 1; border-radius: 10px; background: var(--surface); border: 1.5px solid transparent; font-size: 19px; display: grid; place-items: center; padding: 0; min-width: 0; color: var(--ink-2); }
 .icons button:hover { background: var(--surface-2); }
-.icons button .sprite { width: 92%; height: 92%; }
+/* Size the sprite from the cell width only; a percentage height made square cells grow unevenly. */
+.icons button { height: auto; overflow: hidden; }
+.icons button .sprite { width: 88%; height: auto; aspect-ratio: 1; }
 .colors { display: flex; gap: 12px; flex-wrap: wrap; }
 .colors button { width: 28px; height: 28px; border-radius: 99px; }
 .colors .sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
