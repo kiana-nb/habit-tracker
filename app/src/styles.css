@@ -640,3 +640,27 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .agenda-habit-text small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lib-page ~ .sheet-bg { z-index: 70; }
 .lib-scroll { scrollbar-width: none; } .lib-scroll::-webkit-scrollbar { display: none; }
+
+/* Settings lives behind a gear on Today, which keeps the bottom bar at five items */
+.hero { position: relative; }
+.hero-gear { position: absolute; inset-inline-end: 0; top: 14px; width: 40px; height: 40px; border-radius: 99px; display: grid; place-items: center; color: var(--ink-2); background: var(--card); box-shadow: var(--shadow); }
+.hero-gear:active { transform: scale(.94); }
+.settings-head { display: flex; align-items: center; gap: 6px; }
+
+/* Daily note: quiet field like the rest of the app, with day arrows */
+.panel textarea.day-note {
+  width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 15px; line-height: 1.7; resize: none; outline: none; box-shadow: none;
+}
+.panel textarea.day-note:focus { border-color: var(--accent); background: var(--bg); box-shadow: 0 0 0 3px var(--accent-soft); }
+.panel textarea.day-note::placeholder { color: var(--faint); }
+.note-nav { display: flex; align-items: center; justify-content: space-between; margin: -4px 0 10px; }
+.note-date { font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 6px 12px; border-radius: 9px; }
+.note-date:not(:disabled):hover { background: var(--hover); }
+.note-nav .icon-btn:disabled { opacity: .3; }
+.notes-recent { gap: 2px; }
+.notes-recent p { display: none; }
+.note-item { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: start; padding: 7px 4px; border-radius: 8px; font-size: 13.5px; }
+.note-item:hover { background: var(--hover); }
+.note-item em { font-style: normal; color: var(--muted); flex: none; min-width: 52px; }
+.note-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

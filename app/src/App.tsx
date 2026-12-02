@@ -97,12 +97,12 @@ export default function App() {
         {detail ? (
           <Detail habit={detail} store={store} onBack={() => setDetailId(null)} onEdit={() => setSheet({ habit: detail })} />
         ) : tab === 'settings' ? (
-          <SettingsScreen store={store} />
+          <SettingsScreen store={store} onBack={() => setTab('today')} />
         ) : tab === 'today' ? (
           <Today store={store} cat={activeCat} onCat={setTodayCat} onManageCats={() => setManageCats(true)}
             onOpen={setDetailId} onAdd={() => setSheet({ categoryId: activeCat ?? undefined })}
             onJournal={() => setJournalFor(toKey(today()))} onEditTask={(r) => setRemSheet({ reminder: r })}
-            onLog={setLogId} onOpenItem={(id) => { setItemId(id); setTab('library') }} />
+            onLog={setLogId} onOpenItem={(id) => { setItemId(id); setTab('library') }} onSettings={() => setTab('settings')} />
         ) : tab === 'calendar' ? (
           <CalendarScreen store={store} selected={calDate} onSelect={setCalDate} onAddFor={setAddFor}
             onOpenHabit={setDetailId} onEditReminder={(r) => setRemSheet({ reminder: r })} onOpenJournal={setJournalFor} />
@@ -126,9 +126,6 @@ export default function App() {
             </button>
             <button className={tab === 'reminders' ? 'on' : ''} onClick={() => setTab('reminders')}>
               <ListTodo size={21} />{t('remTab')}
-            </button>
-            <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>
-              <Settings size={21} />{t('settings')}
             </button>
           </nav>
         )}
@@ -260,10 +257,10 @@ function Ring({ pct }: { pct: number }) {
   )
 }
 
-function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask, onLog, onOpenItem }: {
+function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask, onLog, onOpenItem, onSettings }: {
   store: Store; cat: string | null; onCat: (id: string | null) => void; onManageCats: () => void
   onOpen: (id: string) => void; onAdd: () => void; onJournal: () => void; onEditTask: (r: Reminder) => void
-  onLog: (itemId: string) => void; onOpenItem: (itemId: string) => void
+  onLog: (itemId: string) => void; onOpenItem: (itemId: string) => void; onSettings: () => void
 }) {
   const { data } = store
   const continuing = doingItems(data)
@@ -322,6 +319,7 @@ function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEd
   return (
     <main className="screen">
       <header className="hero">
+        <button className="hero-gear" onClick={onSettings} aria-label={t('settings')}><Settings size={20} /></button>
         <p className="hero-date"><CalendarDays size={14} />{longDate(tday, cal)}</p>
         <h1>
           {g.text}
@@ -696,21 +694,36 @@ function Detail({ habit, store, onBack, onEdit }: { habit: Habit; store: Store; 
   )
 }
 
-/** A note for today on this habit, saved as you type, with the recent ones below. */
+/** A note for one day on this habit (today by default), saved as you type. Arrows move between days; past notes are listed below. */
 function DayNote({ habit, store }: { habit: Habit; store: Store }) {
-  const key = toKey(today())
+  const tKey = toKey(today())
+  const [key, setKey] = useState(tKey)
   const mine = store.data.notes[habit.id] ?? {}
-  const recent = Object.keys(mine).filter((k) => k !== key).sort().reverse().slice(0, 5)
+  const withNotes = Object.keys(mine).filter((k) => k !== key).sort().reverse().slice(0, 6)
   const cal = store.data.settings.calendar
+  const rtl = isRtl()
+  const Prev = rtl ? ChevronRight : ChevronLeft
+  const Next = rtl ? ChevronLeft : ChevronRight
+  const move = (n: number) => setKey(toKey(addDays(fromKey(key), n)))
   return (
     <section className="panel">
-      <h3><Ico I={NotebookPen} />{t('noteToday')}</h3>
-      <textarea className="day-note" rows={3} dir="auto" value={mine[key] ?? ''} onChange={(e) => store.setNote(habit.id, key, e.target.value)} placeholder={t('noteTodayPh')} />
-      {recent.length > 0 && (
+      <h3><Ico I={NotebookPen} />{t('noteDay')}</h3>
+      <div className="note-nav">
+        <button className="icon-btn" onClick={() => move(-1)} aria-label="previous day"><Prev size={18} /></button>
+        <button className="note-date" onClick={() => setKey(tKey)} disabled={key === tKey}>
+          {key === tKey ? t('today') + ' · ' : ''}{shortDate(fromKey(key), cal)}
+        </button>
+        <button className="icon-btn" onClick={() => move(1)} disabled={key >= tKey} aria-label="next day"><Next size={18} /></button>
+      </div>
+      <textarea className="day-note" rows={4} dir="auto" value={mine[key] ?? ''}
+        onChange={(e) => store.setNote(habit.id, key, e.target.value)} placeholder={t('noteTodayPh')} />
+      {withNotes.length > 0 && (
         <div className="notes-recent">
           <small className="muted">{t('notesRecent')}</small>
-          {recent.map((k) => (
-            <p key={k}><em>{shortDate(fromKey(k), cal)}</em><span dir="auto">{mine[k]}</span></p>
+          {withNotes.map((k) => (
+            <button key={k} className="note-item" onClick={() => setKey(k)}>
+              <em>{shortDate(fromKey(k), cal)}</em><span dir="auto">{mine[k]}</span>
+            </button>
           ))}
         </div>
       )}
@@ -913,7 +926,7 @@ function Stepper({ value, min, max, onChange }: { value: number; min: number; ma
 
 /* --------------------------------------------------------------- Settings */
 
-function SettingsScreen({ store }: { store: Store }) {
+function SettingsScreen({ store, onBack }: { store: Store; onBack: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
   const { calendar: cal, lang } = store.data.settings
@@ -937,7 +950,8 @@ function SettingsScreen({ store }: { store: Store }) {
 
   return (
     <main className="screen">
-      <header className="plain-head">
+      <header className="plain-head settings-head">
+        <button className="icon-btn" onClick={onBack} aria-label={t('back')}>{isRtl() ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}</button>
         <h1>{t('settings')}</h1>
       </header>
 
