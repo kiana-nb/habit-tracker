@@ -136,12 +136,14 @@ const REPEATS: { v: ReminderRepeat; k: TKey }[] = [
   { v: 'none', k: 'rOnce' }, { v: 'daily', k: 'rDaily' }, { v: 'weekly', k: 'rWeekly' }, { v: 'everyN', k: 'rEveryN' },
 ]
 
-export function ReminderSheet({ reminder, initialDate, cal, categories, onCreateCategory, onClose, onSave, onDelete }: {
+export function ReminderSheet({ reminder, initialDate, defaultCategoryId, cal, categories, onCreateCategory, onClose, onSave, onDelete }: {
   reminder?: Reminder
   categories: Category[]
   onCreateCategory: (name: string) => string
   /** Date for a new reminder, e.g. the day picked in the calendar. */
   initialDate?: string
+  /** Category for a new task, e.g. the filter active on Today. */
+  defaultCategoryId?: string
   cal: CalendarMode
   onClose: () => void
   onSave: (r: Partial<Reminder> & Pick<Reminder, 'title' | 'date' | 'time' | 'repeat'>) => void
@@ -155,7 +157,7 @@ export function ReminderSheet({ reminder, initialDate, cal, categories, onCreate
   const [time, setTime] = useState(reminder?.time || nextHour)
   /** A task only gets a notification when it has a time. */
   const [timed, setTimed] = useState(!!reminder?.time)
-  const [categoryId, setCategoryId] = useState(reminder?.categoryId)
+  const [categoryId, setCategoryId] = useState(reminder ? reminder.categoryId : defaultCategoryId)
   const [icon, setIcon] = useState(reminder?.icon)
   const [repeat, setRepeat] = useState<ReminderRepeat>(reminder?.repeat ?? 'none')
   const [everyDays, setEveryDays] = useState(reminder?.everyDays ?? 2)

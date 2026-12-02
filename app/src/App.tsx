@@ -6,6 +6,7 @@ import {
   ArrowLeft, ArrowRight, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, Download, FileSpreadsheet,
   FlaskConical, Flame, GripVertical, HardDrive, House, Languages, ListTodo, Moon, NotebookPen, Pencil, Plus, Settings, Sparkles,
   Sun, Sunset, Tags, Trash2, Trophy, TrendingUp, Upload, X, type UiIcon,
+  Settings2,
 } from './lib/ui-icons'
 import type { AppData, CalendarMode, Category, Theme, Habit, HomeView, Lang, Priority, Reminder, Schedule } from './types'
 import { RemindersScreen, ReminderSheet, TaskRow } from './Reminders'
@@ -56,8 +57,13 @@ export default function App() {
   useTheme(store.data.settings.theme)
   const [tab, setTab] = useState<'today' | 'calendar' | 'reminders' | 'settings'>('today')
   const [detailId, setDetailId] = useState<string | null>(null)
-  const [sheet, setSheet] = useState<{ habit?: Habit; startDate?: string } | null>(null)
-  const [remSheet, setRemSheet] = useState<{ reminder?: Reminder; date?: string } | null>(null)
+  const [sheet, setSheet] = useState<{ habit?: Habit; startDate?: string; categoryId?: string } | null>(null)
+  const [remSheet, setRemSheet] = useState<{ reminder?: Reminder; date?: string; categoryId?: string } | null>(null)
+  /** Category filter on Today. New habits and tasks added from Today start in it. */
+  const [todayCat, setTodayCat] = useState<string | null>(null)
+  const activeCat = store.data.categories.some((c) => c.id === todayCat) ? todayCat : null
+  const newIn = tab === 'today' && activeCat ? activeCat : undefined
+  const [manageCats, setManageCats] = useState(false)
   const [calDate, setCalDate] = useState(() => toKey(today()))
   /** Date for the "add a habit or a reminder" chooser, when open. */
   const [addFor, setAddFor] = useState<string | null>(null)
@@ -84,7 +90,8 @@ export default function App() {
         ) : tab === 'settings' ? (
           <SettingsScreen store={store} />
         ) : tab === 'today' ? (
-          <Today store={store} onOpen={setDetailId} onAdd={() => setSheet({})}
+          <Today store={store} cat={activeCat} onCat={setTodayCat} onManageCats={() => setManageCats(true)}
+            onOpen={setDetailId} onAdd={() => setSheet({ categoryId: activeCat ?? undefined })}
             onJournal={() => setJournalFor(toKey(today()))} onEditTask={(r) => setRemSheet({ reminder: r })} />
         ) : tab === 'calendar' ? (
           <CalendarScreen store={store} selected={calDate} onSelect={setCalDate} onAddFor={setAddFor}
@@ -115,6 +122,7 @@ export default function App() {
           <HabitSheet
             habit={sheet.habit}
             startDate={sheet.startDate}
+            defaultCategoryId={sheet.categoryId}
             categories={store.data.categories}
             onCreateCategory={newCategory}
             onClose={() => setSheet(null)}
@@ -124,14 +132,15 @@ export default function App() {
         )}
         {addFor && (
           <AddChooser date={addFor} cal={store.data.settings.calendar} onClose={() => setAddFor(null)}
-            onHabit={() => { setSheet({ startDate: addFor }); setAddFor(null) }}
-            onReminder={() => { setRemSheet({ date: addFor }); setAddFor(null) }}
+            onHabit={() => { setSheet({ startDate: addFor, categoryId: newIn }); setAddFor(null) }}
+            onReminder={() => { setRemSheet({ date: addFor, categoryId: newIn }); setAddFor(null) }}
             onJournal={addFor <= toKey(today()) ? () => { setJournalFor(addFor); setAddFor(null) } : undefined} />
         )}
         {remSheet && (
           <ReminderSheet
             reminder={remSheet.reminder}
             initialDate={remSheet.date}
+            defaultCategoryId={remSheet.categoryId}
             cal={store.data.settings.calendar}
             categories={store.data.categories}
             onCreateCategory={newCategory}
@@ -139,6 +148,19 @@ export default function App() {
             onSave={(r) => { store.upsertReminder(r); setRemSheet(null) }}
             onDelete={remSheet.reminder ? () => { store.deleteReminder(remSheet.reminder!.id); setRemSheet(null) } : undefined}
           />
+        )}
+        {manageCats && (
+          <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && setManageCats(false)}>
+            <div className="sheet cat-sheet">
+              <div className="grab" />
+              <div className="sheet-head">
+                <button className="icon-btn" onClick={() => setManageCats(false)} aria-label="close"><X size={18} /></button>
+                <b>{t('categories')}</b>
+                <span className="badge rem-badge"><Tags size={19} /></span>
+              </div>
+              <CategoriesPanel store={store} />
+            </div>
+          </div>
         )}
         {journalFor && (
           <JournalSheet
@@ -217,8 +239,9 @@ function Ring({ pct }: { pct: number }) {
   )
 }
 
-function Today({ store, onOpen, onAdd, onJournal, onEditTask }: {
-  store: Store; onOpen: (id: string) => void; onAdd: () => void; onJournal: () => void; onEditTask: (r: Reminder) => void
+function Today({ store, cat, onCat, onManageCats, onOpen, onAdd, onJournal, onEditTask }: {
+  store: Store; cat: string | null; onCat: (id: string | null) => void; onManageCats: () => void
+  onOpen: (id: string) => void; onAdd: () => void; onJournal: () => void; onEditTask: (r: Reminder) => void
 }) {
   const { data } = store
   const tday = today()
@@ -233,8 +256,8 @@ function Today({ store, onOpen, onAdd, onJournal, onEditTask }: {
   const dnd = useLongPressReorder(sorted.map((h) => h.id), store.reorder)
   const byId = new Map(sorted.map((h) => [h.id, h]))
   const allHabits = dnd.order.map((id) => byId.get(id)!).filter(Boolean)
-  /** Category filter; reordering by drag is only offered on the unfiltered list. */
-  const [cat, setCat] = useState<string | null>(null)
+  // Reordering by drag is only offered on the unfiltered list.
+  const setCat = onCat
   const inCat = (id?: string) => !cat || id === cat
   const habits = allHabits.filter((h) => inCat(h.categoryId))
   const canDrag = !cat
@@ -301,7 +324,7 @@ function Today({ store, onOpen, onAdd, onJournal, onEditTask }: {
         </div>
       </section>
 
-      {usedCats.length > 0 && (
+      {(
         <div className="cat-filter" role="tablist">
           <button role="tab" aria-selected={!cat} className={!cat ? 'on' : ''} onClick={() => setCat(null)}>{t('all')}</button>
           {usedCats.map((c) => (
@@ -311,6 +334,9 @@ function Today({ store, onOpen, onAdd, onJournal, onEditTask }: {
               <i className="cat-dot" style={{ background: c.color }} />{c.name}
             </button>
           ))}
+          <button className="cat-gear" onClick={onManageCats} aria-label={t('categories')} title={t('categories')}>
+            {usedCats.length ? <Settings2 size={15} /> : <><Plus size={14} />{t('newCategory')}</>}
+          </button>
         </div>
       )}
 
@@ -655,8 +681,8 @@ function AddChooser({ date, cal, onClose, onHabit, onReminder, onJournal }: {
   )
 }
 
-function HabitSheet({ habit, startDate, categories, onCreateCategory, onClose, onSave, onDelete }: {
-  habit?: Habit; startDate?: string; categories: Category[]; onCreateCategory: (name: string) => string
+function HabitSheet({ habit, startDate, defaultCategoryId, categories, onCreateCategory, onClose, onSave, onDelete }: {
+  habit?: Habit; startDate?: string; defaultCategoryId?: string; categories: Category[]; onCreateCategory: (name: string) => string
   onClose: () => void; onSave: (h: Partial<Habit> & { name: string }) => void; onDelete?: () => void
 }) {
   const [name, setName] = useState(habit?.name ?? '')
@@ -667,7 +693,7 @@ function HabitSheet({ habit, startDate, categories, onCreateCategory, onClose, o
   const [note, setNote] = useState(habit?.note ?? '')
   const [reminders, setReminders] = useState<string[]>(habit?.reminders ?? [])
   const [newTime, setNewTime] = useState('08:00')
-  const [categoryId, setCategoryId] = useState(habit?.categoryId)
+  const [categoryId, setCategoryId] = useState(habit ? habit.categoryId : defaultCategoryId)
   const [linkJournal, setLinkJournal] = useState(!!habit?.linkJournal)
   const [confirmDel, setConfirmDel] = useState(false)
   /** Compares repeat rules, ignoring rest days (they are picked separately). */
@@ -959,7 +985,7 @@ function RemindersPanel({ store }: { store: Store }) {
   const next = nextReminder(store.data)
   return (
     <section className="panel">
-      <h3><Ico I={Bell} />{t('reminders')}</h3>
+      <h3><Ico I={Bell} />{t('notifications')}</h3>
       {state === 'unsupported' && <p className="muted small">{t('notifUnsupported')}</p>}
       {state === 'denied' && <p className="small warn">{t('notifDenied')}</p>}
       {state === 'default' && (

@@ -524,5 +524,37 @@ button.cat-swatch.open { box-shadow: 0 0 0 3px var(--card), 0 0 0 4.5px var(--in
 .pager-dots i { width: 5px; height: 5px; border-radius: 99px; background: var(--line); transition: width .2s, background-color .2s; }
 .pager-dots i.on { width: 14px; background: var(--faint); }
 
+/* Category shortcut at the end of the Today filter */
+.cat-filter .cat-gear { color: var(--muted); border-style: dashed; padding-inline: 9px; }
+.cat-filter .cat-gear:hover { color: var(--ink); }
+.cat-sheet .panel { background: none; box-shadow: none; padding: 0; margin: 0; }
+.cat-sheet .panel > h3 { display: none; }
+.sheet.cat-sheet .cat-row input:not([type="color"]) { border: 0; background: none; box-shadow: none; padding: 6px 0; border-radius: 0; }
+.prog-bars.p-year small { overflow: visible; }
+
+/* Calendar progress: week, month, year */
+.prog-card { margin-top: 22px; padding: 14px 16px 16px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); }
+.prog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prog-head b { font-size: 16px; font-weight: 700; }
+.prog-empty { margin: 14px 0 0; }
+.prog-sum { display: flex; align-items: baseline; gap: 10px; margin-top: 12px; }
+.prog-sum strong { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.prog-sum span { font-size: 12.5px; color: var(--muted); }
+.prog-bars { display: flex; align-items: flex-end; gap: 6px; height: 92px; margin-top: 12px; }
+.prog-bars.p-month { gap: 2px; }
+.prog-bars > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.prog-bars .pb { flex: 1; width: 100%; max-width: 26px; display: flex; align-items: flex-end; background: var(--surface); border-radius: 6px; overflow: hidden; }
+.prog-bars.p-month .pb { border-radius: 3px; }
+.prog-bars .pb i { display: block; width: 100%; background: var(--accent); opacity: .55; border-radius: inherit; transition: height .3s; }
+.prog-bars .now .pb i { opacity: 1; }
+.prog-bars small { height: 13px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.prog-bars .now small { color: var(--accent-ink); font-weight: 700; }
+.prog-rows { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.prog-row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 8fr) 38px; align-items: center; gap: 10px; font-size: 13px; }
+.prog-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prog-line { height: 6px; border-radius: 99px; background: var(--surface); overflow: hidden; }
+.prog-line i { display: block; height: 100%; border-radius: inherit; }
+.prog-pct { text-align: end; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+
 /* Task icons */
 
