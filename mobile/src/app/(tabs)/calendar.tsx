@@ -1,8 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
+import { useMemo, useRef, useState } from 'react'
+import { FlatList, Pressable, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react-native'
@@ -20,6 +17,33 @@ import { ItemTile } from '../../ui/libui'
 import { MoodIcon } from '../../ui/mood'
 import { AddChooser, ReminderSheet } from '../../sheets'
 
+/** Months reachable by swiping on each side of the one first shown. */
+const SPAN = 120
+const CELL = 70
+
+/** The first day of the month `n` months away from the base, in the chosen calendar. */
+function monthPager(base: Date, cal: CalendarMode) {
+  const seen = new Map<number, Date>([[0, monthDays(base, cal)[0]]])
+  const first = (n: number): Date => {
+    const hit = seen.get(n)
+    if (hit) return hit
+    const days = n > 0 ? monthDays(first(n - 1), cal) : null
+    const d = days ? addDays(days[days.length - 1], 1) : monthDays(addDays(first(n + 1), -1), cal)[0]
+    seen.set(n, d)
+    return d
+  }
+  const offsetOf = (date: Date) => {
+    const key = toKey(monthDays(date, cal)[0])
+    for (let n = 0; n <= SPAN; n++) {
+      if (toKey(first(n)) === key) return n
+      if (toKey(first(-n)) === key) return -n
+    }
+    return 0
+  }
+  return { first, offsetOf }
+}
+const OFFSETS = Array.from({ length: SPAN * 2 + 1 }, (_, i) => i - SPAN)
+
 /** Month calendar: each day shows its tasks and how much of the day's habits were done; the selected day's plan is below. */
 export default function CalendarScreen() {
   const store = useStore()
@@ -32,6 +56,7 @@ export default function CalendarScreen() {
   const tday = today()
   const tKey = toKey(tday)
   const [anchor, setAnchor] = useState(() => fromKey(selected))
+  const pager = useMemo(() => monthPager(anchor, cal), [cal]) // eslint-disable-line react-hooks/exhaustive-deps
   const days = useMemo(() => monthDays(anchor, cal), [anchor, cal])
   const Prev = isRtl() ? ChevronRight : ChevronLeft
   const Next = isRtl() ? ChevronLeft : ChevronRight
@@ -53,39 +78,65 @@ export default function CalendarScreen() {
   const selDue = dueOn(selected)
   const select = (k: string) => setUi({ calDate: k })
   const addFor = (k: string) => open(AddChooser, { date: k })
-  const cells = [...Array.from({ length: satIndex(days[0]) }, () => null), ...days]
 
-  // The month follows the finger and slides to its neighbour; the arrows use the same motion.
-  // Everything runs on the UI thread, so the movement does not wait for React.
-  const { width } = useWindowDimensions()
-  const x = useSharedValue(0)
-  const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))
-  const forward = isRtl() ? 1 : -1 // screen direction the old month leaves in when moving forward
-  const enterFrom = useRef(0)
-  const swap = (step: 1 | -1) => {
-    enterFrom.current = -forward * step * width * 0.35
-    setAnchor(step > 0 ? addDays(days[days.length - 1], 1) : addDays(days[0], -1))
+  // Months are pages of a native horizontal list, so the swipe tracks the finger and settles without bouncing.
+  const [pageWidth, setPageWidth] = useState(0)
+  const list = useRef<FlatList<number>>(null)
+  const shown = pager.offsetOf(anchor)
+  const goTo = (offset: number) => {
+    if (Math.abs(offset) > SPAN) return
+    // Far jumps are instant: animating across many months would show blank pages.
+    list.current?.scrollToIndex({ index: offset + SPAN, animated: Math.abs(offset - shown) <= 1 })
+    setAnchor(pager.first(offset))
   }
-  // The new month starts sliding in only once it has been rendered.
-  useLayoutEffect(() => {
-    if (!enterFrom.current) return
-    x.value = enterFrom.current
-    x.value = withSpring(0, { damping: 22, stiffness: 240 })
-    enterFrom.current = 0
-  }, [anchor, x])
-  // The month changes as soon as the finger lifts, then slides in; waiting for an exit animation felt stuck.
-  const turn = (step: 1 | -1) => {
-    haptic('select')
-    swap(step)
+  const pagerRef = useRef(pager)
+  pagerRef.current = pager
+  const onViewable = useRef(({ viewableItems }: { viewableItems: { item: unknown }[] }) => {
+    const offset = viewableItems[0]?.item as number | undefined
+    if (offset === undefined) return
+    setAnchor(pagerRef.current.first(offset)) // cached per month, so repeats do not re-render
+  }).current
+  const viewability = useRef({ itemVisiblePercentThreshold: 60 }).current
+
+  const dayCell = (d: Date) => {
+    const k = toKey(d)
+    const rems = remindersOn(d)
+    const due = dueOn(k)
+    const p = progress(d)
+    const isSel = k === selected
+    const events = [...due.map((x) => ({ id: x.id, title: x.title, done: false, lib: true })), ...rems.map((r) => ({ id: r.id, title: r.title, done: isDoneOn(r, d), lib: false }))]
+    return (
+      <Pressable key={k} onPress={() => { if (isSel) addFor(k); else { haptic('select'); select(k) } }} style={{ width: '14.28%', height: CELL, padding: 2 }}>
+        <View style={{ flex: 1, borderRadius: 10, padding: 3, backgroundColor: isSel ? c.accentSoft : 'transparent', borderWidth: k === tKey ? 1.5 : 0, borderColor: c.accent }}>
+          <Row gap={2} style={{ justifyContent: 'center' }}>
+            <Txt w={k === tKey || isSel ? 700 : 500} size={13} color={d.getDay() === 5 ? c.warm : c.ink} style={{ textAlign: 'center' }}>{dayNum(d, cal)}</Txt>
+            {cal === 'both' && <Txt size={8.5} color={c.muted}>{gregDayNum(d)}</Txt>}
+          </Row>
+          {events.slice(0, 2).map((e) => (
+            <View key={e.id} style={{ borderRadius: 3, paddingHorizontal: 2, marginTop: 1.5, backgroundColor: e.lib ? '#c9a85c33' : c.accent + '26', opacity: e.done ? 0.5 : 1 }}>
+              <Txt size={8.5} numberOfLines={1} ellipsizeMode="clip" color={c.ink2}>{e.title}</Txt>
+            </View>
+          ))}
+          {events.length > 2 && <Txt size={8.5} color={c.muted} style={{ textAlign: 'center' }}>+{num(events.length - 2)}</Txt>}
+          <View style={{ flex: 1 }} />
+          <Row gap={2} style={{ justifyContent: 'center' }}>
+            {journal[k] && <NotebookPen size={8} color={c.muted} />}
+            {p !== null && <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}><View style={{ width: `${Math.round(p * 100)}%`, height: '100%', backgroundColor: c.accent }} /></View>}
+          </Row>
+        </View>
+      </Pressable>
+    )
   }
-  const swipe = Gesture.Pan().activeOffsetX([-12, 12]).failOffsetY([-14, 14])
-    .onUpdate((e) => { x.value = e.translationX })
-    .onEnd((e) => {
-      if (Math.abs(e.translationX) > width * 0.2 || Math.abs(e.velocityX) > 500) scheduleOnRN(turn, Math.sign(e.translationX) === forward ? 1 : -1)
-      else x.value = withSpring(0)
-    })
-    // A cancelled swipe must not leave the grid off to one side.
-    .onFinalize((_e, success) => { if (!success) x.value = withSpring(0) })
+  const monthPage = ({ item }: { item: number }) => {
+    const monthOf = monthDays(pager.first(item), cal)
+    const cells = [...Array.from({ length: satIndex(monthOf[0]) }, () => null), ...monthOf]
+    return (
+      <View style={{ width: pageWidth, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start' }}>
+        {cells.map((d, i) => (d ? dayCell(d) : <View key={'e' + i} style={{ width: '14.28%', height: CELL }} />))}
+      </View>
+    )
+  }
+
   const h2 = (s: string) => <Txt w={700} size={13} color={c.muted} style={{ marginTop: 14, marginBottom: 8 }}>{s}</Txt>
 
   return (
@@ -93,50 +144,28 @@ export default function CalendarScreen() {
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt w={700} size={26}>{monthLabel(days[0], cal)}</Txt>
         <Row gap={4}>
-          <Tap style={{ padding: 8 }} onPress={() => turn(-1)}><Prev size={20} color={c.ink2} /></Tap>
-          <Chip label={t('today')} onPress={() => { setAnchor(tday); select(tKey) }} />
-          <Tap style={{ padding: 8 }} onPress={() => turn(1)}><Next size={20} color={c.ink2} /></Tap>
+          <Tap style={{ padding: 8 }} onPress={() => goTo(shown - 1)}><Prev size={20} color={c.ink2} /></Tap>
+          <Chip label={t('today')} onPress={() => { goTo(pager.offsetOf(tday)); select(tKey) }} />
+          <Tap style={{ padding: 8 }} onPress={() => goTo(shown + 1)}><Next size={20} color={c.ink2} /></Tap>
         </Row>
       </Row>
 
       <Card style={{ marginTop: 12, padding: 6 }}>
-        <GestureDetector gesture={swipe}>
-        <View collapsable={false} style={{ overflow: 'hidden' }}>
-        <Animated.View style={[{ flexDirection: 'row', flexWrap: 'wrap' }, slideStyle]}>
-          {weekHeaders().map((w) => <Txt key={w} size={11.5} color={c.muted} style={{ width: '14.28%', textAlign: 'center', paddingVertical: 5 }}>{w}</Txt>)}
-          {cells.map((d, i) => {
-            if (!d) return <View key={'e' + i} style={{ width: '14.28%' }} />
-            const k = toKey(d)
-            const rems = remindersOn(d)
-            const due = dueOn(k)
-            const p = progress(d)
-            const isSel = k === selected
-            const events = [...due.map((x) => ({ id: x.id, title: x.title, done: false, lib: true })), ...rems.map((r) => ({ id: r.id, title: r.title, done: isDoneOn(r, d), lib: false }))]
-            return (
-              <Pressable key={k} onPress={() => { if (isSel) addFor(k); else { haptic('select'); select(k) } }} style={{ width: '14.28%', height: 74, padding: 2 }}>
-                <View style={{ flex: 1, borderRadius: 10, padding: 3, backgroundColor: isSel ? c.accentSoft : 'transparent', borderWidth: k === tKey ? 1.5 : 0, borderColor: c.accent }}>
-                  <Row gap={2} style={{ justifyContent: 'center' }}>
-                    <Txt w={k === tKey || isSel ? 700 : 500} size={13} color={d.getDay() === 5 ? c.warm : c.ink} style={{ textAlign: 'center' }}>{dayNum(d, cal)}</Txt>
-                    {cal === 'both' && <Txt size={8.5} color={c.muted}>{gregDayNum(d)}</Txt>}
-                  </Row>
-                  {events.slice(0, 2).map((e) => (
-                    <View key={e.id} style={{ borderRadius: 3, paddingHorizontal: 2, marginTop: 1.5, backgroundColor: e.lib ? '#c9a85c33' : c.accent + '26', opacity: e.done ? 0.5 : 1 }}>
-                      <Txt size={8.5} numberOfLines={1} ellipsizeMode="clip" color={c.ink2}>{e.title}</Txt>
-                    </View>
-                  ))}
-                  {events.length > 2 && <Txt size={8.5} color={c.muted} style={{ textAlign: 'center' }}>+{num(events.length - 2)}</Txt>}
-                  <View style={{ flex: 1 }} />
-                  <Row gap={2} style={{ justifyContent: 'center' }}>
-                    {journal[k] && <NotebookPen size={8} color={c.muted} />}
-                    {p !== null && <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}><View style={{ width: `${Math.round(p * 100)}%`, height: '100%', backgroundColor: c.accent }} /></View>}
-                  </Row>
-                </View>
-              </Pressable>
-            )
-          })}
-        </Animated.View>
+        <View onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}>
+          <View style={{ flexDirection: 'row' }}>
+            {weekHeaders().map((w) => <Txt key={w} size={11.5} color={c.muted} style={{ width: '14.28%', textAlign: 'center', paddingVertical: 5 }}>{w}</Txt>)}
+          </View>
+          {/* Six weeks tall for every month, so the page does not jump while swiping. */}
+          <View style={{ height: CELL * 6 }}>
+            {pageWidth > 0 && (
+              <FlatList ref={list} key={`${cal}-${pageWidth}`} data={OFFSETS} renderItem={monthPage} keyExtractor={String}
+                horizontal pagingEnabled showsHorizontalScrollIndicator={false} initialScrollIndex={shown + SPAN}
+                getItemLayout={(_, i) => ({ length: pageWidth, offset: pageWidth * i, index: i })}
+                initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3}
+                onViewableItemsChanged={onViewable} viewabilityConfig={viewability} onMomentumScrollEnd={() => haptic('select')} />
+            )}
+          </View>
         </View>
-        </GestureDetector>
       </Card>
 
       <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>
