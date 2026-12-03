@@ -7,7 +7,7 @@ import {
   Bell, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Download, Ellipsis, Eye, EyeOff, FileSpreadsheet, GripVertical,
   HardDrive, House, Vibrate, Languages, Moon, Tags, Upload, type LucideIcon,
 } from 'lucide-react-native'
-import type { AppData, CalendarMode, HomeSection, Lang, Theme } from '../../lib/types'
+import type { AppData, CalendarMode, HomeSection, Lang, NavTab, Theme } from '../../lib/types'
 import { longDate, today } from '../../lib/date'
 import { getLang, isRtl, num, setLang, t, type TKey } from '../../lib/i18n'
 import { saveData, useStore } from '../../lib/store'
@@ -79,22 +79,7 @@ export default function More() {
         })}
       </Card>
 
-      <Panel I={Ellipsis} title={t('navBar')}>
-        <Hint style={{ marginTop: 0 }}>{t('navBarHint')}</Hint>
-        {/* One picker per slot; choosing the other slot's tab swaps the two. */}
-        {([0, 1] as const).map((slot) => (
-          <View key={slot} style={{ marginTop: 10 }}>
-            <Txt size={12.5} w={600} color={c.muted} style={{ marginBottom: 6 }}>{t(slot === 0 ? 'navSlot1' : 'navSlot2')}</Txt>
-            <Seg value={pinned[slot]} options={NAV_TABS.map((x) => ({ v: x, label: t(TAB_META[routeOf(x)].k) }))}
-              onChange={(x) => {
-                const next = [...pinned]
-                if (next[1 - slot] === x) next[1 - slot] = next[slot]
-                next[slot] = x
-                store.setSettings({ navTabs: next })
-              }} />
-          </View>
-        ))}
-      </Panel>
+      <NavOrderPanel />
 
       <Txt w={700} size={20} style={{ marginTop: 24 }}>{t('settings')}</Txt>
       <Panel>
@@ -129,6 +114,36 @@ export default function More() {
 
       <Txt size={12} color={c.faint} style={{ textAlign: 'center', marginTop: 20 }}>{t('appTitle')} · v{num(APP_VERSION)}</Txt>
     </ScrollView>
+  )
+}
+
+/** Hold a page and drag it: the first two sit in the bottom bar, in this order; the third stays in More. */
+function NavOrderPanel() {
+  const store = useStore()
+  const { c } = useTheme()
+  const pinned = navTabs(store.data.settings.navTabs)
+  const order: NavTab[] = [...pinned, ...NAV_TABS.filter((x) => !pinned.includes(x))]
+  const render = ({ item, drag, isActive, getIndex }: RenderItemParams<NavTab>) => {
+    const { I, k } = TAB_META[routeOf(item)]
+    const index = getIndex() ?? 0
+    return (
+      <View>
+        {index === 2 && <Txt size={12.5} w={600} color={c.muted} style={{ marginBottom: 6 }}>{t('navInMore')}</Txt>}
+        <Tap onLongPress={drag} delayLongPress={250}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 10, borderRadius: 12, marginBottom: 6, backgroundColor: isActive ? c.accentSoft : c.surface, opacity: index === 2 && !isActive ? 0.6 : 1 }}>
+          <I size={19} color={index < 2 ? c.accentInk : c.muted} />
+          <Txt w={600} style={{ flex: 1 }}>{t(k)}</Txt>
+          <GripVertical size={18} color={c.faint} />
+        </Tap>
+      </View>
+    )
+  }
+  return (
+    <Panel I={Ellipsis} title={t('navBar')}>
+      <Hint style={{ marginTop: 0, marginBottom: 10 }}>{t('navBarHint')}</Hint>
+      <DraggableFlatList scrollEnabled={false} data={order} keyExtractor={(x) => x} renderItem={render}
+        onDragBegin={() => haptic('select')} onDragEnd={({ data: next }) => store.setSettings({ navTabs: next.slice(0, 2) })} />
+    </Panel>
   )
 }
 
