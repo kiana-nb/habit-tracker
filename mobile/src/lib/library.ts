@@ -8,10 +8,11 @@ export const KINDS: ItemKind[] = ['book', 'course', 'series', 'movie', 'video', 
 export const UNITS: ItemUnit[] = ['page', 'minute', 'section', 'episode']
 
 /** Default way to measure progress for each kind. */
-export const KIND_UNIT: Partial<Record<ItemKind, ItemUnit>> = { book: 'page', course: 'minute', video: 'minute' }
+export const KIND_UNIT: Partial<Record<ItemKind, ItemUnit>> = { book: 'page', course: 'minute', video: 'minute', series: 'episode' }
 
 export type Track = 'amount' | 'steps' | 'none'
-const KIND_TRACK: Record<string, Track> = { book: 'amount', course: 'amount', video: 'amount', series: 'steps' }
+/** Sections and episodes are ticked off one by one; every other unit is a running amount. */
+export const isStepUnit = (u?: ItemUnit) => u === 'section' || u === 'episode'
 
 // The user's types, kept here like the language so labels can be read anywhere.
 let saved: ItemType[] = []
@@ -19,7 +20,7 @@ export const setItemTypes = (types?: ItemType[]) => { saved = types ?? [] }
 export const savedType = (k: ItemKind) => saved.find((x) => x.id === k)
 export const typeIds = (): ItemKind[] => [...KINDS, ...saved.map((x) => x.id).filter((id) => !KINDS.includes(id))]
 export const unitOf = (k: ItemKind): ItemUnit | undefined => { const u = savedType(k)?.unit; return u === undefined ? KIND_UNIT[k] : u || undefined }
-export const trackFor = (k: ItemKind): Track => { const u = savedType(k)?.unit; return u === undefined ? KIND_TRACK[k] ?? 'none' : u ? 'amount' : 'none' }
+export const trackFor = (k: ItemKind): Track => { const u = unitOf(k); return !u ? 'none' : isStepUnit(u) ? 'steps' : 'amount' }
 
 /** Guesses what a pasted link is from its host. */
 export function guessKind(url: string): ItemKind | undefined {

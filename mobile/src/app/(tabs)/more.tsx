@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { Pencil, Plus, Settings2 } from 'lucide-react-native'
 import type { LibItem } from '../../lib/types'
-import { addDays, fromKey, resume, scheduleLabel, shortDate, today } from '../../lib/date'
+import { addDays, fromKey, isParked, resume, scheduleLabel, shortDate, today } from '../../lib/date'
 import { num, t, type TKey } from '../../lib/i18n'
 import { progressOf, typeIds } from '../../lib/library'
 import { spriteId } from '../../lib/icons'
@@ -38,7 +38,7 @@ export default function Me() {
   const doing = items.filter((i) => i.status === 'doing')
   const wishes = items.filter((i) => i.status === 'someday')
   const done = items.filter((i) => i.status === 'done')
-  const parked = data.habits.filter((h) => h.later)
+  const parked = data.habits.filter(isParked)
   const streaks = data.habits.map((h) => ({ h, ...stats(h, data.checkIns[h.id]) }))
   const streak = Math.max(0, ...streaks.map((s) => s.current))
   const pinnedNotes = Object.entries(data.journal).filter(([, e]) => e.pinned && e.text.trim()).sort(([x], [y]) => y.localeCompare(x))
@@ -160,7 +160,7 @@ export default function Me() {
                     <HabitIcon icon={h.icon} size={22} color={h.color} />
                     <Tap onPress={() => router.push(`/habit/${h.id}`)} style={{ flex: 1 }}>
                       <Txt numberOfLines={1}>{h.name}</Txt>
-                      <Txt size={12} color={c.muted} numberOfLines={1}>{scheduleLabel(h)}</Txt>
+                      <Txt size={12} color={c.muted} numberOfLines={1}>{h.startOn ? t('startsOn', { d: shortDate(fromKey(h.startOn), cal) }) : scheduleLabel(h)}</Txt>
                     </Tap>
                     <Chip label={t('startNow')} onPress={() => store.upsertHabit({ id: h.id, name: h.name, order: undefined, ...resume(h) })} />
                   </Row>

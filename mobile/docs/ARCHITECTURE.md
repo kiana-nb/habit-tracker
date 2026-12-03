@@ -93,7 +93,8 @@ the UI: a book, course, trip…) is a specific thing that can be finished.
   Only items in progress and counted in the habit's unit are offered.
 - **Later** is a state, not a separate concept. Items use `status: 'someday'`. Habits use `later` (the date
   key they were parked): they are not due and not shown on Today; `resume()` turns the parked days into
-  skips so the streak survives. Both are listed on the Later tab of Me.
+  skips so the streak survives. Both are listed on the Later tab of Me. A parked habit may have an
+  optional `startOn` date on which it starts by itself; read the state through `isParked()`.
 - **Types** (`Item.kind`) are open. Built-in ones can be renamed or given another icon and unit, and the
   user can add types; both live in `settings.types`. No unit means the item is only ticked off. Read type
   data through `kindLabel`, `spriteOf`, `colorOf`, `unitOf` and `trackFor`, never from a fixed table.

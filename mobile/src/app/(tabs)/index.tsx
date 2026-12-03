@@ -6,7 +6,7 @@ import Svg, { Circle } from 'react-native-svg'
 import { NestableDraggableFlatList, NestableScrollContainer, type RenderItemParams } from 'react-native-draggable-flatlist'
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, GripVertical, Library as LibraryIcon, ListTodo, Moon, NotebookPen, Plus, Settings2, Sparkles, Sun, Sunset } from 'lucide-react-native'
 import type { Habit, HomeSection, LibItem, Reminder } from '../../lib/types'
-import { addDays, dayNum, gregDayNum, isDue, longDate, scheduleLabel, toKey, today, weekdayName, weekdayShort } from '../../lib/date'
+import { addDays, dayNum, gregDayNum, isDue, isParked, longDate, scheduleLabel, toKey, today, weekdayName, weekdayShort } from '../../lib/date'
 import { isRtl, num, t } from '../../lib/i18n'
 import { sortHabits, useStore } from '../../lib/store'
 import { isDoneOn, minutesOf, occursOn } from '../../lib/reminderItems'
@@ -66,7 +66,7 @@ export default function Today() {
   const cellW = view === 'day' ? 46 : 40
   const cellStyle = stacked ? { flex: 1, alignItems: 'center' as const } : { width: cellW, alignItems: 'center' as const }
   const week = Array.from({ length: 7 }, (_, i) => addDays(tday, i - 6))
-  const all = sortHabits(data.habits).filter((h) => !h.later)
+  const all = sortHabits(data.habits).filter((h) => !isParked(h))
   const inCat = (id?: string) => !cat || id === cat
   const habits = all.filter((h) => inCat(h.categoryId))
   const continuing = doingItems(data)

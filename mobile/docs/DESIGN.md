@@ -66,6 +66,10 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   open from its gear; each settings group is its own page.
 - **My list:** there is no separate list page; items and parked habits live on Me. Finished items are in the
   record tab.
+- **Icon picker:** swiping the grid steps through every icon group and tab.
+- **Rows:** every row that opens something ends with `RowChevron`.
+- **Choices:** a "new …" action is the last row inside that choice list, not a separate form row. Progress
+  is one choice of unit (or none), never a separate counting mode.
 - **Sibling views:** page tabs and dated views swipe sideways (`Swipe`), mirrored in Persian. An inner
   swipe (the day on a daily note) wins over the outer one (the tabs).
 - **Lists:** tap opens, swipe reveals Edit and Delete, long press reorders habits. Delete always asks first.

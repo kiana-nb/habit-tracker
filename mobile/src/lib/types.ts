@@ -37,6 +37,8 @@ export interface Habit {
   linkJournal?: boolean
   /** Parked for later since this date key: not expected and not shown on Today. */
   later?: string
+  /** Optional date key on which a parked habit starts by itself. */
+  startOn?: string
   /** Set for a measurable habit (pages, minutes…); its daily target is schedule.timesPerDay and check-ins hold amounts. */
   unit?: ItemUnit
 }

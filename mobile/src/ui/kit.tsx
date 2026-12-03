@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode, Children, useRef, type ComponentRef } from 'react'
 import {
   Animated, Image, Pressable, StyleSheet, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react-native'
 import type { Category, Habit } from '../lib/types'
 import { getLang, isRtl, num, t } from '../lib/i18n'
+import { Swipe } from './Swipe'
 import { isDue, restReason } from '../lib/date'
 import { HABIT_EMOJIS, HABIT_SPRITE_GROUPS, iconId, spriteId } from '../lib/icons'
 import { SPRITES } from '../lib/sprites'
@@ -182,11 +183,17 @@ export function Disclosure({ label, hint, lead, open, onToggle, children }: {
 /** Side padding of the surrounding sheet, so a scrolling chip row can run to its edges. */
 export const EdgeCtx = createContext(0)
 
-export function Chips({ children, scroll }: { children: ReactNode; scroll?: boolean }) {
+/** `show` keeps that chip of a scrolling row in view. */
+export function Chips({ children, scroll, show }: { children: ReactNode; scroll?: boolean; show?: number }) {
   const edge = useContext(EdgeCtx)
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null)
+  const at = useRef<number[]>([])
+  useEffect(() => { if (show !== undefined) ref.current?.scrollTo({ x: Math.max(0, (at.current[show] ?? 0) - 60) }) }, [show])
   // The gesture-handler ScrollView scrolls sideways inside a bottom sheet; the React Native one does not on Android.
   return scroll
-    ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -edge }} contentContainerStyle={{ gap: 7, paddingVertical: 2, paddingHorizontal: edge }}>{children}</ScrollView>
+    ? <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -edge }} contentContainerStyle={{ gap: 7, paddingVertical: 2, paddingHorizontal: edge }}>
+        {Children.map(children, (child, i) => child && <View onLayout={(e) => { at.current[i] = e.nativeEvent.layout.x }}>{child}</View>)}
+      </ScrollView>
     : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{children}</View>
 }
 
@@ -338,6 +345,12 @@ export function IconPicker({ value, onChange, color, allowNone }: {
       </Pressable>
     )
   }
+  // Swiping the grid walks every page in order: each pixel group, then line icons, then emojis.
+  const step = (by: 1 | -1) => {
+    const page = tab === 'pixel' ? group : tab === 'icons' ? groups.length : groups.length + 1
+    const next = Math.max(0, Math.min(groups.length + 1, page + by))
+    if (next < groups.length) { setTab('pixel'); setGroup(next) } else setTab(next === groups.length ? 'icons' : 'emojis')
+  }
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginTop: 12, marginBottom: 8 }}>
@@ -348,12 +361,13 @@ export function IconPicker({ value, onChange, color, allowNone }: {
       </Row>
       {tab === 'pixel' && (
         <View style={{ marginBottom: 8 }}>
-          <Chips scroll>
+          <Chips scroll show={group + (allowNone ? 1 : 0)}>
             {allowNone && <Chip label={t('noIcon')} on={!value} onPress={() => onChange(undefined)} icon={<Ban size={13} color={c.muted} />} />}
             {groups.map((g, gi) => <Chip key={g.key} label={t(('grp' + g.key) as Parameters<typeof t>[0])} on={gi === group} onPress={() => setGroup(gi)} />)}
           </Chips>
         </View>
       )}
+      <Swipe onStep={step}>
       <FillGrid>
         {(side) => (
           <>
@@ -362,6 +376,7 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           </>
         )}
       </FillGrid>
+      </Swipe>
     </View>
   )
 }

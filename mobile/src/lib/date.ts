@@ -133,13 +133,16 @@ export function isDue(h: Habit, d: Date) {
   return !parkedOn(h, d) && scheduledOn(h, d) && !restReason(h, d)
 }
 
-const parkedOn = (h: Habit, d: Date) => !!h.later && toKey(d) >= h.later
+const parkedOn = (h: Habit, d: Date) => !!h.later && toKey(d) >= h.later && !(h.startOn && toKey(d) >= h.startOn)
+
+/** Whether the habit is waiting for later right now. */
+export const isParked = (h: Habit) => parkedOn(h, today())
 
 /** Takes a habit back from "later"; the parked days become skips so they don't break the streak. */
-export function resume(h: Habit): Pick<Habit, 'later' | 'skips'> {
+export function resume(h: Habit): Pick<Habit, 'later' | 'startOn' | 'skips'> {
   const skips = new Set(h.skips ?? [])
-  if (h.later) for (let d = fromKey(h.later); toKey(d) < toKey(today()); d = addDays(d, 1)) skips.add(toKey(d))
-  return { later: undefined, skips: [...skips] }
+  if (h.later) for (let d = fromKey(h.later); toKey(d) < toKey(today()) && !(h.startOn && toKey(d) >= h.startOn); d = addDays(d, 1)) skips.add(toKey(d))
+  return { later: undefined, startOn: undefined, skips: [...skips] }
 }
 
 export function scheduleLabel(h: Habit) {

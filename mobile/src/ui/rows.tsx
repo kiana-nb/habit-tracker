@@ -34,6 +34,13 @@ export function Group({ children, style }: { children: ReactNode; style?: StyleP
   )
 }
 
+/** The arrow at the end of every row that opens something. */
+export function RowChevron() {
+  const { c } = useTheme()
+  const Chevron = isRtl() ? ChevronLeft : ChevronRight
+  return <Chevron size={17} color={c.faint} />
+}
+
 const ROW = { minHeight: 48, paddingHorizontal: 14, paddingVertical: 8, gap: 10 } as const
 
 /** A form row showing the current value; tapping it opens the choices in a sheet on top of the form. */
@@ -42,7 +49,6 @@ export function PickRow({ icon, label, value, end, title, children }: {
 }) {
   const { c } = useTheme()
   const [open, setOpen] = useState(false)
-  const Chevron = isRtl() ? ChevronLeft : ChevronRight
   return (
     <View>
       <Tap onPress={() => { Keyboard.dismiss(); setOpen(true) }}>
@@ -53,7 +59,7 @@ export function PickRow({ icon, label, value, end, title, children }: {
             {!!value && <Txt color={c.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{value}</Txt>}
             {end}
           </Row>
-          <Chevron size={17} color={c.faint} />
+          <RowChevron />
         </Row>
       </Tap>
       {open && (
