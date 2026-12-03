@@ -138,8 +138,8 @@ export default function Me() {
             <Svg width="100%" height="100%" viewBox="0 0 314 170" preserveAspectRatio="none">
               <Rect width={314} height={170} fill="#f4d9cc" />
               <Circle cx={232} cy={62} r={30} fill="#fff3d6" />
-              <Path d="M0 118Q70 70 150 112T314 96V170H0Z" fill="#a9bfa1" />
-              <Path d="M0 140Q90 106 190 142T314 130V170H0Z" fill="#6f8f64" />
+              <Path d="M0 118Q70 70 150 112T314 96V170H0Z" fill={c.accent} fillOpacity={0.55} />
+              <Path d="M0 140Q90 106 190 142T314 130V170H0Z" fill={c.accent} />
             </Svg>
           )}
         <Row gap={8} style={{ position: 'absolute', top: insets.top + 10, end: 14 }}>

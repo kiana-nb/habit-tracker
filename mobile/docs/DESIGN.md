@@ -66,6 +66,20 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   open from its gear; each settings group is its own page.
 - **My list:** there is no separate list page; items and parked habits live on Me. Finished items are in the
   record tab.
+- **Main colour:** the user picks it (`ACCENTS`). Always use `c.accent`, `c.accentInk`, `c.accentSoft` and
+  `c.onAccent`; never write the sage hex values in a screen.
+- **Amounts:** entered only with `AmountInput` (round minus and plus either side of a large number).
+- **Destructive actions:** confirm with `useConfirm` (an action sheet), never `Alert.alert`.
+- **Long press:** any card or tile without swipe offers Edit, Move and Delete through `useMenu`.
+- **Pictures:** every Look picker (habit, task, item, type, avatar) offers pixel art, line icons, emoji and
+  the user's own photo (`p:` icons).
+- **Avatar:** icons are shown large with no circle; only photos are cropped round.
+
+## Backlog (agreed, not built)
+
+- Replace the default profile cover with a more Apple-like set: pixel-art covers made with an image model,
+  which the user can pick from or replace with an upload.
+
 - **Detail pages:** habit and list item details share one layout: back and title with a single edit
   button, a 68pt tile beside the name, flat blocks on the page (never a control boxed inside a card), then
   swipeable tabs. Delete lives in the edit form.

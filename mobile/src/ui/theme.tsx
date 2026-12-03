@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { useColorScheme } from 'react-native'
-import type { Theme } from '../lib/types'
+import type { AccentName, Theme } from '../lib/types'
 
 /** iOS system greys and semantic colours, with the app's sage accent. */
 const light = {
@@ -15,14 +15,27 @@ const dark: typeof light = {
   accentSoft: '#33452d', onAccent: '#14200f', danger: '#ee8a80', dangerSoft: '#3b2724', warm: '#e6ab76', scrim: 'rgba(0,0,0,0.55)',
 }
 export type Colors = typeof light
+
+type Tint = Pick<Colors, 'accent' | 'accentInk' | 'accentSoft' | 'onAccent'>
+const tint = (accent: string, accentInk: string, accentSoft: string, onAccent = '#ffffff'): Tint => ({ accent, accentInk, accentSoft, onAccent })
+/** Main colours the user can pick; sage is the default palette above. [light, dark] */
+export const ACCENTS: Record<AccentName, [Tint, Tint]> = {
+  sage: [tint('#6f8f64', '#4f6e46', '#e4eee0'), tint('#a6c796', '#bcd3b0', '#33452d', '#14200f')],
+  blue: [tint('#3f7fd1', '#2762ab', '#e0ebfa'), tint('#8db8ee', '#a9caf2', '#243a56', '#0b1a2c')],
+  teal: [tint('#2f8f8a', '#1f6f6b', '#dcefee'), tint('#82c9c5', '#a1d7d4', '#1f4240', '#08211f')],
+  purple: [tint('#7d68b8', '#604b9c', '#ebe6f7'), tint('#b9a8e8', '#cabdee', '#37304f', '#191330')],
+  pink: [tint('#c4648a', '#a2476c', '#f9e4ec'), tint('#eda5c0', '#f2bbd0', '#502c3a', '#2c0f1b')],
+  orange: [tint('#c8743f', '#a2581f', '#f8e9de'), tint('#ecb08a', '#f1c3a6', '#503526', '#2b1607')],
+}
 export const R = 12
 
 const Ctx = createContext<{ c: Colors; dark: boolean }>({ c: light, dark: false })
 
-export function ThemeProvider({ theme, children }: { theme: Theme; children: ReactNode }) {
+export function ThemeProvider({ theme, accent, children }: { theme: Theme; accent?: AccentName; children: ReactNode }) {
   const sys = useColorScheme()
   const isDark = theme === 'dark' || (theme === 'system' && sys === 'dark')
-  return <Ctx.Provider value={{ c: isDark ? dark : light, dark: isDark }}>{children}</Ctx.Provider>
+  const c = { ...(isDark ? dark : light), ...ACCENTS[accent ?? 'sage'][isDark ? 1 : 0] }
+  return <Ctx.Provider value={{ c, dark: isDark }}>{children}</Ctx.Provider>
 }
 
 export const useTheme = () => useContext(Ctx)

@@ -64,6 +64,7 @@ export type CheckIns = Record<string, Record<string, number>>
 
 export type CalendarMode = 'jalali' | 'gregorian' | 'both'
 export type Theme = 'light' | 'dark' | 'system'
+export type AccentName = 'sage' | 'blue' | 'teal' | 'purple' | 'pink' | 'orange'
 
 export type Lang = 'fa' | 'en'
 
@@ -87,6 +88,8 @@ export interface Settings {
   /** Off only when the user turned notifications off in the app. */
   notifications?: boolean
   profile?: Profile
+  /** Main colour of the app; sage when unset. */
+  accent?: AccentName
   /** Own and edited content types. */
   types?: ItemType[]
 }

@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
 import { Download, Eye, EyeOff, FileSpreadsheet, GripVertical, Upload } from 'lucide-react-native'
-import type { AppData, CalendarMode, HomeSection, Lang, NavTab, Theme } from '../../lib/types'
+import type { AccentName, AppData, CalendarMode, HomeSection, Lang, NavTab, Theme } from '../../lib/types'
 import { longDate, today } from '../../lib/date'
 import { getLang, num, setLang, t, type TKey } from '../../lib/i18n'
 import { saveData, useStore } from '../../lib/store'
@@ -12,7 +12,7 @@ import { nextReminder, requestPermission, useNotifState } from '../../lib/notifi
 import { applyDirection } from '../../lib/direction'
 import { Btn, Card, HabitIcon, Hint, Label, Row, Tap, Toggle, Txt, haptic } from '../../ui/kit'
 import { useConfirm } from '../../ui/Confirm'
-import { useTheme } from '../../ui/theme'
+import { ACCENTS, useTheme } from '../../ui/theme'
 import { Group, OptionRow, PickRow } from '../../ui/rows'
 import { Page } from '../../ui/Page'
 import { HOME_SECTIONS, NAV_TABS, TAB_META, homeOrder, navTabs, routeOf } from '../../ui/nav'
@@ -49,8 +49,17 @@ function Appearance() {
   const { theme, haptics } = store.data.settings
   const set = (v: Theme) => store.setSettings({ theme: v })
   const on = haptics !== false
+  const { dark } = useTheme()
+  const accent = store.data.settings.accent ?? 'sage'
   return (
     <>
+      <Label>{t('mainColor')}</Label>
+      <Group style={{ marginTop: 0 }}>
+        {(Object.keys(ACCENTS) as AccentName[]).map((a) => (
+          <OptionRow key={a} stay label={t(('ac' + a[0].toUpperCase() + a.slice(1)) as TKey)} on={accent === a} onPress={() => store.setSettings({ accent: a })}
+            icon={<View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ACCENTS[a][dark ? 1 : 0].accent }} />} />
+        ))}
+      </Group>
       <Label>{t('theme')}</Label>
       <Group style={{ marginTop: 0 }}>
         {([['system', 'themeSystem'], ['light', 'themeLight'], ['dark', 'themeDark']] as [Theme, TKey][]).map(([v, k]) => <OptionRow key={v} stay label={t(k)} on={theme === v} onPress={() => set(v)} />)}

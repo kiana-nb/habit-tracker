@@ -21,7 +21,7 @@ void SplashScreen.preventAutoHideAsync()
 function Themed({ children }: { children: ReactNode }) {
   const { data } = useStore()
   useReminderSchedule(data)
-  return <ThemeProvider theme={data.settings.theme}>{children}</ThemeProvider>
+  return <ThemeProvider theme={data.settings.theme} accent={data.settings.accent}>{children}</ThemeProvider>
 }
 
 function Chrome() {
