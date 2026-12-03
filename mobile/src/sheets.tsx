@@ -457,7 +457,8 @@ export function ItemSheet({ item }: { item?: LibItem }) {
   const [due, setDue] = useState<string | undefined>(item?.dueDate)
   const shown = look({ kind, icon, categoryId }, store.data.categories)
   const hasParts = !!item?.parts?.length
-  const [custom, setCustom] = useState(() => !UNITS.includes(unit))
+  // A unit the user typed is kept when the type changes.
+  const custom = !!unit && !UNITS.includes(unit)
 
   const applyKind = (k: ItemKind) => {
     setKind(k)
@@ -515,13 +516,21 @@ export function ItemSheet({ item }: { item?: LibItem }) {
           <View style={{ marginTop: 8 }}>
           <Seg value={track} onChange={setTrack} options={[{ v: 'amount', label: t('libTrackAmount') }, { v: 'steps', label: t('libTrackSteps') }, { v: 'none', label: t('libTrackNone') }]} />
           {track === 'amount' && (
-            <View style={{ gap: 8, marginTop: 10 }}>
-              <Field inSheet keyboardType="number-pad" value={total} onChangeText={setTotal} placeholder={t('libTotalPh')} />
+            <View style={{ gap: 10, marginTop: 4 }}>
+              <Row gap={10} style={{ alignItems: 'flex-end' }}>
+                <View style={{ flex: 1 }}>
+                  <Label>{t('libTotal')}</Label>
+                  <Field inSheet keyboardType="number-pad" value={total} onChangeText={setTotal} placeholder="320" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Label>{t('libUnit')}</Label>
+                  <Field inSheet selectTextOnFocus value={unitLabel(unit)} onChangeText={setUnit} placeholder={t('libUnitPh')} />
+                </View>
+              </Row>
               <Chips>
-                {UNITS.map((u) => <Chip key={u} label={unitLabel(u)} on={!custom && unit === u} onPress={() => { setCustom(false); setUnit(u) }} />)}
-                <Chip label={t('libUnitCustom')} on={custom} onPress={() => { setCustom(true); setUnit('') }} />
+                {UNITS.map((u) => <Chip key={u} label={unitLabel(u)} on={unit === u} onPress={() => setUnit(u)} />)}
               </Chips>
-              {custom && <Field inSheet autoFocus={!unit} value={unit} onChangeText={setUnit} placeholder={t('libUnitPh')} />}
+              <Hint style={{ marginTop: 0 }}>{t('libUnitHint')}</Hint>
             </View>
           )}
           {track === 'steps' && (hasParts ? <Hint>{t('libStepsOnPage')}</Hint> : (
