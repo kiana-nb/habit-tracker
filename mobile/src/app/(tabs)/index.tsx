@@ -59,8 +59,10 @@ export default function Today() {
   const isGrid = view === 'grid'
   const span = view === 'day' || isGrid ? 1 : view === '3d' ? 3 : 7
   const days = Array.from({ length: span }, (_, i) => addDays(tday, i - span + 1))
-  const cellW = view === 'day' ? 46 : view === '3d' ? 40 : 28
-  const cellSize = view === 'week' ? 25 : 34
+  // A week does not fit beside the name, so it gets its own full-width line under it.
+  const stacked = view === 'week'
+  const cellW = view === 'day' ? 46 : 40
+  const cellStyle = stacked ? { flex: 1, alignItems: 'center' as const } : { width: cellW, alignItems: 'center' as const }
   const week = Array.from({ length: 7 }, (_, i) => addDays(tday, i - 6))
   const all = sortHabits(data.habits)
   const inCat = (id?: string) => !cat || id === cat
@@ -113,8 +115,8 @@ export default function Today() {
     const linked = data.items.filter((i) => i.habitIds?.includes(h.id))
     const due = isDue(h, tday)
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: active ? c.accent : c.line, marginBottom: 8, overflow: 'hidden', opacity: due ? 1 : 0.6, elevation: active ? 6 : 0 }}>
-        <Tap onPress={() => openHabit(h.id)} onLongPress={drag} delayLongPress={350} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10 }}>
+      <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: active ? c.accent : c.line, marginBottom: 8, overflow: 'hidden', opacity: due ? 1 : 0.6, elevation: active ? 6 : 0 }}>
+        <Tap onPress={() => openHabit(h.id)} onLongPress={drag} delayLongPress={350} style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10 }}>
           <Badge habit={h} size={42} />
           <View style={{ flex: 1 }}>
             <FadeText bg={c.card} w={600} size={15.5}>{h.name}</FadeText>
@@ -125,10 +127,10 @@ export default function Today() {
             <LinkedItems items={linked} logs={data.progress} cats={data.categories} />
           </View>
         </Tap>
-        <View style={{ flexDirection: 'row', paddingEnd: 6 }}>
+        <View style={stacked ? { flexDirection: 'row', paddingHorizontal: 6, paddingBottom: 10 } : { flexDirection: 'row', paddingEnd: 6 }}>
           {days.map((d, i) => (
-            <View key={i} style={{ width: cellW, alignItems: 'center' }}>
-              <DayCell habit={h} date={d} size={cellSize} count={data.checkIns[h.id]?.[toKey(d)] ?? 0} isToday={i === span - 1} onTap={() => tap(h, d)} />
+            <View key={i} style={cellStyle}>
+              <DayCell habit={h} date={d} size={34} count={data.checkIns[h.id]?.[toKey(d)] ?? 0} isToday={i === span - 1} onTap={() => tap(h, d)} />
             </View>
           ))}
         </View>
@@ -166,6 +168,23 @@ export default function Today() {
     </Row>
   )
 
+  const dayHeads = (
+    <View style={{ flexDirection: 'row', paddingEnd: stacked ? 0 : 6 }}>
+      {days.map((d, i) => {
+        const isT = i === span - 1
+        return (
+          <View key={i} style={cellStyle}>
+            <Txt size={10.5} color={isT ? c.accentInk : c.muted} w={isT ? 700 : 500} numberOfLines={1} style={{ textAlign: 'center' }}>
+              {isT && !stacked ? t('today') : weekdayShort(d)}
+            </Txt>
+            <Txt size={13} w={700} color={isT ? c.accentInk : c.ink2} style={{ textAlign: 'center' }}>{dayNum(d, cal)}</Txt>
+            {cal === 'both' && <Txt size={9} color={c.muted} style={{ textAlign: 'center' }}>{gregDayNum(d)}</Txt>}
+          </View>
+        )
+      })}
+    </View>
+  )
+
   const sections: Record<HomeSection, React.ReactNode> = {
     habits: (
       <View key="habits">
@@ -175,23 +194,9 @@ export default function Today() {
             <Txt size={13} color={c.muted}>{viewLabel(view)}</Txt>
             <ChevronDown size={14} color={c.muted} />
           </Tap>
-          {!isGrid && (
-            <View style={{ flexDirection: 'row', paddingEnd: 6 }}>
-              {days.map((d, i) => {
-                const isT = i === span - 1
-                return (
-                  <View key={i} style={{ width: cellW, alignItems: 'center' }}>
-                    <Txt size={10.5} color={isT ? c.accentInk : c.muted} w={isT ? 700 : 500} numberOfLines={1} style={{ textAlign: 'center' }}>
-                      {isT && view !== 'week' ? t('today') : view === 'week' ? weekdayName(d.getDay(), 'narrow') : weekdayShort(d)}
-                    </Txt>
-                    <Txt size={13} w={700} color={isT ? c.accentInk : c.ink2} style={{ textAlign: 'center' }}>{dayNum(d, cal)}</Txt>
-                    {cal === 'both' && <Txt size={9} color={c.muted} style={{ textAlign: 'center' }}>{gregDayNum(d)}</Txt>}
-                  </View>
-                )
-              })}
-            </View>
-          )}
+          {!isGrid && !stacked && dayHeads}
         </Row>
+        {stacked && <View style={{ paddingHorizontal: 6.5, marginBottom: 8 }}>{dayHeads}</View>}
         {all.length === 0 && (
           <Tap onPress={() => open(HabitSheet, { categoryId: cat ?? undefined })} style={{ padding: 22, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: c.line2, alignItems: 'center' }}>
             <Txt color={c.muted}>{t('empty')}</Txt>
@@ -252,7 +257,7 @@ export default function Today() {
         ))}
         <Row style={{ backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: c.line, paddingStart: 12 }}>
           <Plus size={18} color={c.muted} />
-          <Field value={quick} onChangeText={setQuick} placeholder={t('taskQuickPh')} onSubmitEditing={addQuick} returnKeyType="done" submitBehavior="submit"
+          <Field value={quick} onChangeText={setQuick} placeholder={t('taskTodayPh')} onSubmitEditing={addQuick} returnKeyType="done" submitBehavior="submit"
             style={{ flex: 1, borderWidth: 0, backgroundColor: 'transparent' }} />
           {!!quick.trim() && <Chip on label={t('taskAdd')} onPress={addQuick} style={{ marginEnd: 8 }} />}
         </Row>
