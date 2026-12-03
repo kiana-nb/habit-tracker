@@ -233,3 +233,24 @@ Scene: <one of the lines below>
 2. A cozy windowsill with plants, a teacup, stacked books and warm light.
 3. A quiet night sky in lavender and deep blue over dark hills, with a crescent moon and tiny stars.
 4. A pond with lotus flowers and lily pads, soft reflections.
+
+## App logo
+
+Same reference image. Save the chosen result as `mockups/pixel-raw/profile/logo.png`.
+
+```
+Use the attached image as the style reference: the same cozy pixel art, outlines, shading and soft sage, cream,
+warm wood, pale pink and lavender palette.
+
+Design an app icon for a calm habit tracker. Make 4 different options on a 2 x 2 sheet:
+1 a small sprout with two leaves growing from a pot, 2 a pink lotus, 3 a sprout whose leaves form a check mark,
+4 a teacup with a leaf and a tiny sparkle.
+
+Each option is one simple bold object, instantly readable when tiny: few details, chunky pixels, strong silhouette.
+Centred on a flat solid background (soft cream or sage), the object filling only the middle 60 percent so nothing
+is lost when the icon is cropped to a circle or rounded square. Square, no text, no letters, no frame, no rounded
+corners drawn in the image.
+```
+
+After picking one: `Make option <n> alone as a 1024 x 1024 image, same design, flat background.` and then
+`Now the same object alone on a fully transparent background.` (Android needs the two layers apart.)
