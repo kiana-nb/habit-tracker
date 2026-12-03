@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Image, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import {
@@ -16,6 +16,7 @@ import {
 } from './ui/kit'
 import { SheetHead, useCloseSheet, useFullSheet, useOpenSheet } from './ui/Sheet'
 import { Group, NameField, OptionRow, PickRow, RowChevron, useRowBg } from './ui/rows'
+import { Avatar } from './ui/Avatar'
 import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
@@ -497,10 +498,9 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const [groups, setGroups] = useState(1)
   const [per, setPer] = useState(10)
   const [status, setStatus] = useState<ItemStatus>(item?.status ?? (forHabit ? 'doing' : 'someday'))
-  const [icon, setIcon] = useState<string | undefined>(item?.icon)
+  const [icon, setIcon] = useState<string | undefined>(item?.photo ? 'p:' + item.photo : item?.icon)
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
   const [due, setDue] = useState<string | undefined>(item?.dueDate)
-  const [photo, setPhoto] = useState(item?.photo)
   const [confirmDel, setConfirmDel] = useState(false)
   const [color, setColor] = useState(item?.color)
   const shown = look({ kind, icon, color, categoryId }, store.data.categories)
@@ -522,7 +522,7 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const save = () => {
     if (!finalTitle) return
     const base: Partial<LibItem> & Pick<LibItem, 'title'> = {
-      id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, color, categoryId, status, dueDate: status === 'someday' ? due : undefined, photo,
+      id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, color, categoryId, status, dueDate: status === 'someday' ? due : undefined, photo: undefined,
     }
     let it: Partial<LibItem> & Pick<LibItem, 'title'>
     if (track === 'amount') it = { ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit: unit.trim(), parts: undefined }
@@ -613,15 +613,7 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
           <ColorRow value={shown.color} onChange={setColor} />
         </PickRow>
         <CategoryRow value={categoryId} onChange={setCategoryId} />
-        <Tap onPress={() => void pickPhoto([1, 1]).then((u) => u && setPhoto(u))}>
-          <Row style={{ minHeight: 48, paddingHorizontal: 14 }}>
-            <Txt style={{ flex: 1 }}>{t('photo')}</Txt>
-            {photo ? <Image source={{ uri: photo }} style={{ width: 30, height: 30, borderRadius: 7 }} /> : <Txt color={c.muted}>{t('rowNone')}</Txt>}
-            <RowChevron />
-          </Row>
-        </Tap>
       </Group>
-      {!!photo && <Btn kind="ghostDanger" label={t('removePhoto')} onPress={() => setPhoto(undefined)} />}
 
       <Btn style={{ marginTop: 20 }} label={editing ? t('saveChanges') : t('libSave')} disabled={!finalTitle} onPress={save} />
       {editing && <Btn kind="ghostDanger" label={confirmDel ? t('deleteSure') : t('swipeDelete')} onPress={() => {
@@ -707,19 +699,8 @@ export function LogSheet({ itemId }: { itemId: string }) {
           <View style={{ marginTop: 12 }}>
             <Seg value={mode} onChange={(m) => { setMode(m); setVal(m === 'set' ? String(p.done) : '') }} options={[{ v: 'add', label: t('libLogAdd') }, { v: 'set', label: t('libLogSet') }]} />
           </View>
-          <Row style={{ marginTop: 12 }}>
-            <Stepper value={n} min={0} max={100000} onChange={(v) => setVal(String(v))} />
-            <Field inSheet keyboardType="number-pad" value={val} onChangeText={setVal} placeholder="0" style={{ flex: 1, textAlign: 'center', fontSize: 20 }} />
-            <Txt color={c.muted}>{unitLabel(unit)}</Txt>
-          </Row>
-          {mode === 'add' && (
-            <View style={{ marginTop: 10 }}>
-              <Chips>
-                {(QUICK[unit] ?? [1, 5, 10]).map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => setVal(String(n + q))} />)}
-                {remaining ? <Chip label={t('libToEnd', { n: remaining })} onPress={() => setVal(String(remaining))} /> : null}
-              </Chips>
-            </View>
-          )}
+          <AmountInput value={val} onChange={setVal} unit={unit}
+            quick={mode === 'add' && remaining ? <Chip label={t('libToEnd', { n: remaining })} onPress={() => setVal(String(remaining))} /> : null} />
           {mode === 'add' && n > 0 && item.total ? <Hint>{t('libAfter', { a: Math.min(after, item.total), b: item.total })}</Hint> : null}
           <Field inSheet value={note} onChangeText={setNote} placeholder={t('libNoteOpt')} style={{ marginTop: 10 }} />
           <Btn style={{ marginTop: 16 }} label={t('libSave')} disabled={mode === 'add' ? n <= 0 : val === ''} onPress={save} />
@@ -845,6 +826,35 @@ export function TypeSheet() {
   return <View><SheetHead title={t('newType')} /><TypeForm /></View>
 }
 
+/** The one way to enter an amount: round minus and plus either side of a large number, unit under it, quick adds below. */
+function AmountInput({ value, onChange, unit, quick }: { value: string; onChange: (v: string) => void; unit: string; quick?: ReactNode }) {
+  const { c } = useTheme()
+  const n = Math.round(Number(value)) || 0
+  const round = (Icon: typeof Plus, off: boolean, to: number) => (
+    <Tap disabled={off} onPress={() => { haptic('select'); onChange(String(to)) }} style={{ width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentSoft, opacity: off ? 0.4 : 1, marginBottom: 22 }}>
+      <Icon size={22} color={c.accentInk} />
+    </Tap>
+  )
+  return (
+    <View>
+      <Row gap={16} style={{ marginTop: 14 }}>
+        {round(Minus, n <= 0, Math.max(0, n - 1))}
+        <View style={{ flex: 1, gap: 4 }}>
+          <Field inSheet keyboardType="number-pad" value={value} onChangeText={onChange} placeholder={num(0)} style={{ textAlign: 'center', fontSize: 34, paddingVertical: 8, borderWidth: 0 }} />
+          <Txt size={12.5} color={c.muted} style={{ textAlign: 'center' }}>{unitLabel(unit)}</Txt>
+        </View>
+        {round(Plus, false, n + 1)}
+      </Row>
+      <View style={{ marginTop: 12, alignItems: 'center' }}>
+        <Chips>
+          {(QUICK[unit] ?? [1, 5, 10]).map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => onChange(String(n + q))} />)}
+          {quick}
+        </Chips>
+      </View>
+    </View>
+  )
+}
+
 /* ------------------------------------------------------- measurable habit */
 
 /** "How much today?": adds to a measurable habit and, if picked, moves one of its books along. */
@@ -866,12 +876,6 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const [val, setVal] = useState('')
   if (!habit) return null
   const unit = habit.unit ?? ''
-  // Round buttons on either side of the number, as on iOS.
-  const round = (Icon: typeof Plus, off: boolean, onPress: () => void) => (
-    <Tap disabled={off} onPress={() => { haptic('select'); onPress() }} style={{ width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentSoft, opacity: off ? 0.4 : 1, marginBottom: 22 }}>
-      <Icon size={22} color={c.accentInk} />
-    </Tap>
-  )
   const have = data.checkIns[habitId]?.[date] ?? 0
   const n = Math.round(Number(val)) || 0
   const target = content.find((i) => i.id === itemId)
@@ -917,17 +921,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
           </Group>
         </>
       )}
-      <Row gap={16} style={{ marginTop: 14 }}>
-        {round(Minus, n <= 0, () => setVal(String(Math.max(0, n - 1))))}
-        <View style={{ flex: 1, gap: 4 }}>
-          <Field inSheet keyboardType="number-pad" value={val} onChangeText={setVal} placeholder={num(0)} style={{ textAlign: 'center', fontSize: 34, paddingVertical: 8, borderWidth: 0 }} />
-          <Txt size={12.5} color={c.muted} style={{ textAlign: 'center' }}>{unitLabel(unit)}</Txt>
-        </View>
-        {round(Plus, false, () => setVal(String(n + 1)))}
-      </Row>
-      <View style={{ marginTop: 12, alignItems: 'center' }}>
-        <Chips>{(QUICK[unit] ?? [1, 5, 10]).map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => setVal(String(n + q))} />)}</Chips>
-      </View>
+      <AmountInput value={val} onChange={setVal} unit={unit} />
       <Btn style={{ marginTop: 16 }} label={target ? t('saveTo', { name: target.title }) : t('libSave')} disabled={n <= 0} onPress={save} />
       {have > 0 && <Btn kind="ghostDanger" label={t('clearDay')} onPress={() => { store.addCount(habitId, date, -have); close() }} />}
     </View>
@@ -984,10 +978,12 @@ export function ProfileSheet() {
       <NameField value={name} onChangeText={setName} placeholder={t('profileName')} />
       <NameField value={bio} onChangeText={setBio} placeholder={t('profileBio')} />
       <Group>
-        {photoRow(t('avatar'), avatar, [1, 1], setAvatar)}
+        <PickRow label={t('avatar')} end={<Avatar value={avatar} size={32} />}>
+          <IconPicker value={avatar} onChange={(i) => i && setAvatar(i)} />
+        </PickRow>
         {photoRow(t('cover'), cover, [2, 1], setCover)}
       </Group>
-      {(!!avatar || !!cover) && <Btn kind="ghostDanger" label={t('removePhoto')} onPress={() => { setAvatar(undefined); setCover(undefined) }} />}
+      {!!cover && <Btn kind="ghostDanger" label={t('removePhoto')} onPress={() => setCover(undefined)} />}
       <Btn style={{ marginTop: 20 }} label={t('saveChanges')} onPress={() => { store.setSettings({ profile: { name: name.trim() || undefined, bio: bio.trim() || undefined, avatar, cover } }); close() }} />
     </View>
   )

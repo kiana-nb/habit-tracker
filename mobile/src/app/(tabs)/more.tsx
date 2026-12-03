@@ -17,6 +17,7 @@ import { Swipe } from '../../ui/Swipe'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Heatmap } from '../../ui/Heatmap'
 import { Bar, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
+import { Avatar } from '../../ui/Avatar'
 import { ItemSheet, ProfileSheet, TypeSheet } from '../../sheets'
 
 type Tab = 'wall' | 'later' | 'record'
@@ -53,13 +54,14 @@ export default function Me() {
   const picture = (it: LibItem, height: number, tag?: string) => {
     const l = look(it, data.categories)
     const pr = progressOf(it, data.progress)
+    const photo = l.icon.startsWith('p:') ? l.icon.slice(2) : undefined
     // The tall wall tiles have room for the numbers; the small grid keeps the title and bar.
     const roomy = height >= 150
     const sub = amountText(it, pr) || (tag ?? kindLabel(it.kind))
     return (
       <Tap key={it.id} onPress={() => openItem(it.id)} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 0.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
-        {it.photo
-          ? <Image source={{ uri: it.photo }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} resizeMode="cover" />
+        {photo
+          ? <Image source={{ uri: photo }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} resizeMode="cover" />
           : (
             <>
               <Tile color={l.color} size={roomy ? 60 : 44} icon={<HabitIcon icon={l.icon} size={roomy ? 34 : 24} color={l.color} />} />
@@ -68,7 +70,7 @@ export default function Me() {
               {pr.pct !== null && it.status !== 'done' && <View style={{ alignSelf: 'stretch', paddingHorizontal: 6 }}><Bar pct={pr.pct} color={l.color} /></View>}
             </>
           )}
-        {(!!it.photo) && (
+        {!!photo && (
           <View style={{ position: 'absolute', bottom: 6, start: 6, maxWidth: '90%', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: c.card + 'd9' }}>
             <Txt size={10.5} numberOfLines={1}>{pr.pct !== null ? `${it.title} · ${pctText(pr.pct)}` : it.title}</Txt>
           </View>
@@ -130,7 +132,7 @@ export default function Me() {
 
       <View style={{ alignItems: 'center', marginTop: -46, paddingHorizontal: 20, gap: 4 }}>
         <Tap onPress={() => open(ProfileSheet, {})} style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 4, borderColor: c.bg, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {profile.avatar ? <Image source={{ uri: profile.avatar }} style={{ width: '100%', height: '100%' }} /> : <HabitIcon icon={spriteId('tea')} size={56} />}
+          <Avatar value={profile.avatar} size={84} />
         </Tap>
         <Txt w={700} size={21}>{profile.name || t('meTab')}</Txt>
         {!!profile.bio && <Txt size={13.5} color={c.ink2} style={{ textAlign: 'center' }}>{profile.bio}</Txt>}

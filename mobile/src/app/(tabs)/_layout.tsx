@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Image, Keyboard, View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Plus } from 'lucide-react-native'
@@ -9,6 +9,7 @@ import { toKey, today } from '../../lib/date'
 import { useStore } from '../../lib/store'
 import { useTheme } from '../../ui/theme'
 import { Tap, Txt, haptic } from '../../ui/kit'
+import { Avatar } from '../../ui/Avatar'
 import { useOpenSheet } from '../../ui/Sheet'
 import { getUi } from '../../ui/uiState'
 import { AddChooser, ReminderSheet } from '../../sheets'
@@ -57,8 +58,8 @@ function TabBar({ state, navigateToTab }: any) {
         const col = on ? c.accentInk : c.muted
         return (
           <Tap key={id} onPress={() => go(id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 6, gap: 3 }}>
-            {id === 'more' && avatar
-              ? <Image source={{ uri: avatar }} style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 1.5 : 0, borderColor: c.accent }} />
+            {id === 'more'
+              ? <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 1.5 : 0, borderColor: c.accent }}><Avatar value={avatar} size={on ? 19 : 22} /></View>
               : <I size={22} color={col} strokeWidth={on ? 2.2 : 1.8} />}
             <Txt size={10} w={on ? 700 : 500} color={col} numberOfLines={1} style={{ textAlign: 'center' }}>{t(k)}</Txt>
           </Tap>

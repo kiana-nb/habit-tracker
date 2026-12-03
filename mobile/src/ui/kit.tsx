@@ -18,6 +18,7 @@ import { Swipe } from './Swipe'
 import { isDue, restReason } from '../lib/date'
 import { HABIT_EMOJIS, HABIT_SPRITE_GROUPS, iconId, spriteId } from '../lib/icons'
 import { SPRITES } from '../lib/sprites'
+import { pickPhoto } from '../lib/photo'
 import { hapticsOn } from '../lib/hapticsSetting'
 import { R, useTheme } from './theme'
 
@@ -220,6 +221,11 @@ export const HABIT_LINE: Record<string, LucideIcon> = {
 }
 
 export function HabitIcon({ icon, size = 22, color }: { icon: string; size?: number; color?: string }) {
+  // A picture of the user's own, stored like any other icon.
+  if (icon.startsWith('p:')) {
+    const s = Math.round(size * 1.9)
+    return <Image source={{ uri: icon.slice(2) }} style={{ width: s, height: s, borderRadius: s * 0.28 }} />
+  }
   if (icon.startsWith('s:')) {
     const s = Math.round(size * 1.35)
     const src = SPRITES[icon.slice(2)] ?? SPRITES.plant
@@ -323,8 +329,8 @@ export function FillGrid({ children, min = 46, gap = 7, style }: { children: (si
   )
 }
 
-type IconTab = 'pixel' | 'icons' | 'emojis'
-const tabOf = (icon?: string): IconTab => (!icon || icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : 'emojis')
+type IconTab = 'pixel' | 'icons' | 'emojis' | 'photo'
+const tabOf = (icon?: string): IconTab => (!icon || icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : icon.startsWith('p:') ? 'photo' : 'emojis')
 
 /** Icon chooser shared by habits, tasks and library items: pixel sprites (by group), line icons or emoji. */
 export function IconPicker({ value, onChange, color, allowNone }: {
@@ -347,16 +353,17 @@ export function IconPicker({ value, onChange, color, allowNone }: {
   }
   // Swiping the grid walks every page in order: each pixel group, then line icons, then emojis.
   const step = (by: 1 | -1) => {
-    const page = tab === 'pixel' ? group : tab === 'icons' ? groups.length : groups.length + 1
-    const next = Math.max(0, Math.min(groups.length + 1, page + by))
-    if (next < groups.length) { setTab('pixel'); setGroup(next) } else setTab(next === groups.length ? 'icons' : 'emojis')
+    const rest: IconTab[] = ['icons', 'emojis', 'photo']
+    const page = tab === 'pixel' ? group : groups.length + rest.indexOf(tab)
+    const next = Math.max(0, Math.min(groups.length + rest.length - 1, page + by))
+    if (next < groups.length) { setTab('pixel'); setGroup(next) } else setTab(rest[next - groups.length])
   }
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginTop: 12, marginBottom: 8 }}>
         <Txt size={12.5} w={600} color={c.muted}>{t('icon')}</Txt>
-        <View style={{ width: 210 }}>
-          <Seg small value={tab} onChange={setTab} options={[{ v: 'pixel', label: t('pixelArt') }, { v: 'icons', label: t('icons') }, { v: 'emojis', label: t('emojis') }]} />
+        <View style={{ width: 260 }}>
+          <Seg small value={tab} onChange={setTab} options={[{ v: 'pixel', label: t('pixelArt') }, { v: 'icons', label: t('icons') }, { v: 'emojis', label: t('emojis') }, { v: 'photo', label: t('photo') }]} />
         </View>
       </Row>
       {tab === 'pixel' && (
@@ -368,6 +375,12 @@ export function IconPicker({ value, onChange, color, allowNone }: {
         </View>
       )}
       <Swipe onStep={step}>
+      {tab === 'photo' ? (
+        <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
+          {value?.startsWith('p:') && <Image source={{ uri: value.slice(2) }} style={{ width: 96, height: 96, borderRadius: 24 }} />}
+          <Btn kind="soft" label={t('choosePhoto')} onPress={() => void pickPhoto([1, 1]).then((u) => u && onChange('p:' + u))} />
+        </View>
+      ) : (
       <FillGrid>
         {(side) => (
           <>
@@ -376,6 +389,7 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           </>
         )}
       </FillGrid>
+      )}
       </Swipe>
     </View>
   )
