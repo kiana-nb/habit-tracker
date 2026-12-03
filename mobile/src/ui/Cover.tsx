@@ -21,7 +21,7 @@ export function DefaultCover() {
         {glow('b', '#f5b7a0', '90%', '0%', '65%', 0.6 * k)}
         {glow('d', '#a9c4f0', '65%', '85%', '60%', 0.45 * k)}
         <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0.55" stopColor={c.bg} stopOpacity={0} />
+          <Stop offset="0.78" stopColor={c.bg} stopOpacity={0} />
           <Stop offset="1" stopColor={c.bg} stopOpacity={1} />
         </LinearGradient>
       </Defs>

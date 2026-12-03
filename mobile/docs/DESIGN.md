@@ -74,6 +74,8 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   is real dragging (the `reorder` screen), never "move up / down" steps.
 - **Pictures:** every Look picker (habit, task, item, type, avatar) offers pixel art, line icons, emoji and
   the user's own photo (`p:` icons).
+- **Profile header:** the avatar straddles the cover edge, half on it and half below. The default cover fades
+  only in its bottom quarter, so its visible edge sits where a photo cover ends; judge the position with both.
 - **Avatar:** icons are shown large with no circle or backing, wherever the avatar appears; only photos are
   cropped round.
 - **Placeholders** follow Apple: soft gradients in the theme colours, no drawn illustrations.
