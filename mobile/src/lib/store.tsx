@@ -1,7 +1,7 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { AppData, Category, Habit, JournalEntry, Lang, LibItem, Reminder } from './types'
-import { leaves, progressOf } from './library'
+import { leaves, progressOf, setItemTypes } from './library'
 import { addDays, diffDays, fromKey, isDue, toKey, today } from './date'
 import { getLang, setLang, t } from './i18n'
 import { setHapticsOn } from './hapticsSetting'
@@ -332,6 +332,7 @@ const Ctx = createContext<Store | null>(null)
 export function StoreProvider({ initial, children }: { initial: AppData; children: ReactNode }) {
   const store = useStoreState(initial)
   setLang(store.data.settings.lang)
+  setItemTypes(store.data.settings.types)
   setHapticsOn(store.data.settings.haptics !== false)
   return createElement(Ctx.Provider, { value: store }, children)
 }

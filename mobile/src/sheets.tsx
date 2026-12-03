@@ -5,12 +5,12 @@ import {
   Bell, CalendarDays, Check, Flame, Library as LibraryIcon, ListTodo, Moon, NotebookPen, Play, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react-native'
 import type { Category, Habit, HomeView, ItemKind, ItemStatus, ItemUnit, LibItem, Part, Priority, Reminder, ReminderRepeat, Schedule } from './lib/types'
-import { addDays, diffDays, fromKey, longDate, scheduleLabel, shortDate, toKey, today, weekdayName } from './lib/date'
+import { addDays, diffDays, fromKey, longDate, resume, scheduleLabel, shortDate, toKey, today, weekdayName } from './lib/date'
 import { digits, num, t, type TKey } from './lib/i18n'
 import { HABIT_SPRITES, spriteId } from './lib/icons'
 import { SPRITES } from './lib/sprites'
 import { uid, useStore, type Store } from './lib/store'
-import { KIND_UNIT, KINDS, UNITS, guessKind, hostOf, leaves, looksLikeUrl, normUrl, progressOf, togglePart } from './lib/library'
+import { KINDS, UNITS, guessKind, hostOf, leaves, looksLikeUrl, normUrl, progressOf, savedType, togglePart, trackFor, typeIds, unitOf } from './lib/library'
 import {
   Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Toggle, Txt, haptic,
 } from './ui/kit'
@@ -19,7 +19,7 @@ import { Group, NameField, OptionRow, PickRow, useRowBg } from './ui/rows'
 import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
-import { Bar, ItemTile, KIND_SPRITE, KIND_TRACK, amountText, kindLabel, look, trackOf, unitLabel, type Track } from './ui/libui'
+import { Bar, ItemTile, amountText, kindLabel, look, spriteOf, trackOf, unitLabel, type Track } from './ui/libui'
 
 // Muted, earthy colours that sit well next to the sage accent and the pixel sprites.
 export const COLORS = ['#8fae84', '#6fa3a0', '#7f9cc2', '#a092c4', '#d4919c', '#d39b76', '#c9a85c', '#9a958c']
@@ -56,6 +56,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
 }) {
   useFullSheet()
   const store = useStore()
+  const [parked, setParked] = useState(!!habit?.later)
   const close = useCloseSheet()
   const { c } = useTheme()
   const rowBg = useRowBg()
@@ -92,6 +93,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   const save = () => {
     if (!name.trim()) return
     const id = store.upsertHabit({ id: habit?.id, name: name.trim(), icon, color, priority, note, unit: measurable ? unit.trim() || 'page' : undefined,
+      ...(parked ? { later: habit?.later ?? toKey(today()) } : habit?.later ? resume(habit) : {}),
       // A measurable habit's target is its count per day.
       schedule: measurable ? { ...schedule, timesPerDay: Math.max(1, Math.round(Number(target)) || 1) } : schedule, reminders: remOn ? reminders : [], categoryId, linkJournal, ...(!habit && startDate ? { startDate } : {}) })
     if (forItem) store.toggleLink(forItem, 'habit', id, true)
@@ -187,6 +189,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
       </Group>
 
       <Group>
+        <SwitchRow icon={<Moon size={16} color={c.muted} />} label={t('parkHabit')} value={parked} onChange={setParked} />
         {schedule.type !== 'weekdays' && (
           <PickRow label={t('restDays')} value={restDays.length ? SAT_FIRST.filter((d) => restDays.includes(d)).map((d) => weekdayName(d, 'narrow')).join(' ') : t('rowNone')}>
             <Row gap={5} style={{ marginTop: 8 }}>{SAT_FIRST.map((d) => wdButton(d, restDays.includes(d), () => toggleRest(d), restDays.includes(d) ? <Moon size={14} color={c.onAccent} /> : undefined))}</Row>
@@ -465,7 +468,7 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const [url, setUrl] = useState(item?.url ?? '')
   const [kind, setKind] = useState<ItemKind>(item?.kind ?? 'book')
   const [kindTouched, setKindTouched] = useState(editing)
-  const [track, setTrack] = useState<Track>(item ? trackOf(item) : KIND_TRACK.book)
+  const [track, setTrack] = useState<Track>(item ? trackOf(item) : trackFor('book'))
   const [total, setTotal] = useState(item?.total ? String(item.total) : '')
   const [unit, setUnit] = useState<ItemUnit>(item?.unit ?? store.data.habits.find((h) => h.id === forHabit)?.unit ?? 'page')
   const [groups, setGroups] = useState(1)
@@ -482,8 +485,10 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
 
   const applyKind = (k: ItemKind) => {
     setKind(k)
-    if (!hasParts) setTrack(KIND_TRACK[k])
-    if (KIND_UNIT[k] && !custom) setUnit(KIND_UNIT[k]!)
+    if (!hasParts) setTrack(trackFor(k))
+    // A unit typed here is kept; a type with its own unit brings it along.
+    const u = unitOf(k)
+    if (u && (!custom || savedType(k)?.unit)) setUnit(u)
   }
   const guess = (v: string) => { const g = guessKind(v); if (g && !kindTouched) applyKind(g) }
   const onTitle = (v: string) => { if (looksLikeUrl(v)) { setUrl(normUrl(v)); setTitle(''); guess(v) } else setTitle(v) }
@@ -530,8 +535,11 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
       <Group>
         <PickRow label={t('rowType')} value={kindLabel(kind)}>
           <Group>
-            {KINDS.map((k) => <OptionRow key={k} label={kindLabel(k)} on={kind === k} onPress={() => { setKindTouched(true); applyKind(k) }} icon={<HabitIcon icon={KIND_SPRITE[k]} size={18} />} />)}
+            {typeIds().map((k) => <OptionRow key={k} label={kindLabel(k)} on={kind === k} onPress={() => { setKindTouched(true); applyKind(k) }} icon={<HabitIcon icon={spriteOf(k)} size={18} />} />)}
           </Group>
+        </PickRow>
+        <PickRow label={t('newType')}>
+          <TypeForm onSaved={(k) => { setKindTouched(true); applyKind(k) }} />
         </PickRow>
         <PickRow label={t('libTrack')} value={trackText}>
           <View style={{ marginTop: 8 }}>
@@ -727,6 +735,59 @@ export function LinkPicker({ itemId }: { itemId: string }) {
 
 export type { Category }
 
+/* ----------------------------------------------------------- content types */
+
+/** Name, icon and unit of a content type; editing a built-in one only stores what changed. */
+export function TypeForm({ id, onSaved }: { id?: ItemKind; onSaved?: (id: ItemKind) => void }) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const types = store.data.settings.types ?? []
+  const [name, setName] = useState(id ? kindLabel(id) : '')
+  const [icon, setIcon] = useState(id ? spriteOf(id) : spriteId('puzzle'))
+  const [unit, setUnit] = useState<ItemUnit>(id ? unitOf(id) ?? '' : '')
+  const builtIn = !!id && KINDS.includes(id)
+  const save = () => {
+    if (!name.trim()) return
+    const key = id ?? uid()
+    const old = types.find((x) => x.id === key)
+    const next = {
+      id: key,
+      // An untouched built-in name keeps following the app's language.
+      name: builtIn && !old?.name && name.trim() === kindLabel(key) ? undefined : name.trim(),
+      icon,
+      unit: builtIn && old?.unit === undefined && unit === (unitOf(key) ?? '') ? undefined : unit.trim(),
+    }
+    store.setSettings({ types: old ? types.map((x) => (x.id === key ? next : x)) : [...types, next] })
+    haptic('done')
+    onSaved?.(key)
+    close()
+  }
+  return (
+    <View>
+      <NameField autoFocus={!id} value={name} onChangeText={setName} placeholder={t('typeName')} />
+      <Group>
+        <PickRow label={t('icon')} end={<HabitIcon icon={icon} size={22} />}>
+          <IconPicker value={icon} onChange={(i) => i && setIcon(i)} />
+        </PickRow>
+        <PickRow label={t('libUnit')} value={unitLabel(unit) || t('noUnit')}>
+          <Group>
+            <OptionRow label={t('noUnit')} on={!unit} onPress={() => setUnit('')} />
+            {UNITS.map((u) => <OptionRow key={u} label={unitLabel(u)} on={unit === u} onPress={() => setUnit(u)} />)}
+          </Group>
+          <Field inSheet value={UNITS.includes(unit) ? '' : unit} onChangeText={setUnit} placeholder={t('libUnitPh')} style={{ marginTop: 10 }} />
+        </PickRow>
+      </Group>
+      <Btn style={{ marginTop: 20 }} label={t('libSave')} disabled={!name.trim()} onPress={save} />
+      {!!id && !builtIn && <Btn kind="ghostDanger" label={t('swipeDelete')} onPress={() => { store.setSettings({ types: types.filter((x) => x.id !== id) }); close() }} />}
+    </View>
+  )
+}
+
+export function TypeSheet() {
+  useFullSheet()
+  return <View><SheetHead title={t('newType')} /><TypeForm /></View>
+}
+
 /* ------------------------------------------------------- measurable habit */
 
 /** "How much today?": adds to a measurable habit and, if picked, moves one of its books along. */
@@ -735,10 +796,12 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const close = useCloseSheet()
   const { data } = store
   const habit = data.habits.find((h) => h.id === habitId)
-  // Only content measured in the same unit can advance with the habit.
-  const content = data.items.filter((i) => i.status === 'doing' && i.habitIds?.includes(habitId) && trackOf(i) === 'amount' && i.unit === habit?.unit)
-  const last = [...data.progress].sort((a, b) => b.at - a.at).find((l) => content.some((i) => i.id === l.itemId))
-  const [itemId, setItemId] = useState<string | undefined>(last?.itemId ?? content[0]?.id)
+  // Only things measured in the same unit can advance with the habit; linked ones come first.
+  const isLinked = (i: LibItem) => !!i.habitIds?.includes(habitId)
+  const content = data.items.filter((i) => i.status === 'doing' && trackOf(i) === 'amount' && i.unit === habit?.unit).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
+  const linked = content.filter(isLinked)
+  const last = [...data.progress].sort((a, b) => b.at - a.at).find((l) => linked.some((i) => i.id === l.itemId))
+  const [itemId, setItemId] = useState<string | undefined>(last?.itemId ?? linked[0]?.id)
   const [val, setVal] = useState('')
   if (!habit) return null
   const unit = habit.unit ?? ''
@@ -747,7 +810,10 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const save = () => {
     if (n <= 0) return
     store.addCount(habitId, date, n)
-    if (itemId) store.logProgress(itemId, 'add', n, { date })
+    if (itemId) {
+      store.logProgress(itemId, 'add', n, { date })
+      store.toggleLink(itemId, 'habit', habitId, true)
+    }
     haptic('done')
     close()
   }
@@ -767,7 +833,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
         <>
           <Label>{t('whichContent')}</Label>
           <Group style={{ marginTop: 0 }}>
-            {content.map((i) => <OptionRow key={i.id} stay label={i.title} on={itemId === i.id} onPress={() => setItemId(i.id)} />)}
+            {content.map((i) => <OptionRow key={i.id} stay label={`${i.title} · ${amountText(i, progressOf(i, data.progress))}`} on={itemId === i.id} onPress={() => setItemId(i.id)} />)}
             <OptionRow stay label={t('noContent')} on={!itemId} onPress={() => setItemId(undefined)} />
           </Group>
         </>

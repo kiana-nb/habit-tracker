@@ -10,13 +10,15 @@ import { saveData, useStore } from '../../lib/store'
 import { exportCSV, exportJSON, pickImport } from '../../lib/backup'
 import { nextReminder, requestPermission, useNotifState } from '../../lib/notifications'
 import { applyDirection } from '../../lib/direction'
-import { Btn, Card, Hint, Label, Row, Tap, Toggle, Txt, haptic } from '../../ui/kit'
+import { Btn, Card, HabitIcon, Hint, Label, Row, Tap, Toggle, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
-import { Group, OptionRow } from '../../ui/rows'
+import { Group, OptionRow, PickRow } from '../../ui/rows'
 import { Page } from '../../ui/Page'
 import { HOME_SECTIONS, NAV_TABS, TAB_META, homeOrder, navTabs, routeOf } from '../../ui/nav'
 import { SECTION_TITLE, type SettingsSection } from '../../ui/settingsSections'
-import { CategoriesPanel } from '../../sheets'
+import { CategoriesPanel, TypeForm } from '../../sheets'
+import { typeIds, unitOf } from '../../lib/library'
+import { kindLabel, spriteOf, unitLabel } from '../../ui/libui'
 
 const HOME_LABEL: Record<HomeSection, TKey> = { habits: 'myHabits', journal: 'journal', continue: 'libContinue', tasks: 'tasksToday' }
 
@@ -33,6 +35,7 @@ export default function Settings() {
     navbar: <NavOrderPanel />,
     today: <HomeOrderPanel />,
     categories: <Panel><CategoriesPanel /></Panel>,
+    types: <TypesPanel />,
     notifications: <NotifPanel data={data} />,
     backup: <Backup />,
   }
@@ -178,6 +181,24 @@ function HomeOrderPanel() {
         onDragBegin={() => haptic('select')} onDragEnd={({ data: next }) => store.setSettings({ homeOrder: next })} />
       {custom && <Tap onPress={() => store.setSettings({ homeOrder: undefined, homeHidden: undefined })} style={{ padding: 6 }}><Txt w={600} color={c.accentInk}>{t('resetOrder')}</Txt></Tap>}
     </Panel>
+  )
+}
+
+function TypesPanel() {
+  useStore()
+  return (
+    <>
+      <Group>
+        {typeIds().map((k) => (
+          <PickRow key={k} icon={<HabitIcon icon={spriteOf(k)} size={20} />} label={kindLabel(k)} value={unitLabel(unitOf(k)) || t('noUnit')}>
+            <TypeForm id={k} />
+          </PickRow>
+        ))}
+      </Group>
+      <Group>
+        <PickRow label={t('newType')}><TypeForm /></PickRow>
+      </Group>
+    </>
   )
 }
 

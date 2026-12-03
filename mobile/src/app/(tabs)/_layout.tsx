@@ -11,7 +11,7 @@ import { useTheme } from '../../ui/theme'
 import { Tap, Txt, haptic } from '../../ui/kit'
 import { useOpenSheet } from '../../ui/Sheet'
 import { getUi } from '../../ui/uiState'
-import { AddChooser, ItemSheet, ReminderSheet } from '../../sheets'
+import { AddChooser, ReminderSheet } from '../../sheets'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function TabBar({ state, navigateToTab }: any) {
@@ -33,8 +33,7 @@ function TabBar({ state, navigateToTab }: any) {
   const go = (r: Route) => { haptic('select'); navigateToTab(state.routes.find((x: { name: string }) => x.name === r).key) }
   const onAdd = () => {
     haptic('tap')
-    if (current === 'library') open(ItemSheet, {})
-    else if (current === 'tasks') open(ReminderSheet, {})
+    if (current === 'tasks') open(ReminderSheet, {})
     else open(AddChooser, { date: current === 'calendar' ? getUi().calDate : toKey(today()), categoryId: current === 'index' ? getUi().todayCat ?? undefined : undefined })
   }
   const items: (Route | 'add')[] = ['index', pinned[0], 'add', pinned[1], 'more']
@@ -76,7 +75,6 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: c.bg } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="calendar" />
-      <Tabs.Screen name="library" />
       <Tabs.Screen name="tasks" />
       <Tabs.Screen name="more" />
     </Tabs>

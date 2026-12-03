@@ -12,9 +12,9 @@ for sheets, Gesture Handler and Reanimated for gestures, FlashList for long list
 src/
   app/                 screens (Expo Router: every file here is a route)
     _layout.tsx        fonts, loading, providers, keyboard avoidance
-    (tabs)/            Today (index), calendar, library, tasks, more, and the custom tab bar
+    (tabs)/            Today (index), calendar, tasks, more, and the custom tab bar
     habit/[id].tsx     habit details
-    item/[id].tsx      library item details
+    item/[id].tsx      one list item (book, course…)
     journal/[date].tsx journal editor
     settings/[section].tsx   one page per settings group
   sheets.tsx           all forms: habit, task, library item, progress log, categories, add chooser
@@ -29,7 +29,7 @@ assets/                app icons and pixel sprites (assets/px)
 | `store.tsx` | State, every mutation, loading, saving, migrations, import parsing |
 | `date.ts`, `jalali.ts` | Date keys, Jalali conversion, schedules and "is it due" rules |
 | `reminderItems.ts` | When a task occurs, repeats and is done |
-| `library.ts` | Item kinds, units, progress, guessing the kind from a link |
+| `library.ts` | Item types (built-in and the user's own), units, progress, guessing the kind from a link |
 | `notifications.ts` | Scheduling local notifications |
 | `backup.ts` | JSON and CSV export, JSON import |
 | `i18n.ts` | All UI text in `fa` and `en`, digits, current language |
@@ -39,10 +39,9 @@ assets/                app icons and pixel sprites (assets/px)
 
 ## Navigation
 
-- Five tab routes. The bottom bar shows Today, two pages the user chooses from Calendar, Library and
-  Tasks, and Me, with an add button in the middle. The third page is reached from Me.
-- The add button depends on the screen: a new library item on Library, a new task on Tasks, otherwise a
-  chooser for the current day.
+- Four tab routes. The bottom bar shows Today, Calendar and Tasks in the order the user chooses, and Me,
+  with an add button in the middle. There is no separate list page: the list lives on Me.
+- The add button depends on the screen: a new task on Tasks, otherwise a chooser for the current day.
 - `ui/uiState.ts` holds the small state shared between tabs (selected calendar day, category filter).
 - Sheets are opened from anywhere with `useOpenSheet()(Component, props)`. The Android back button closes
   the newest sheet first.
@@ -81,22 +80,30 @@ Add every string to both `fa` and `en` in `lib/i18n.ts` and read it with `t()`. 
 `num()` and times with `digits()` so Persian shows Persian digits. Use `start`/`end` style properties, and
 check direction-dependent icons and gestures with `isRtl()`.
 
-## Habits and content
+## Habits and my list
+
+Two concepts only. A **habit** is how much and how often; it never finishes. A **list item** ("My list" in
+the UI: a book, course, trip…) is a specific thing that can be finished.
 
 - A habit is either yes/no or **measurable**. A measurable habit has a `unit`; its daily target is
   `schedule.timesPerDay` and `checkIns` hold the amount for the day. Checking it in opens `HabitLogSheet`.
-- Books, courses and the rest are library items ("Content" in the UI). They exist on their own and may be
-  linked to habits (`habitIds`). Content is never a child habit: it has no schedule or streak.
-- A habit can have several items in progress. Logging asks which one advances; only items counted in the
-  habit's unit are offered.
+- Items exist on their own and may be linked to habits (`habitIds`). An item is never a child habit: it has
+  no schedule or streak.
+- Progress is entered once: `HabitLogSheet` adds to the habit and to the picked item, and links the two.
+  Only items in progress and counted in the habit's unit are offered.
+- **Later** is a state, not a separate concept. Items use `status: 'someday'`. Habits use `later` (the date
+  key they were parked): they are not due and not shown on Today; `resume()` turns the parked days into
+  skips so the streak survives. Both are listed on the Later tab of Me.
+- **Types** (`Item.kind`) are open. Built-in ones can be renamed or given another icon and unit, and the
+  user can add types; both live in `settings.types`. No unit means the item is only ticked off. Read type
+  data through `kindLabel`, `spriteOf`, `colorOf`, `unitOf` and `trackFor`, never from a fixed table.
 - Course steps can carry a note (`Part.note`) about what was learned, offered when a step is ticked.
-- Content in progress shows under its habit on Today; the separate section lists only unlinked content.
-- Choosing which content a habit has happens on the habit page. By default Content is not pinned to the
-  bottom bar and is reached from Me.
+- Items in progress show under their habit on Today; the separate section lists only unlinked ones.
 
 ## Profile and photos
 
-- The `more` route is the personal page ("Me"). `settings/index` lists the settings pages.
+- The `more` route is the personal page ("Me"): type filter chips, then the wall (items in progress,
+  pinned notes), Later, and the record (finished items, heatmap). `settings/index` lists the settings pages.
 - `settings.profile` holds name, bio, avatar and cover; items have an optional `photo`.
 - A journal entry appears on the profile wall only when pinned (`pinned`).
 - Photos are copied into the app's document folder (`lib/photo.ts`). **Backups store only their paths**,

@@ -3,25 +3,23 @@ import { CalendarDays } from 'lucide-react-native'
 import { diffDays, fromKey, shortDate, today } from '../lib/date'
 import { useStore } from '../lib/store'
 import type { AppData, Category, ItemKind, ItemStatus, ItemUnit, LibItem, ProgressLog } from '../lib/types'
-import { progressOf, unitLabel, type Progress } from '../lib/library'
+import { KINDS, progressOf, savedType, unitLabel, type Progress, type Track } from '../lib/library'
 import { num, t, type TKey } from '../lib/i18n'
 import { HabitIcon, Row, Tile, Txt } from './kit'
 import { useTheme } from './theme'
 
-export type Track = 'amount' | 'steps' | 'none'
+export type { Track }
 
 export const KIND_COLOR: Record<ItemKind, string> = {
   book: '#c9a85c', course: '#7f9cc2', series: '#a092c4', movie: '#d4919c', video: '#d39b76', trip: '#6fa3a0', link: '#9a958c', custom: '#8fae84',
 }
-/** Pixel icon each kind starts with, until the user picks another. */
-export const KIND_SPRITE: Record<ItemKind, string> = {
+/** Pixel icon each built-in type starts with. */
+const KIND_SPRITE: Record<string, string> = {
   book: 's:book', course: 's:study', series: 's:ticket', movie: 's:ticket', video: 's:camera', trip: 's:suitcase', link: 's:document', custom: 's:plant',
 }
-export const KIND_TRACK: Record<ItemKind, Track> = {
-  book: 'amount', course: 'amount', video: 'amount', series: 'steps', movie: 'none', trip: 'none', link: 'none', custom: 'none',
-}
-
-export const kindLabel = (k: ItemKind) => t(('k' + k[0].toUpperCase() + k.slice(1)) as TKey)
+export const spriteOf = (k: ItemKind) => savedType(k)?.icon ?? KIND_SPRITE[k] ?? 's:plant'
+export const colorOf = (k: ItemKind) => KIND_COLOR[k] ?? '#8fae84'
+export const kindLabel = (k: ItemKind) => savedType(k)?.name || t(KINDS.includes(k) ? (('k' + k[0].toUpperCase() + k.slice(1)) as TKey) : 'kCustom')
 export { unitLabel }
 export const statusLabel = (s: ItemStatus) => t(s === 'someday' ? 'sSomeday' : s === 'doing' ? 'sDoing' : 'sDone')
 export const trackOf = (it: Pick<LibItem, 'parts' | 'total'>): Track => (it.parts?.length ? 'steps' : it.total ? 'amount' : 'none')
@@ -35,7 +33,7 @@ export function amountText(item: LibItem, p: Progress) {
 /** Icon and colour of an item: its own pick, else its category's colour, else the kind's default. */
 export function look(item: Pick<LibItem, 'kind' | 'icon' | 'categoryId'>, cats: Category[] = []) {
   const cat = cats.find((c) => c.id === item.categoryId)
-  return { icon: item.icon ?? KIND_SPRITE[item.kind], color: cat?.color ?? KIND_COLOR[item.kind] }
+  return { icon: item.icon ?? spriteOf(item.kind), color: cat?.color ?? colorOf(item.kind) }
 }
 
 export function ItemTile({ item, cats, size = 44 }: { item: Pick<LibItem, 'kind' | 'icon' | 'categoryId'>; cats: Category[]; size?: number }) {

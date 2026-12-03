@@ -4,32 +4,21 @@ import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { Pencil, Plus, Settings2 } from 'lucide-react-native'
-import type { ItemKind, LibItem } from '../../lib/types'
-import { addDays, fromKey, shortDate, today } from '../../lib/date'
+import type { LibItem } from '../../lib/types'
+import { addDays, fromKey, resume, scheduleLabel, shortDate, today } from '../../lib/date'
 import { num, t, type TKey } from '../../lib/i18n'
-import { progressOf } from '../../lib/library'
+import { progressOf, typeIds } from '../../lib/library'
 import { spriteId } from '../../lib/icons'
 import { stats, useStore } from '../../lib/store'
 import { Card, Chip, HabitIcon, Row, Tap, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
-import { Group } from '../../ui/rows'
 import { PageTabs } from '../../ui/Page'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Heatmap } from '../../ui/Heatmap'
-import { LinkRow } from '../../ui/LinkRow'
-import { look, pctText } from '../../ui/libui'
-import { NAV_TABS, TAB_META, navTabs, routeOf } from '../../ui/nav'
-import { ItemSheet, ProfileSheet } from '../../sheets'
+import { kindLabel, look, pctText, spriteOf } from '../../ui/libui'
+import { ItemSheet, ProfileSheet, TypeSheet } from '../../sheets'
 
 type Tab = 'wall' | 'later' | 'record'
-type Group_ = { key: string; label: TKey; icon: string; kinds: ItemKind[] }
-const HIGHLIGHTS: Group_[] = [
-  { key: 'read', label: 'hlRead', icon: 'book', kinds: ['book', 'link', 'custom'] },
-  { key: 'watch', label: 'hlWatch', icon: 'ticket', kinds: ['movie', 'series', 'video'] },
-  { key: 'learn', label: 'hlLearn', icon: 'study', kinds: ['course'] },
-  { key: 'go', label: 'hlGo', icon: 'suitcase', kinds: ['trip'] },
-]
-
 /** The personal page: who you are, a wall of what you are into, the wish list and the record. */
 export default function Me() {
   const store = useStore()
@@ -42,16 +31,16 @@ export default function Me() {
   const [filter, setFilter] = useState<string | null>(null)
   const profile = data.settings.profile ?? {}
   const cal = data.settings.calendar
-  const pinnedTabs = navTabs(data.settings.navTabs)
-  const rest = NAV_TABS.filter((x) => !pinnedTabs.includes(x))
 
-  const doing = data.items.filter((i) => i.status === 'doing')
-  const wishes = data.items.filter((i) => i.status === 'someday')
-  const done = data.items.filter((i) => i.status === 'done')
+  const used = typeIds().filter((k) => data.items.some((i) => i.kind === k))
+  const kind = filter && used.includes(filter) ? filter : null
+  const items = data.items.filter((i) => !kind || i.kind === kind)
+  const doing = items.filter((i) => i.status === 'doing')
+  const wishes = items.filter((i) => i.status === 'someday')
+  const done = items.filter((i) => i.status === 'done')
+  const parked = data.habits.filter((h) => h.later)
   const streaks = data.habits.map((h) => ({ h, ...stats(h, data.checkIns[h.id]) }))
   const streak = Math.max(0, ...streaks.map((s) => s.current))
-  const group = HIGHLIGHTS.find((x) => x.key === filter)
-  const later = wishes.filter((i) => !group || group.kinds.includes(i.kind))
   const pinnedNotes = Object.entries(data.journal).filter(([, e]) => e.pinned && e.text.trim()).sort(([x], [y]) => y.localeCompare(x))
   const learned = data.items.flatMap((i) => {
     const walk = (list: NonNullable<LibItem['parts']>): { id: string; note: string; from: string }[] =>
@@ -93,7 +82,6 @@ export default function Me() {
     ...doing.map((i, n) => { const p = progressOf(i, data.progress).pct; return picture(i, n % 2 ? 120 : 160, p === null ? undefined : pctText(p)) }),
     ...pinnedNotes.map(([k, e]) => words(k, e.text.trim(), shortDate(fromKey(k), cal), () => router.push(`/journal/${k}`))),
     ...(streak >= 7 ? [badge('streak', 'run', t('badgeStreak', { n: streak }))] : []),
-    ...wishes.slice(0, 6).map((i, n) => picture(i, n % 2 ? 150 : 115, t('wish'))),
     ...(done.length ? [badge('done', 'book', t('badgeDone', { n: done.length }))] : []),
   ]
   const cell = Math.floor((width - 4) / 3)
@@ -140,32 +128,15 @@ export default function Me() {
         </Row>
       </View>
 
-      <Row gap={14} style={{ justifyContent: 'center', marginTop: 16 }}>
-        {HIGHLIGHTS.map((h) => {
-          const on = tab === 'later' && filter === h.key
-          return (
-            <Tap key={h.key} onPress={() => { haptic('select'); setFilter(on ? null : h.key); setTab('later') }} style={{ alignItems: 'center', gap: 5 }}>
-              <View style={{ width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderColor: on ? c.accent : c.line2, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-                <HabitIcon icon={spriteId(h.icon)} size={32} />
-              </View>
-              <Txt size={11.5}>{t(h.label)}</Txt>
-            </Tap>
-          )
-        })}
+      <Row gap={6} style={{ justifyContent: 'center', flexWrap: 'wrap', paddingHorizontal: 16, marginTop: 16 }}>
+        {used.map((k) => <Chip key={k} label={kindLabel(k)} on={kind === k} icon={<HabitIcon icon={spriteOf(k)} size={13} />} onPress={() => { haptic('select'); setFilter(kind === k ? null : k) }} />)}
+        <Chip label={t('newType')} icon={<Plus size={13} color={c.muted} />} onPress={() => open(TypeSheet, {})} />
       </Row>
+      <View style={{ alignItems: 'center', marginTop: 10 }}>
+        <Chip label={t('libAdd')} on icon={<Plus size={14} color={c.accentInk} />} onPress={() => open(ItemSheet, {})} />
+      </View>
 
-      {rest.length > 0 && (
-        <View style={{ paddingHorizontal: 16 }}>
-          <Group>
-            {rest.map((x) => {
-              const { I, k } = TAB_META[routeOf(x)]
-              return <LinkRow key={x} I={I} k={k} onPress={() => router.navigate(`/(tabs)/${routeOf(x)}` as never)} />
-            })}
-          </Group>
-        </View>
-      )}
-
-      <PageTabs value={tab} onChange={setTab} tabs={[{ v: 'wall', label: t('wall') }, { v: 'later', label: t('sSomeday'), n: wishes.length }, { v: 'record', label: t('record') }]} />
+      <PageTabs value={tab} onChange={setTab} tabs={[{ v: 'wall', label: t('wall') }, { v: 'later', label: t('sSomeday'), n: wishes.length + parked.length }, { v: 'record', label: t('record') }]} />
 
       {tab === 'wall' && (wall.length ? (
         <Row gap={6} style={{ alignItems: 'flex-start', paddingHorizontal: 6 }}>
@@ -176,17 +147,36 @@ export default function Me() {
       {tab === 'later' && (
         <View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
-            {later.map((i) => <View key={i.id} style={{ width: cell }}>{picture(i, cell)}</View>)}
+            {wishes.map((i) => <View key={i.id} style={{ width: cell }}>{picture(i, cell)}</View>)}
           </View>
-          {!later.length && <Txt color={c.muted} style={{ textAlign: 'center', padding: 24 }}>{t('libSomedayEmpty')}</Txt>}
-          <View style={{ alignItems: 'center', marginTop: 12 }}>
-            <Chip label={t('libAdd')} icon={<Plus size={14} color={c.muted} />} onPress={() => open(ItemSheet, {})} />
-          </View>
+          {!wishes.length && !parked.length && <Txt color={c.muted} style={{ textAlign: 'center', padding: 24 }}>{t('libSomedayEmpty')}</Txt>}
+          {parked.length > 0 && (
+            <View style={{ paddingHorizontal: 16, gap: 8, marginTop: 12 }}>
+              <Txt w={700} size={13} color={c.muted}>{t('habitsH')}</Txt>
+              {parked.map((h) => (
+                <Card key={h.id}>
+                  <Row style={{ padding: 12 }}>
+                    <HabitIcon icon={h.icon} size={22} color={h.color} />
+                    <Tap onPress={() => router.push(`/habit/${h.id}`)} style={{ flex: 1 }}>
+                      <Txt numberOfLines={1}>{h.name}</Txt>
+                      <Txt size={12} color={c.muted} numberOfLines={1}>{scheduleLabel(h)}</Txt>
+                    </Tap>
+                    <Chip label={t('startNow')} onPress={() => store.upsertHabit({ id: h.id, name: h.name, order: undefined, ...resume(h) })} />
+                  </Row>
+                </Card>
+              ))}
+            </View>
+          )}
         </View>
       )}
 
       {tab === 'record' && (
         <View style={{ paddingHorizontal: 16, gap: 10 }}>
+          {done.length > 0 && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
+              {done.map((i) => <View key={i.id} style={{ width: Math.floor((width - 36) / 3) }}>{picture(i, Math.floor((width - 36) / 3))}</View>)}
+            </View>
+          )}
           <Card style={{ padding: 14 }}>
             <Heatmap habits={data.habits} checkIns={data.checkIns} cal={cal} days={yearDays} />
           </Card>

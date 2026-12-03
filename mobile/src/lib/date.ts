@@ -123,14 +123,23 @@ function scheduledOn(h: Habit, d: Date) {
 
 /** Why a normally scheduled day is off: a weekly rest day or a one-off skip. */
 export function restReason(h: Habit, d: Date): 'rest' | 'skip' | null {
-  if (!scheduledOn(h, d)) return null
+  if (parkedOn(h, d) || !scheduledOn(h, d)) return null
   if (h.skips?.includes(toKey(d))) return 'skip'
   if (h.schedule.type !== 'weekdays' && h.schedule.restDays?.includes(d.getDay())) return 'rest'
   return null
 }
 
 export function isDue(h: Habit, d: Date) {
-  return scheduledOn(h, d) && !restReason(h, d)
+  return !parkedOn(h, d) && scheduledOn(h, d) && !restReason(h, d)
+}
+
+const parkedOn = (h: Habit, d: Date) => !!h.later && toKey(d) >= h.later
+
+/** Takes a habit back from "later"; the parked days become skips so they don't break the streak. */
+export function resume(h: Habit): Pick<Habit, 'later' | 'skips'> {
+  const skips = new Set(h.skips ?? [])
+  if (h.later) for (let d = fromKey(h.later); toKey(d) < toKey(today()); d = addDays(d, 1)) skips.add(toKey(d))
+  return { later: undefined, skips: [...skips] }
 }
 
 export function scheduleLabel(h: Habit) {

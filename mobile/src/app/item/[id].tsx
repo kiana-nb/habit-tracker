@@ -100,7 +100,7 @@ export default function ItemPage() {
   )
 
   return (
-    <Page backLabel={t('libTab')} actions={actions}>
+    <Page backLabel={t('meTab')} actions={actions}>
       <Row gap={14} style={{ marginTop: 8 }}>
         <Tap onPress={() => open(ItemSheet, { item })}><ItemTile item={item} cats={categories} size={64} /></Tap>
         <View style={{ flex: 1, gap: 4 }}>

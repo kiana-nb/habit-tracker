@@ -15,3 +15,11 @@ Do not fall back to Material patterns (ripples, floating action menus, Material 
   Use `mobile/src/ui/Swipe.tsx`; keep the buttons working too.
 - Colours come from `mobile/src/ui/theme.tsx` (iOS system greys with the sage accent), in light and dark.
 - Reuse the existing components in `mobile/src/ui/` before adding new ones.
+
+## Mobile product and form rules
+
+- Two concepts only: habits (recurring) and list items (finishable things). "Later" is a state of either,
+  and the list lives on the Me page. Do not add a third concept or a separate list page.
+- Item types, their icons and units are user-editable; never hardcode the list of types.
+- Every form, however small, follows the same layout: name field, grouped rows that open sheets, one
+  primary button. Details: mobile/docs/DESIGN.md and mobile/docs/ARCHITECTURE.md.

@@ -66,7 +66,7 @@ export default function Today() {
   const cellW = view === 'day' ? 46 : 40
   const cellStyle = stacked ? { flex: 1, alignItems: 'center' as const } : { width: cellW, alignItems: 'center' as const }
   const week = Array.from({ length: 7 }, (_, i) => addDays(tday, i - 6))
-  const all = sortHabits(data.habits)
+  const all = sortHabits(data.habits).filter((h) => !h.later)
   const inCat = (id?: string) => !cat || id === cat
   const habits = all.filter((h) => inCat(h.categoryId))
   const continuing = doingItems(data)
@@ -111,7 +111,7 @@ export default function Today() {
     haptic('tap')
   }
   // Content that belongs to a habit shows under that habit instead.
-  const loose = continuing.filter((i) => !i.habitIds?.some((id) => data.habits.some((h) => h.id === id)))
+  const loose = continuing.filter((i) => !i.habitIds?.some((id) => all.some((h) => h.id === id)))
   const openHabit = (id: string) => router.push(`/habit/${id}`)
   const openItem = (id: string) => router.push(`/item/${id}`)
   const Go = isRtl() ? ChevronLeft : ChevronRight

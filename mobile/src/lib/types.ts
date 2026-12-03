@@ -35,6 +35,8 @@ export interface Habit {
   categoryId?: string
   /** Writing a journal entry for a day checks this habit off for that day. */
   linkJournal?: boolean
+  /** Parked for later since this date key: not expected and not shown on Today. */
+  later?: string
   /** Set for a measurable habit (pages, minutes…); its daily target is schedule.timesPerDay and check-ins hold amounts. */
   unit?: ItemUnit
 }
@@ -83,6 +85,8 @@ export interface Settings {
   /** Off only when the user turned notifications off in the app. */
   notifications?: boolean
   profile?: Profile
+  /** Own and edited content types. */
+  types?: ItemType[]
 }
 
 /** The personal page. Photos are file URIs on this device. */
@@ -137,7 +141,16 @@ export interface AppData {
   notes: Record<string, Record<string, string>>
 }
 
-export type ItemKind = 'book' | 'course' | 'series' | 'movie' | 'video' | 'trip' | 'link' | 'custom'
+/** A built-in type, or the id of one the user made. */
+export type ItemKind = 'book' | 'course' | 'series' | 'movie' | 'video' | 'trip' | 'link' | 'custom' | (string & {})
+
+/** The user's own type, or their edits to a built-in one. Unset fields keep the built-in value; unit '' means no unit. */
+export interface ItemType {
+  id: string
+  name?: string
+  icon?: string
+  unit?: ItemUnit
+}
 export type ItemStatus = 'someday' | 'doing' | 'done'
 /** A built-in unit, or any word the user typed. */
 export type ItemUnit = 'page' | 'minute' | 'episode' | 'section' | (string & {})
