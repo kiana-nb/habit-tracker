@@ -14,7 +14,7 @@ import { KIND_UNIT, KINDS, UNITS, guessKind, hostOf, leaves, looksLikeUrl, normU
 import {
   Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Txt, haptic,
 } from './ui/kit'
-import { SheetHead, useCloseSheet } from './ui/Sheet'
+import { SheetHead, useCloseSheet, useFullSheet } from './ui/Sheet'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
 import { Bar, ItemTile, KIND_SPRITE, KIND_TRACK, amountText, kindLabel, look, trackOf, unitLabel, type Track } from './ui/libui'
@@ -39,6 +39,7 @@ export const newCategory = (store: Store) => (name: string) =>
 export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forItem }: {
   habit?: Habit; preset?: Partial<Habit>; startDate?: string; categoryId?: string; forItem?: string
 }) {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const { c } = useTheme()
@@ -181,6 +182,7 @@ const REPEATS: { v: ReminderRepeat; k: TKey }[] = [{ v: 'none', k: 'rOnce' }, { 
 export function ReminderSheet({ reminder, presetTitle, date: initialDate, categoryId: defCat, forItem }: {
   reminder?: Reminder; presetTitle?: string; date?: string; categoryId?: string; forItem?: string
 }) {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const { c } = useTheme()
@@ -398,6 +400,7 @@ export function GreetIconSheet({ auto }: { auto: React.ReactNode }) {
 
 /** Add or edit a library item: what it is, how progress is measured, and its look. */
 export function ItemSheet({ item }: { item?: LibItem }) {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const { c } = useTheme()

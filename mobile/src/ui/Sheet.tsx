@@ -10,6 +10,13 @@ import { EdgeCtx, Tap, Txt } from './kit'
 const CloseCtx = createContext<() => void>(() => {})
 export const useCloseSheet = () => useContext(CloseCtx)
 
+const FullCtx = createContext<(full: boolean) => void>(() => {})
+/** Long forms call this to take the whole height, like an iOS page sheet; short sheets stay content-sized. */
+export function useFullSheet() {
+  const set = useContext(FullCtx)
+  useEffect(() => { set(true) }, [set])
+}
+
 /**
  * A native bottom sheet that opens on mount and calls onGone after it has slid away.
  * The Android back button closes the newest open sheet first.
@@ -18,6 +25,7 @@ function Sheet({ onGone, children }: { onGone: () => void; children: ReactNode }
   const ref = useRef<BottomSheetModal>(null)
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
+  const [full, setFull] = useState(false)
   useEffect(() => { ref.current?.present() }, [])
   const close = useCallback(() => ref.current?.dismiss(), [])
   useEffect(() => {
@@ -26,15 +34,17 @@ function Sheet({ onGone, children }: { onGone: () => void; children: ReactNode }
   }, [close])
   const backdrop = useCallback((p: BottomSheetBackdropProps) => <BottomSheetBackdrop {...p} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior="close" />, [])
   return (
-    <BottomSheetModal ref={ref} stackBehavior="push" onDismiss={onGone} backdropComponent={backdrop} enableDynamicSizing
+    <BottomSheetModal ref={ref} stackBehavior="push" onDismiss={onGone} backdropComponent={backdrop} enableDynamicSizing={!full} snapPoints={full ? ['100%'] : undefined}
       topInset={insets.top + 8} maxDynamicContentSize={Dimensions.get('window').height - insets.top - 8} keyboardBehavior="interactive" keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustResize" backgroundStyle={{ backgroundColor: c.card, borderRadius: 14 }}
       handleIndicatorStyle={{ backgroundColor: c.faint, width: 36, height: 5 }}>
+      <FullCtx.Provider value={setFull}>
       <CloseCtx.Provider value={close}>
         <BottomSheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 18 }}>
           <EdgeCtx.Provider value={18}>{children}</EdgeCtx.Provider>
         </BottomSheetScrollView>
       </CloseCtx.Provider>
+      </FullCtx.Provider>
     </BottomSheetModal>
   )
 }
