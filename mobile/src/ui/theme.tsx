@@ -8,11 +8,11 @@ const light = {
   faint: '#c4c4c7', line: 'rgba(60,60,67,0.10)', line2: 'rgba(60,60,67,0.18)', track: '#e5e5ea', accent: '#6f8f64', accentInk: '#4f6e46',
   accentSoft: '#e4eee0', onAccent: '#ffffff', danger: '#ff3b30', dangerSoft: '#ffe9e7', warm: '#e07800', scrim: 'rgba(0,0,0,0.3)',
 }
-// Softer than iOS black: a deep sage-grey page, clearly lifted cards and off-white text, to avoid glare.
+// Near-black sage page with clearly lifted cards; off-white text avoids the glare of pure white.
 const dark: typeof light = {
-  bg: '#151816', card: '#202421', surface: '#2a2f2b', surface2: '#353b36', ink: '#e7eae5', ink2: '#cdd2cb', muted: '#9ca49c',
-  faint: '#626a63', line: 'rgba(231,234,229,0.08)', line2: 'rgba(231,234,229,0.16)', track: '#323833', accent: '#9dba8f', accentInk: '#bcd3b0',
-  accentSoft: '#2d3a29', onAccent: '#14200f', danger: '#ee8a80', dangerSoft: '#3b2724', warm: '#e6ab76', scrim: 'rgba(0,0,0,0.55)',
+  bg: '#0e100e', card: '#232824', surface: '#30362f', surface2: '#3d453d', ink: '#f2f4f0', ink2: '#dee2db', muted: '#adb5ac',
+  faint: '#737b73', line: 'rgba(231,234,229,0.13)', line2: 'rgba(231,234,229,0.26)', track: '#3a413a', accent: '#a6c796', accentInk: '#bcd3b0',
+  accentSoft: '#33452d', onAccent: '#14200f', danger: '#ee8a80', dangerSoft: '#3b2724', warm: '#e6ab76', scrim: 'rgba(0,0,0,0.55)',
 }
 export type Colors = typeof light
 export const R = 12

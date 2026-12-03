@@ -98,7 +98,7 @@ export function Seg<T extends string>({ value, options, onChange, small }: {
         const on = o.v === value
         return (
           <Pressable key={o.v} onPress={() => { haptic('select'); onChange(o.v) }}
-            style={[st.segBtn, small && { paddingVertical: 5 }, on && { backgroundColor: dark ? '#4b534d' : '#ffffff', elevation: 1 }]}>
+            style={[st.segBtn, small && { paddingVertical: 5 }, on && { backgroundColor: dark ? '#586158' : '#ffffff', elevation: 1 }]}>
             <Txt size={small ? 12.5 : 13.5} w={on ? 600 : 500} color={on ? c.ink : c.muted} numberOfLines={1}>{o.label}</Txt>
           </Pressable>
         )
