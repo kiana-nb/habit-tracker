@@ -16,7 +16,7 @@ import { PageTabs } from '../../ui/Page'
 import { Swipe } from '../../ui/Swipe'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Heatmap } from '../../ui/Heatmap'
-import { kindLabel, look, pctText, spriteOf } from '../../ui/libui'
+import { Bar, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
 import { ItemSheet, ProfileSheet, TypeSheet } from '../../sheets'
 
 type Tab = 'wall' | 'later' | 'record'
@@ -52,14 +52,25 @@ export default function Me() {
 
   const picture = (it: LibItem, height: number, tag?: string) => {
     const l = look(it, data.categories)
+    const pr = progressOf(it, data.progress)
+    // The tall wall tiles have room for the numbers; the small grid keeps the title and bar.
+    const roomy = height >= 150
+    const sub = amountText(it, pr) || (tag ?? kindLabel(it.kind))
     return (
       <Tap key={it.id} onPress={() => openItem(it.id)} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 0.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
         {it.photo
           ? <Image source={{ uri: it.photo }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} resizeMode="cover" />
-          : <><Tile color={l.color} size={60} icon={<HabitIcon icon={l.icon} size={34} color={l.color} />} /><Txt size={13} w={600} numberOfLines={2} style={{ textAlign: 'center' }}>{it.title}</Txt></>}
-        {(!!tag || !!it.photo) && (
+          : (
+            <>
+              <Tile color={l.color} size={roomy ? 60 : 44} icon={<HabitIcon icon={l.icon} size={roomy ? 34 : 24} color={l.color} />} />
+              <Txt size={13} w={600} numberOfLines={roomy ? 2 : 1} style={{ textAlign: 'center' }}>{it.title}</Txt>
+              {roomy && <Txt size={11.5} color={c.muted} numberOfLines={1}>{pr.pct !== null && pr.total ? `${pctText(pr.pct)} · ${sub}` : sub}</Txt>}
+              {pr.pct !== null && it.status !== 'done' && <View style={{ alignSelf: 'stretch', paddingHorizontal: 6 }}><Bar pct={pr.pct} color={l.color} /></View>}
+            </>
+          )}
+        {(!!it.photo) && (
           <View style={{ position: 'absolute', bottom: 6, start: 6, maxWidth: '90%', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: c.card + 'd9' }}>
-            <Txt size={10.5} numberOfLines={1}>{it.photo ? it.title : tag}</Txt>
+            <Txt size={10.5} numberOfLines={1}>{pr.pct !== null ? `${it.title} · ${pctText(pr.pct)}` : it.title}</Txt>
           </View>
         )}
       </Tap>
@@ -80,7 +91,7 @@ export default function Me() {
 
   // The wall alternates tile heights across two columns, like a mood board.
   const wall: ReactNode[] = [
-    ...doing.map((i, n) => { const p = progressOf(i, data.progress).pct; return picture(i, n % 2 ? 120 : 160, p === null ? undefined : pctText(p)) }),
+    ...doing.map((i, n) => picture(i, n % 2 ? 160 : 184)),
     ...pinnedNotes.map(([k, e]) => words(k, e.text.trim(), shortDate(fromKey(k), cal), () => router.push(`/journal/${k}`))),
     ...(streak >= 7 ? [badge('streak', 'run', t('badgeStreak', { n: streak }))] : []),
     ...(done.length ? [badge('done', 'book', t('badgeDone', { n: done.length }))] : []),
