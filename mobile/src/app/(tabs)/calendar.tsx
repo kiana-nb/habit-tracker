@@ -60,17 +60,21 @@ export default function CalendarScreen() {
   const turn = (step: 1 | -1) => {
     const out = forward * step * width
     haptic('select')
-    Animated.timing(slide, { toValue: out, duration: 140, useNativeDriver: true }).start(() => {
+    Animated.timing(slide, { toValue: out, duration: 140, useNativeDriver: false }).start(() => {
       setAnchor(step > 0 ? addDays(days[days.length - 1], 1) : addDays(days[0], -1))
       slide.setValue(-out)
-      Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 3, speed: 18 }).start()
+      Animated.spring(slide, { toValue: 0, useNativeDriver: false, bounciness: 3, speed: 18 }).start()
     })
   }
   const swipe = Gesture.Pan().runOnJS(true).activeOffsetX([-16, 16]).failOffsetY([-12, 12])
     .onUpdate((e) => slide.setValue(e.translationX))
     .onEnd((e) => {
       if (Math.abs(e.translationX) > width * 0.22 || Math.abs(e.velocityX) > 600) turn(Math.sign(e.translationX) === forward ? 1 : -1)
-      else Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start()
+      else Animated.spring(slide, { toValue: 0, useNativeDriver: false }).start()
+    })
+    // A cancelled swipe must not leave the grid off to one side.
+    .onFinalize((_e, success) => {
+      if (!success) Animated.spring(slide, { toValue: 0, useNativeDriver: false }).start()
     })
   const h2 = (s: string) => <Txt w={700} size={13} color={c.muted} style={{ marginTop: 14, marginBottom: 8 }}>{s}</Txt>
 
