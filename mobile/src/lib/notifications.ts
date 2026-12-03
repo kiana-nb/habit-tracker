@@ -31,14 +31,6 @@ export async function requestPermission() {
   return toState(await Notifications.requestPermissionsAsync())
 }
 
-export async function sendTest() {
-  await ensureChannel()
-  await Notifications.scheduleNotificationAsync({
-    content: { title: t('appTitle'), body: t('notifTestBody') },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 2, channelId: CHANNEL },
-  })
-}
-
 const at = (d: Date, hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
@@ -49,6 +41,7 @@ const at = (d: Date, hhmm: string) => {
  * scheduleNative does), so they fire even when the app is closed. Habits already done are skipped.
  */
 export async function scheduleAll(data: AppData) {
+  if (data.settings.notifications === false) return Notifications.cancelAllScheduledNotificationsAsync()
   if ((await getNotifState()) !== 'granted') return
   await ensureChannel()
   const now = Date.now()

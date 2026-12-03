@@ -76,6 +76,8 @@ export interface Settings {
   navTabs?: NavTab[]
   /** Vibration on taps; on unless set to false. */
   haptics?: boolean
+  /** Off only when the user turned notifications off in the app. */
+  notifications?: boolean
 }
 
 export type NavTab = 'calendar' | 'library' | 'reminders'

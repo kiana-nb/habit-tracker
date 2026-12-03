@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { Alert, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
-import { Bell, BellRing, Check, Download, Eye, EyeOff, FileSpreadsheet, GripVertical, Upload } from 'lucide-react-native'
+import { Download, Eye, EyeOff, FileSpreadsheet, GripVertical, Upload } from 'lucide-react-native'
 import type { AppData, CalendarMode, HomeSection, Lang, NavTab, Theme } from '../../lib/types'
 import { longDate, today } from '../../lib/date'
 import { getLang, num, setLang, t, type TKey } from '../../lib/i18n'
 import { saveData, useStore } from '../../lib/store'
 import { exportCSV, exportJSON, pickImport } from '../../lib/backup'
-import { nextReminder, requestPermission, sendTest, useNotifState } from '../../lib/notifications'
+import { nextReminder, requestPermission, useNotifState } from '../../lib/notifications'
 import { applyDirection } from '../../lib/direction'
 import { Btn, Card, Hint, Label, Row, Tap, Toggle, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
@@ -183,20 +183,28 @@ function HomeOrderPanel() {
 
 function NotifPanel({ data }: { data: AppData }) {
   const { c } = useTheme()
+  const store = useStore()
   const [state, setState] = useNotifState()
-  const next = nextReminder(data)
+  const on = state === 'granted' && data.settings.notifications !== false
+  const next = on ? nextReminder(data) : null
+  const toggle = async (v: boolean) => {
+    store.setSettings({ notifications: v })
+    // Turning them on the first time also asks the phone for permission.
+    if (v && state !== 'granted') setState(await requestPermission())
+  }
   return (
-    <Panel>
-      {state === 'denied' && <Txt size={13} color={c.danger}>{t('notifDenied')}</Txt>}
-      {state === 'default' && <Btn label={t('notifEnable')} icon={<Bell size={17} color={c.onAccent} />} onPress={async () => setState(await requestPermission())} />}
-      {state === 'granted' && (
-        <View style={{ gap: 8 }}>
-          <Row gap={6}><Check size={16} color={c.accent} /><Txt color={c.accentInk} w={600}>{t('notifOn')}</Txt></Row>
-          <Btn kind="soft" label={t('notifTest')} icon={<BellRing size={17} color={c.ink} />} onPress={() => void sendTest()} />
-        </View>
-      )}
-      {next && <Hint>{t('nextReminder', { name: next.name, time: next.time })}</Hint>}
-      <Hint>{t('notifHint')}</Hint>
-    </Panel>
+    <>
+      <Group>
+        <Tap onPress={() => void toggle(!on)}>
+          <Row style={{ minHeight: 48, paddingHorizontal: 14 }}>
+            <Txt style={{ flex: 1 }}>{t('notifications')}</Txt>
+            <Toggle value={on} onChange={(v) => void toggle(v)} />
+          </Row>
+        </Tap>
+      </Group>
+      {state === 'denied' && <Hint style={{ marginHorizontal: 14, color: c.danger }}>{t('notifDenied')}</Hint>}
+      {next && <Hint style={{ marginHorizontal: 14 }}>{t('nextReminder', { name: next.name, time: next.time })}</Hint>}
+      <Hint style={{ marginHorizontal: 14 }}>{t('notifHint')}</Hint>
+    </>
   )
 }
