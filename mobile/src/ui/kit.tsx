@@ -71,7 +71,7 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
   return (
     <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} onPress={() => { haptic('tap'); onChange(!value) }}
       style={{ width: 51, height: 31, borderRadius: 16, padding: 2, backgroundColor: value ? c.accent : c.surface2, direction: 'ltr' }}>
-      <Animated.View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: '#fff', elevation: 2, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] }} />
+      <Animated.View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: value ? c.knob : '#fff', elevation: 2, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] }} />
     </Pressable>
   )
 }

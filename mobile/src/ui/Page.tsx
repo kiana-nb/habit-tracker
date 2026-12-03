@@ -19,8 +19,8 @@ export function Page({ title, actions, children, scroll = true, backLabel, foote
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: insets.top + 12, paddingHorizontal: 10, paddingBottom: 8, backgroundColor: c.bg }}>
       <Tap onPress={() => router.back()} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8, borderRadius: 20, overflow: 'hidden' }}>
-        <Back size={26} color={c.accentInk} />
-        {backLabel && <Txt w={600} color={c.accentInk}>{backLabel}</Txt>}
+        <Back size={26} color={c.ink} />
+        {backLabel && <Txt w={600}>{backLabel}</Txt>}
       </Tap>
       <Txt w={700} size={16} style={{ flex: 1, textAlign: 'center' }} numberOfLines={1}>{title ?? ''}</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 40, justifyContent: 'flex-end' }}>{actions}</View>

@@ -718,7 +718,7 @@ export function LinkPicker({ itemId }: { itemId: string }) {
       {lead}
       <Txt style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
       <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.surface2 }}>
-        {on && <Check size={14} strokeWidth={3} color="#fff" />}
+        {on && <Check size={14} strokeWidth={3} color={c.onAccent} />}
       </View>
     </Tap>
   )

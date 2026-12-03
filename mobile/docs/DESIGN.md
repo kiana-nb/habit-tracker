@@ -66,6 +66,11 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   open from its gear; each settings group is its own page.
 - **My list:** there is no separate list page; items and parked habits live on Me. Finished items are in the
   record tab.
+- **Where colour goes** (after Apple's guidance to use tint sparingly): the main action, selection and progress.
+  Navigation (back, toolbar icons), action sheet and menu choices, Cancel and explanatory text are ink or muted
+  (only destructive is red), and settings row icons sit on a neutral grey.
+- **Monochrome** is one of the main colours, so never assume the accent is a hue or that white reads on it: draw on
+  `c.accent` with `c.onAccent`.
 - **Main colour:** the user picks it (`ACCENTS`). Always use `c.accent`, `c.accentInk`, `c.accentSoft` and
   `c.onAccent`; never write the sage hex values in a screen.
 - **Amounts:** entered only with `AmountInput` (round minus and plus either side of a large number).
