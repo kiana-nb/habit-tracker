@@ -1,6 +1,15 @@
 /* eslint-disable */
 // Generated: pixel habit sprites bundled from assets/px.
 export const SPRITES: Record<string, number> = {
+  'av-cat': require('../../assets/px/av-cat.png'),
+  'av-girl': require('../../assets/px/av-girl.png'),
+  'av-glasses': require('../../assets/px/av-glasses.png'),
+  'av-headphones': require('../../assets/px/av-headphones.png'),
+  'av-bunny': require('../../assets/px/av-bunny.png'),
+  'av-bear': require('../../assets/px/av-bear.png'),
+  'av-fox': require('../../assets/px/av-fox.png'),
+  'av-frog': require('../../assets/px/av-frog.png'),
+  'av-panda': require('../../assets/px/av-panda.png'),
   'alarm': require('../../assets/px/alarm.png'),
   'apple': require('../../assets/px/apple.png'),
   'appointment': require('../../assets/px/appointment.png'),

@@ -16,7 +16,7 @@ import type { Category, Habit } from '../lib/types'
 import { getLang, isRtl, num, t } from '../lib/i18n'
 import { Swipe } from './Swipe'
 import { isDue, restReason } from '../lib/date'
-import { HABIT_EMOJIS, HABIT_SPRITE_GROUPS, iconId, spriteId } from '../lib/icons'
+import { HABIT_EMOJIS, AVATAR_SPRITES, HABIT_SPRITE_GROUPS, iconId, spriteId } from '../lib/icons'
 import { SPRITES } from '../lib/sprites'
 import { pickPhoto } from '../lib/photo'
 import { hapticsOn } from '../lib/hapticsSetting'
@@ -333,12 +333,13 @@ type IconTab = 'pixel' | 'icons' | 'emojis' | 'photo'
 const tabOf = (icon?: string): IconTab => (!icon || icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : icon.startsWith('p:') ? 'photo' : 'emojis')
 
 /** Icon chooser shared by habits, tasks and library items: pixel sprites (by group), line icons or emoji. */
-export function IconPicker({ value, onChange, color, allowNone }: {
-  value?: string; onChange: (icon: string | undefined) => void; color?: string; allowNone?: boolean
+export function IconPicker({ value, onChange, color, allowNone, avatars }: {
+  value?: string; onChange: (icon: string | undefined) => void; color?: string; allowNone?: boolean; avatars?: boolean
 }) {
   const { c } = useTheme()
   const [tab, setTab] = useState<IconTab>(tabOf(value))
-  const groups = allowNone ? [...HABIT_SPRITE_GROUPS].sort((a, b) => Number(b.key === 'Errands') - Number(a.key === 'Errands')) : HABIT_SPRITE_GROUPS
+  const base = allowNone ? [...HABIT_SPRITE_GROUPS].sort((a, b) => Number(b.key === 'Errands') - Number(a.key === 'Errands')) : HABIT_SPRITE_GROUPS
+  const groups = avatars ? [{ key: 'Avatars', names: AVATAR_SPRITES }, ...base] : base
   const [group, setGroup] = useState(() => Math.max(0, groups.findIndex((g) => value && g.names.includes(value.slice(2)))))
   const tint = color ?? c.accent
   const cell = (i: string | undefined, side: number, child: ReactNode) => {

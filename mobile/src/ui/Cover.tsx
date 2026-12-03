@@ -1,6 +1,19 @@
+import { Image } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { useStore } from '../lib/store'
 import { useTheme } from './theme'
+
+/** Covers shipped with the app, stored on the profile as "c:<name>". */
+export const COVERS: Record<string, number> = {
+  meadow: require('../../assets/covers/meadow.jpg'), window: require('../../assets/covers/window.jpg'),
+  night: require('../../assets/covers/night.jpg'), pond: require('../../assets/covers/pond.jpg'),
+}
+
+/** Whatever the profile's cover is: a built-in picture, the user's photo, or the default wash. */
+export function CoverImage({ value }: { value?: string }) {
+  if (!value) return <DefaultCover />
+  return <Image source={value.startsWith('c:') ? COVERS[value.slice(2)] : { uri: value }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+}
 
 /**
  * The default profile cover: a quiet wash of soft light in the main colour, like an iOS wallpaper,

@@ -92,10 +92,11 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   cropped round.
 - **Placeholders** follow Apple: soft gradients in the theme colours, no drawn illustrations.
 
-## Backlog (agreed, not built)
+## Profile pictures
 
-- Offer a set of covers to pick from besides the gradient default: pixel-art covers made with an image model,
-  which the user can pick from or replace with an upload.
+- Avatars (`AVATAR_SPRITES`) and covers (`COVERS`) are pixel art in the icon style, made from the prompts in
+  `docs/icon-prompts.md`. A new user gets the cat avatar and the default gradient cover.
+- The cover is picked from a grid: default, built-in covers, or the user's own photo.
 
 - **Detail pages:** habit and list item details share one layout: back and a single edit button (no generic
   "Details" title), a 68pt tile beside the name, `Stats` tiles, flat blocks (never a control boxed inside a

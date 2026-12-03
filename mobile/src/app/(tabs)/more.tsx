@@ -16,7 +16,7 @@ import { Swipe } from '../../ui/Swipe'
 import { useOpenSheet } from '../../ui/Sheet'
 import { ProgressCard } from '../../ui/ProgressCard'
 import { Bar, TypeTag, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
-import { DefaultCover } from '../../ui/Cover'
+import { CoverImage } from '../../ui/Cover'
 import { Avatar, isPhoto } from '../../ui/Avatar'
 import { useConfirm, useMenu } from '../../ui/Confirm'
 import { SwipeRow } from '../../ui/SwipeRow'
@@ -131,9 +131,7 @@ export default function Me() {
       {confirmSheet}
       {menuSheet}
       <View style={{ height: 150 + insets.top }}>
-        {profile.cover
-          ? <Image source={{ uri: profile.cover }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-          : <DefaultCover />}
+        <CoverImage value={profile.cover} />
         <Row gap={8} style={{ position: 'absolute', top: insets.top + 10, end: 14 }}>
           {round(<Pencil size={17} color={c.ink} />, () => open(ProfileSheet, {}), t('editProfile'))}
           {round(<Settings2 size={18} color={c.ink} />, () => router.push('/settings' as never), t('settings'))}

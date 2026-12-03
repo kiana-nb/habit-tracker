@@ -17,7 +17,8 @@ import {
 import { Sheet, SheetHead, useCloseSheet, useFullSheet } from './ui/Sheet'
 import { Group, NameField, OptionRow, PickRow, RowChevron, useRowBg } from './ui/rows'
 import { useConfirm } from './ui/Confirm'
-import { Avatar } from './ui/Avatar'
+import { CoverImage, COVERS } from './ui/Cover'
+import { DEFAULT_AVATAR, Avatar } from './ui/Avatar'
 import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
@@ -949,6 +950,26 @@ export function PartNoteSheet({ itemId, partId }: { itemId: string; partId: stri
 
 /* ----------------------------------------------------------- edit profile */
 
+/** The default wash, the built-in covers, or the user's own photo. */
+function CoverPicker({ value, onChange }: { value?: string; onChange: (cover: string | undefined) => void }) {
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const pick = (v: string | undefined) => { haptic('select'); onChange(v); close() }
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginTop: 12 }}>
+        {[undefined, ...Object.keys(COVERS).map((n) => 'c:' + n)].map((v) => (
+          <Pressable key={v ?? 'default'} accessibilityLabel={v ?? t('coverDefault')} onPress={() => pick(v)}
+            style={{ width: '48.5%', aspectRatio: 2, borderRadius: 14, overflow: 'hidden', borderWidth: 2.5, borderColor: value === v ? c.accent : 'transparent' }}>
+            <CoverImage value={v} />
+          </Pressable>
+        ))}
+      </View>
+      <Btn kind="soft" style={{ marginTop: 14 }} label={t('choosePhoto')} onPress={() => void pickPhoto([2, 1]).then((u) => u && pick(u))} />
+    </View>
+  )
+}
+
 export function ProfileSheet() {
   const store = useStore()
   const close = useCloseSheet()
@@ -958,15 +979,6 @@ export function ProfileSheet() {
   const [avatar, setAvatar] = useState(profile.avatar)
   const [cover, setCover] = useState(profile.cover)
   const { c } = useTheme()
-  const photoRow = (label: string, uri: string | undefined, aspect: [number, number], set: (u: string | undefined) => void) => (
-    <Tap onPress={() => void pickPhoto(aspect).then((u) => u && set(u))}>
-      <Row style={{ minHeight: 52, paddingHorizontal: 14 }}>
-        <Txt style={{ flex: 1 }}>{label}</Txt>
-        {uri ? <Image source={{ uri }} style={{ width: 36 * (aspect[0] / aspect[1]), height: 36, borderRadius: 8 }} /> : <Txt color={c.muted}>{t('rowNone')}</Txt>}
-        <RowChevron />
-      </Row>
-    </Tap>
-  )
   return (
     <View>
       <SheetHead title={t('editProfile')} />
@@ -974,11 +986,12 @@ export function ProfileSheet() {
       <NameField value={bio} onChangeText={setBio} placeholder={t('profileBio')} />
       <Group>
         <PickRow label={t('avatar')} end={<Avatar value={avatar} size={32} />}>
-          <IconPicker value={avatar} onChange={(i) => i && setAvatar(i)} />
+          <IconPicker avatars value={avatar ?? DEFAULT_AVATAR} onChange={(i) => i && setAvatar(i)} />
         </PickRow>
-        {photoRow(t('cover'), cover, [2, 1], setCover)}
+        <PickRow label={t('cover')} end={<View style={{ width: 64, height: 32, borderRadius: 8, overflow: 'hidden' }}><CoverImage value={cover} /></View>}>
+          <CoverPicker value={cover} onChange={setCover} />
+        </PickRow>
       </Group>
-      {!!cover && <Btn kind="ghostDanger" label={t('removePhoto')} onPress={() => setCover(undefined)} />}
       <Btn style={{ marginTop: 20 }} label={t('saveChanges')} onPress={() => { store.setSettings({ profile: { name: name.trim() || undefined, bio: bio.trim() || undefined, avatar, cover } }); close() }} />
     </View>
   )

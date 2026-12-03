@@ -14,6 +14,9 @@ export const HABIT_SPRITE_GROUPS: { key: string; names: string[] }[] = [
   { key: 'Errands', names: ['cart', 'parcel', 'appointment', 'bill', 'bank', 'car', 'fuel', 'gift', 'cake', 'suitcase', 'ticket', 'keys', 'document', 'scissors', 'wrench', 'mailbox'] },
 ]
 
+/** Profile pictures, offered only where an avatar is picked. The first one is a new user's. */
+export const AVATAR_SPRITES = ['av-cat', 'av-girl', 'av-glasses', 'av-headphones', 'av-bunny', 'av-bear', 'av-fox', 'av-frog', 'av-panda']
+
 export const HABIT_SPRITES = HABIT_SPRITE_GROUPS.flatMap((g) => g.names)
 
 export const HABIT_EMOJIS = ['💧', '🏃', '📖', '🧘', '🪴', '📞', '💊', '🍎', '😴', '✍️', '🎸', '🧹', '🦷', '🚶', '💪', '🧠', '☕', '🌞', '🙏', '💰', '🎨', '🐾', '🚭', '📵']
