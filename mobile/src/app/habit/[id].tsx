@@ -12,7 +12,7 @@ import { Page, PageTabs } from '../../ui/Page'
 import { Swipe } from '../../ui/Swipe'
 import { DatePicker } from '../../ui/DatePicker'
 import { ItemTile, progressLabel, statusLabel, unitLabel } from '../../ui/libui'
-import { HabitLogSheet, HabitSheet, ItemSheet, LogSheet, PRI_COLOR } from '../../sheets'
+import { HabitItemsSheet, HabitLogSheet, HabitSheet, LogSheet, PRI_COLOR } from '../../sheets'
 
 type DTab = 'cal' | 'notes' | 'lib' | 'about'
 const TABS: DTab[] = ['cal', 'notes', 'lib', 'about']
@@ -138,7 +138,7 @@ export default function HabitDetail() {
             ) : null
           })}
           <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
-            <Chip label={t('addContent')} icon={<Plus size={14} color={c.muted} />} onPress={() => open(ItemSheet, { forHabit: habit.id })} />
+            <Chip label={t('addContent')} icon={<Plus size={14} color={c.muted} />} onPress={() => open(HabitItemsSheet, { habitId: habit.id })} />
           </View>
         </View>
       )}

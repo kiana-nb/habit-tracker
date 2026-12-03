@@ -746,6 +746,34 @@ export function LinkPicker({ itemId }: { itemId: string }) {
 
 export type { Category }
 
+/** Picks which list items go with a habit; a new one is the last row. */
+export function HabitItemsSheet({ habitId }: { habitId: string }) {
+  useFullSheet()
+  const store = useStore()
+  const { data } = store
+  const { c } = useTheme()
+  const habit = data.habits.find((h) => h.id === habitId)
+  const list = data.items.filter((i) => i.status !== 'done' || i.habitIds?.includes(habitId))
+  const toggle = (i: LibItem) => {
+    const on = !i.habitIds?.includes(habitId)
+    store.toggleLink(i.id, 'habit', habitId, on)
+    // Putting a habit on something saved for later means it has started.
+    if (on && i.status === 'someday') store.upsertItem({ id: i.id, title: i.title, status: 'doing', dueDate: undefined })
+  }
+  return (
+    <View>
+      <SheetHead title={t('addContent')} />
+      <Group>
+        {list.map((i) => <OptionRow key={i.id} stay label={i.title} on={!!i.habitIds?.includes(habitId)} onPress={() => toggle(i)} icon={<ItemTile item={i} cats={data.categories} size={30} />} />)}
+        <PickRow label={t('libAdd')} icon={<Plus size={18} color={c.accentInk} />}>
+          <ItemSheet forHabit={habitId} />
+        </PickRow>
+      </Group>
+      {!!habit?.unit && <Hint>{t('sameUnitHint', { u: unitLabel(habit.unit) })}</Hint>}
+    </View>
+  )
+}
+
 /* ----------------------------------------------------------- content types */
 
 /** Name, icon and unit of a content type; editing a built-in one only stores what changed. */
