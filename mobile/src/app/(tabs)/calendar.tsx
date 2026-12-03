@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ComponentRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -256,17 +256,22 @@ function tally(habits: Habit[], checkIns: CheckIns, days: Date[]) {
 const ratio = (x: { due: number; done: number }) => (x.due ? x.done / x.due : null)
 const pctText = (r: number | null) => (r === null ? '–' : num(Math.round(r * 100)) + '%')
 
-const CELL_SIZE = 12
-const CELL_GAP = 3
+const CELL_GAP = 2
+const DAY_LABEL = 14
 
-/** A year of days like GitHub's contribution graph: weeks are columns, a darker cell means more habits done. */
+/**
+ * A year of days like GitHub's contribution graph: weeks are columns, a darker cell means more habits done.
+ * The year is split into two rows of half a year, so it fits the screen without scrolling.
+ */
 function Heatmap({ habits, checkIns, cal, days }: { habits: Habit[]; checkIns: CheckIns; cal: CalendarMode; days: Date[] }) {
   const { c } = useTheme()
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  const [width, setWidth] = useState(0)
   const weeks = useMemo(() => {
     const cells: (Date | null)[] = [...Array.from({ length: satIndex(days[0]) }, () => null), ...days]
     return Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => Array.from({ length: 7 }, (_, d) => cells[w * 7 + d] ?? null))
   }, [days])
+  const half = Math.ceil(weeks.length / 2)
+  const side = width ? (width - DAY_LABEL - CELL_GAP * half) / half : 0
   const levels = [c.track, c.accent + '40', c.accent + '73', c.accent + 'B3', c.accent]
   const colorOf = (d: Date) => {
     if (diffDays(d, today()) > 0) return c.track + '80'
@@ -275,29 +280,29 @@ function Heatmap({ habits, checkIns, cal, days }: { habits: Habit[]; checkIns: C
   }
   // A month is named above the first week that starts in it.
   const names = weeks.map((w) => monthLabel(w.find(Boolean)!, cal).split(' ')[0])
-  const labels = names.map((n, i) => (i > 0 && n !== names[i - 1] ? n : ''))
-  const square = (color: string, key?: string | number) => <View key={key} style={{ width: CELL_SIZE, height: CELL_SIZE, borderRadius: 3, backgroundColor: color }} />
+  const square = (color: string, size: number, key?: string | number) => <View key={key} style={{ width: size, height: size, borderRadius: 2.5, backgroundColor: color }} />
   return (
-    <View style={{ marginTop: 12 }}>
-      <Row gap={6} style={{ alignItems: 'flex-start' }}>
-        <View style={{ gap: CELL_GAP, paddingTop: 16 }}>
-          {weekHeaders().map((h, i) => <Txt key={i} size={8.5} color={c.muted} style={{ height: CELL_SIZE, lineHeight: CELL_SIZE }}>{i % 2 === 0 ? h : ''}</Txt>)}
-        </View>
-        <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
-          contentContainerStyle={{ gap: CELL_GAP }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
-          {weeks.map((w, i) => (
-            <View key={i} style={{ gap: CELL_GAP, width: CELL_SIZE }}>
-              <View style={{ height: 16 - CELL_GAP }}>
-                {!!labels[i] && <Txt size={9} color={c.muted} numberOfLines={1} style={{ position: 'absolute', width: 48, start: 0 }}>{labels[i]}</Txt>}
+    <View style={{ marginTop: 12 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {side > 0 && [0, half].map((from) => (
+        <View key={from} style={{ flexDirection: 'row', gap: CELL_GAP, marginBottom: 8 }}>
+          <View style={{ width: DAY_LABEL, gap: CELL_GAP, paddingTop: 14 }}>
+            {weekHeaders().map((h, i) => <Txt key={i} size={8} color={c.muted} style={{ height: side, lineHeight: side }}>{i % 2 === 0 ? h : ''}</Txt>)}
+          </View>
+          {weeks.slice(from, from + half).map((w, i) => (
+            <View key={i} style={{ width: side, gap: CELL_GAP }}>
+              <View style={{ height: 14 - CELL_GAP }}>
+                {(i === 0 ? names[from + 1] === names[from] : names[from + i] !== names[from + i - 1]) && (
+                  <Txt size={9} color={c.muted} numberOfLines={1} style={{ position: 'absolute', width: 44, start: 0 }}>{names[from + i]}</Txt>
+                )}
               </View>
-              {w.map((d, j) => square(d ? colorOf(d) : 'transparent', j))}
+              {w.map((d, j) => square(d ? colorOf(d) : 'transparent', side, j))}
             </View>
           ))}
-        </ScrollView>
-      </Row>
-      <Row gap={4} style={{ justifyContent: 'flex-end', marginTop: 8 }}>
+        </View>
+      ))}
+      <Row gap={4} style={{ justifyContent: 'flex-end' }}>
         <Txt size={10} color={c.muted}>{t('prgLess')}</Txt>
-        {levels.map((l) => square(l, l))}
+        {levels.map((l) => square(l, 10, l))}
         <Txt size={10} color={c.muted}>{t('prgMore')}</Txt>
       </Row>
     </View>
