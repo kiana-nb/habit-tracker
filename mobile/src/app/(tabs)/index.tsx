@@ -267,7 +267,7 @@ export default function Today() {
       <Row style={{ marginTop: 4 }}>
         <Txt w={700} size={30} style={{ flexShrink: 1 }}>{g.text}</Txt>
         <Pressable onPress={() => open(GreetIconSheet, { auto: <g.I size={24} color={c.warm} /> })} hitSlop={8} style={{ padding: 4 }}>
-          {greetIcon && SPRITES[greetIcon] ? <Image source={SPRITES[greetIcon]} style={{ width: 36, height: 36 }} /> : <g.I size={26} color={c.warm} strokeWidth={2} />}
+          {greetIcon && SPRITES[greetIcon] ? <Image source={SPRITES[greetIcon]} resizeMode="contain" style={{ width: 36, height: 36 }} /> : <g.I size={26} color={c.warm} strokeWidth={2} />}
         </Pressable>
       </Row>
 

@@ -214,7 +214,7 @@ export function HabitIcon({ icon, size = 22, color }: { icon: string; size?: num
   if (icon.startsWith('s:')) {
     const s = Math.round(size * 1.35)
     const src = SPRITES[icon.slice(2)] ?? SPRITES.plant
-    return <Image source={src} style={{ width: s, height: s }} />
+    return <Image source={src} resizeMode="contain" style={{ width: s, height: s }} />
   }
   if (icon.startsWith('i:')) {
     const Cmp = HABIT_LINE[icon.slice(2)] ?? Leaf
@@ -300,6 +300,18 @@ export function CategoryPicker({ categories, value, onChange, onCreate }: {
   )
 }
 
+/** A wrapping grid of square cells, stretched so each row fills the width exactly. */
+export function FillGrid({ children, min = 46, gap = 7, style }: { children: (side: number) => ReactNode; min?: number; gap?: number; style?: StyleProp<ViewStyle> }) {
+  const [width, setWidth] = useState(0)
+  const cols = Math.max(1, Math.floor((width + gap) / (min + gap)))
+  const side = width ? Math.floor((width - gap * (cols - 1)) / cols) : min
+  return (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap }, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {children(side)}
+    </View>
+  )
+}
+
 type IconTab = 'pixel' | 'icons' | 'emojis'
 const tabOf = (icon?: string): IconTab => (!icon || icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : 'emojis')
 
@@ -313,11 +325,7 @@ export function IconPicker({ value, onChange, color, allowNone }: {
   const [group, setGroup] = useState(() => Math.max(0, groups.findIndex((g) => value && g.names.includes(value.slice(2)))))
   const list = tab === 'pixel' ? groups[group].names.map(spriteId) : tab === 'icons' ? Object.keys(HABIT_LINE).map(iconId) : HABIT_EMOJIS
   const tint = color ?? c.accent
-  // Cells stretch so each row fills the width exactly, with no leftover strip at the end.
-  const [width, setWidth] = useState(0)
-  const cols = Math.max(1, Math.floor((width + 7) / (46 + 7)))
-  const side = width ? Math.floor((width - 7 * (cols - 1)) / cols) : 46
-  const cell = (i: string | undefined, child: ReactNode) => {
+  const cell = (i: string | undefined, side: number, child: ReactNode) => {
     const on = value === i
     return (
       <Pressable key={i ?? 'none'} onPress={() => { haptic('select'); onChange(i) }}
@@ -342,10 +350,14 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           </Chips>
         </View>
       )}
-      <View style={st.iconGrid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {allowNone && tab !== 'pixel' && cell(undefined, <Ban size={18} color={c.muted} />)}
-        {list.map((i) => cell(i, <HabitIcon icon={i} size={Math.round(side * 0.48)} color={tint} />))}
-      </View>
+      <FillGrid>
+        {(side) => (
+          <>
+            {allowNone && tab !== 'pixel' && cell(undefined, side, <Ban size={18} color={c.muted} />)}
+            {list.map((i) => cell(i, side, <HabitIcon icon={i} size={Math.round(side * 0.48)} color={tint} />))}
+          </>
+        )}
+      </FillGrid>
     </View>
   )
 }
@@ -363,6 +375,5 @@ export const st = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16, overflow: 'hidden' },
   badge: { alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   iconCell: { borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 })

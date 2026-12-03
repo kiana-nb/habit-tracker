@@ -12,7 +12,7 @@ import { SPRITES } from './lib/sprites'
 import { uid, useStore, type Store } from './lib/store'
 import { KIND_UNIT, KINDS, UNITS, guessKind, hostOf, leaves, looksLikeUrl, normUrl, progressOf, togglePart } from './lib/library'
 import {
-  Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Txt, haptic,
+  Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Txt, haptic,
 } from './ui/kit'
 import { SheetHead, useCloseSheet } from './ui/Sheet'
 import { DatePicker, TimeChip } from './ui/DatePicker'
@@ -88,7 +88,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
       <Disclosure label={t('look')} hint={t('lookHint')} open={lookOpen} onToggle={() => setLookOpen(!lookOpen)}>
         <IconPicker value={icon} onChange={(i) => i && setIcon(i)} color={color} />
         <Label>{t('color')}</Label>
-        <Row gap={10} style={{ flexWrap: 'wrap' }}>
+        <Row gap={6} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
           {COLORS.map((x) => (
             <Pressable key={x} onPress={() => setColor(x)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: x, alignItems: 'center', justifyContent: 'center' }}>
               {color === x && <Check size={16} color="#fff" strokeWidth={3} />}
@@ -372,18 +372,18 @@ export function GreetIconSheet({ auto }: { auto: React.ReactNode }) {
   const { c } = useTheme()
   const value = store.data.settings.greetIcon
   const pick = (v?: string) => { store.setSettings({ greetIcon: v }); close() }
-  const cell = { width: 48, height: 48, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5 }
+  const cell = { borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5 }
   return (
     <View>
       <SheetHead title={t('greetIconPick')} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 6 }}>
-        <Pressable onPress={() => pick(undefined)} style={[cell, { backgroundColor: c.surface, borderColor: !value ? c.accent : 'transparent' }]}>{auto}</Pressable>
+      <FillGrid min={48} style={{ marginTop: 6 }}>{(side) => <>
+        <Pressable onPress={() => pick(undefined)} style={[cell, { width: side, height: side, backgroundColor: c.surface, borderColor: !value ? c.accent : 'transparent' }]}>{auto}</Pressable>
         {HABIT_SPRITES.map((n) => (
-          <Pressable key={n} onPress={() => pick(n)} style={[cell, { backgroundColor: c.surface, borderColor: value === n ? c.accent : 'transparent' }]}>
-            <Image source={SPRITES[n]} style={{ width: 32, height: 32 }} />
+          <Pressable key={n} onPress={() => pick(n)} style={[cell, { width: side, height: side, backgroundColor: c.surface, borderColor: value === n ? c.accent : 'transparent' }]}>
+            <Image source={SPRITES[n]} resizeMode="contain" style={{ width: side * 0.68, height: side * 0.68 }} />
           </Pressable>
         ))}
-      </View>
+      </>}</FillGrid>
       <Hint>{t('greetIconHint')}</Hint>
     </View>
   )
