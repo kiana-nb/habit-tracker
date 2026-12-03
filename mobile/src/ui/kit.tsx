@@ -334,10 +334,18 @@ export function FillGrid({ children, min = 46, gap = 7, style }: { children: (si
 type IconTab = 'pixel' | 'icons' | 'emojis' | 'photo'
 const tabOf = (icon?: string): IconTab => (!icon || icon.startsWith('s:') ? 'pixel' : icon.startsWith('i:') ? 'icons' : icon.startsWith('p:') ? 'photo' : 'emojis')
 
+/** Lets content ask its sheet to take the whole height. */
+export const FullCtx = createContext<(full: boolean) => void>(() => {})
+export function useFullSheet() {
+  const set = useContext(FullCtx)
+  useEffect(() => { set(true) }, [set])
+}
+
 /** Icon chooser shared by habits, tasks and library items: pixel sprites (by group), line icons or emoji. */
 export function IconPicker({ value, onChange, color, allowNone, avatars }: {
   value?: string; onChange: (icon: string | undefined) => void; color?: string; allowNone?: boolean; avatars?: boolean
 }) {
+  useFullSheet()
   const { c } = useTheme()
   const [tab, setTab] = useState<IconTab>(tabOf(value))
   const base = allowNone ? [...HABIT_SPRITE_GROUPS].sort((a, b) => Number(b.key === 'Errands') - Number(a.key === 'Errands')) : HABIT_SPRITE_GROUPS

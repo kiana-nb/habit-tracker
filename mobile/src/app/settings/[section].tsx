@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
@@ -17,9 +18,7 @@ import { Group, OptionRow, PickRow } from '../../ui/rows'
 import { Page } from '../../ui/Page'
 import { HOME_SECTIONS, NAV_TABS, TAB_META, homeOrder, navTabs, routeOf } from '../../ui/nav'
 import { SECTION_TITLE, type SettingsSection } from '../../ui/settingsSections'
-import { CategoriesPanel, TypeForm } from '../../sheets'
-import { typeIds, unitOf } from '../../lib/library'
-import { kindLabel, spriteOf, unitLabel } from '../../ui/libui'
+import { CategoriesPanel, TypesList } from '../../sheets'
 
 const HOME_LABEL: Record<HomeSection, TKey> = { habits: 'myHabits', journal: 'journal', continue: 'libContinue', tasks: 'tasksToday' }
 
@@ -194,21 +193,7 @@ function HomeOrderPanel() {
 }
 
 function TypesPanel() {
-  useStore()
-  return (
-    <>
-      <Group>
-        {typeIds().map((k) => (
-          <PickRow key={k} icon={<HabitIcon icon={spriteOf(k)} size={20} />} label={kindLabel(k)} value={unitLabel(unitOf(k)) || t('noUnit')}>
-            <TypeForm id={k} />
-          </PickRow>
-        ))}
-      </Group>
-      <Group>
-        <PickRow label={t('newType')}><TypeForm /></PickRow>
-      </Group>
-    </>
-  )
+  return <TypesList onReorder={() => router.push('/reorder?of=types' as never)} />
 }
 
 function NotifPanel({ data }: { data: AppData }) {

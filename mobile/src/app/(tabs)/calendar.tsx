@@ -1,3 +1,4 @@
+import { plain } from '../../lib/richtext'
 import { useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
@@ -222,7 +223,7 @@ export default function CalendarScreen() {
           <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#a092c430', alignItems: 'center', justifyContent: 'center' }}><NotebookPen size={17} color="#a092c4" /></View>
           <View style={{ flex: 1 }}>
             <Row gap={6}><Txt w={700}>{t('journal')}</Txt><MoodIcon m={journal[selected]?.mood} /></Row>
-            <FadeText bg={c.card} size={13} color={c.muted}>{journal[selected]?.text.trim() || t('journalPrompt')}</FadeText>
+            <FadeText bg={c.card} size={13} color={c.muted}>{plain(journal[selected]?.text ?? '').trim() || t('journalPrompt')}</FadeText>
           </View>
         </Tap>
       )}

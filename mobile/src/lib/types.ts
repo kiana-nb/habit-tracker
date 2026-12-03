@@ -52,6 +52,9 @@ export interface Category {
 export type Mood = 1 | 2 | 3 | 4 | 5
 
 export interface JournalEntry {
+  /** A built-in cover ("c:<name>") or a photo above the entry. */
+  cover?: string
+  icon?: string
   text: string
   mood?: Mood
   updatedAt: number
@@ -92,6 +95,10 @@ export interface Settings {
   accent?: AccentName
   /** Own and edited content types. */
   types?: ItemType[]
+  /** The user's order of content types (ids). */
+  typeOrder?: string[]
+  /** Built-in types the user deleted. */
+  removedTypes?: string[]
 }
 
 /** The personal page. Photos are file URIs on this device. */

@@ -3,7 +3,7 @@ import { Image, ScrollView, View, useWindowDimensions } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Pencil, Plus, Settings2 } from 'lucide-react-native'
-import type { LibItem } from '../../lib/types'
+import type { ItemStatus, LibItem } from '../../lib/types'
 import { fromKey, isParked, resume, scheduleLabel, shortDate, today } from '../../lib/date'
 import { num, t, type TKey } from '../../lib/i18n'
 import { progressOf, typeIds } from '../../lib/library'
@@ -14,15 +14,17 @@ import { useTheme } from '../../ui/theme'
 import { PageTabs } from '../../ui/Page'
 import { Swipe } from '../../ui/Swipe'
 import { useOpenSheet } from '../../ui/Sheet'
+import { JournalList } from '../../ui/JournalList'
+import { plain } from '../../lib/richtext'
 import { ProgressCard } from '../../ui/ProgressCard'
-import { Bar, TypeTag, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
+import { Bar, ItemTile, TypeTag, progressLabel, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
 import { CoverImage } from '../../ui/Cover'
 import { Avatar, isPhoto } from '../../ui/Avatar'
 import { useConfirm, useMenu } from '../../ui/Confirm'
 import { SwipeRow } from '../../ui/SwipeRow'
-import { HabitSheet, ItemSheet, ProfileSheet, TypeSheet } from '../../sheets'
+import { HabitSheet, ItemSheet, ProfileSheet, TypesSheet } from '../../sheets'
 
-type Tab = 'wall' | 'later' | 'record'
+type Tab = 'wall' | 'later' | 'record' | 'journal'
 /** The personal page: who you are, a wall of what you are into, the wish list and the record. */
 export default function Me() {
   const store = useStore()
@@ -33,12 +35,11 @@ export default function Me() {
   const { width } = useWindowDimensions()
   const [tab, setTab] = useState<Tab>('wall')
   const [filter, setFilter] = useState<string | null>(null)
-  const ORDER: Tab[] = ['wall', 'later', 'record']
+  const ORDER: Tab[] = ['wall', 'later', 'record', 'journal']
   const profile = data.settings.profile ?? {}
   const cal = data.settings.calendar
 
-  const used = typeIds().filter((k) => data.items.some((i) => i.kind === k))
-  const kind = filter && used.includes(filter) ? filter : null
+  const kind = filter && typeIds().includes(filter) ? filter : null
   const items = data.items.filter((i) => !kind || i.kind === kind)
   const doing = items.filter((i) => i.status === 'doing')
   const wishes = items.filter((i) => i.status === 'someday')
@@ -110,10 +111,23 @@ export default function Me() {
   // The wall alternates tile heights across two columns, like a mood board.
   const wall: ReactNode[] = [
     ...doing.map((i, n) => picture(i, n % 2 ? 176 : 196)),
-    ...pinnedNotes.map(([k, e]) => words(k, e.text.trim(), shortDate(fromKey(k), cal), () => router.push(`/journal/${k}`))),
+    ...pinnedNotes.map(([k, e]) => words(k, plain(e.text).trim(), shortDate(fromKey(k), cal), () => router.push(`/journal/${k}`))),
     ...(streak >= 7 ? [badge('streak', 'run', t('badgeStreak', { n: streak }))] : []),
     ...(done.length ? [badge('done', 'book', t('badgeDone', { n: done.length }))] : []),
   ]
+  const add = (status: ItemStatus) => open(ItemSheet, { preset: { kind: kind ?? undefined, status } })
+  const addTile = (height: number, status: ItemStatus) => (
+    <Tap key="add" accessibilityLabel={t('libAdd')} onPress={() => add(status)} style={{ height, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.line2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <Plus size={24} color={c.muted} />
+    </Tap>
+  )
+  const emptyAdd = (text: string, status: ItemStatus) => (
+    <Tap onPress={() => add(status)} style={{ margin: 16, alignItems: 'center', gap: 12, padding: 24, borderRadius: 20, backgroundColor: c.card, overflow: 'hidden' }}>
+      <Row gap={8}>{(kind ? [kind] : ['book', 'course', 'series', 'trip']).map((k) => <ItemTile key={k} item={{ kind: k }} cats={[]} size={48} />)}</Row>
+      <Txt color={c.muted} style={{ textAlign: 'center' }}>{text}</Txt>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><Plus size={24} color={c.onAccent} /></View>
+    </Tap>
+  )
   // Three tiles a row, with the same 6pt gutter as the wall.
   const cell = Math.floor((width - 24) / 3)
   const count = (n: number, label: TKey) => (
@@ -152,30 +166,35 @@ export default function Me() {
         </Row>
       </View>
 
-      <Row gap={6} style={{ justifyContent: 'center', flexWrap: 'wrap', paddingHorizontal: 16, marginTop: 16 }}>
-        {used.map((k) => <Chip key={k} label={kindLabel(k)} on={kind === k} icon={<HabitIcon icon={spriteOf(k)} size={13} />} onPress={() => { haptic('select'); setFilter(kind === k ? null : k) }} />)}
-        <Chip label={t('newType')} icon={<Plus size={13} color={c.muted} />} onPress={() => open(TypeSheet, {})} />
-      </Row>
-      <View style={{ alignItems: 'center', marginTop: 10 }}>
-        <Chip label={t('libAdd')} on icon={<Plus size={14} color={c.accentInk} />} onPress={() => open(ItemSheet, {})} />
-      </View>
+      {/* The same shortcut bar as Today's categories: all, each type, then managing them. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16 }} contentContainerStyle={{ gap: 7, paddingHorizontal: 16 }}>
+        <Chip label={t('all')} on={!kind} onPress={() => setFilter(null)} />
+        {typeIds().map((k) => <Chip key={k} label={kindLabel(k)} on={kind === k} icon={<HabitIcon icon={spriteOf(k)} size={13} />} onPress={() => { haptic('select'); setFilter(kind === k ? null : k) }} />)}
+        <Chip icon={<Settings2 size={15} color={c.muted} />} onPress={() => open(TypesSheet, {})} />
+      </ScrollView>
 
-      <PageTabs value={tab} onChange={setTab} tabs={[{ v: 'wall', label: t('wall') }, { v: 'later', label: t('sSomeday'), n: wishes.length + parked.length }, { v: 'record', label: t('record') }]} />
+      <PageTabs value={tab} onChange={setTab} tabs={[{ v: 'wall', label: t('wall') }, { v: 'later', label: t('sSomeday'), n: wishes.length + parked.length }, { v: 'record', label: t('record') }, { v: 'journal', label: t('journal') }]} />
 
       <Swipe page={ORDER.indexOf(tab)} min={0} max={ORDER.length - 1} onPage={(i) => setTab(ORDER[i])} render={(i) => { const tab = ORDER[i]; return (
       <View style={{ minHeight: 360 }}>
-      {tab === 'wall' && (wall.length ? (
-        <Row gap={6} style={{ alignItems: 'flex-start', paddingHorizontal: 6 }}>
-          {[0, 1].map((col) => <View key={col} style={{ flex: 1, gap: 6 }}>{wall.filter((_, i) => i % 2 === col)}</View>)}
-        </Row>
-      ) : <Txt color={c.muted} style={{ textAlign: 'center', padding: 24 }}>{t('wallEmpty')}</Txt>)}
+      {tab === 'wall' && (
+        <>
+          {!doing.length && emptyAdd(t('libEmpty'), 'doing')}
+          {wall.length > 0 && (
+            <Row gap={6} style={{ alignItems: 'flex-start', paddingHorizontal: 6 }}>
+              {[0, 1].map((col) => <View key={col} style={{ flex: 1, gap: 6 }}>{[...wall, ...(doing.length ? [addTile(120, 'doing')] : [])].filter((_, i) => i % 2 === col)}</View>)}
+            </Row>
+          )}
+        </>
+      )}
 
       {tab === 'later' && (
         <View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 6, paddingTop: 6 }}>
             {wishes.map((i) => <View key={i.id} style={{ width: cell }}>{picture(i, cell)}</View>)}
+            {wishes.length > 0 && <View style={{ width: cell }}>{addTile(cell, 'someday')}</View>}
           </View>
-          {!wishes.length && !parked.length && <Txt color={c.muted} style={{ textAlign: 'center', padding: 24 }}>{t('libSomedayEmpty')}</Txt>}
+          {!wishes.length && emptyAdd(t('libSomedayEmpty'), 'someday')}
           {parked.length > 0 && (
             <View style={{ paddingHorizontal: 16, marginTop: 12 }}>
               <Txt w={700} size={13} color={c.muted}>{t('habitsH')}</Txt>
@@ -200,11 +219,6 @@ export default function Me() {
 
       {tab === 'record' && (
         <View style={{ paddingHorizontal: 16, gap: 10 }}>
-          {done.length > 0 && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {done.map((i) => <View key={i.id} style={{ width: Math.floor((width - 44) / 3) }}>{picture(i, Math.floor((width - 44) / 3))}</View>)}
-            </View>
-          )}
           <ProgressCard habits={sortHabits(data.habits)} checkIns={data.checkIns} cal={cal} anchor={today()} />
           {streaks.filter((s) => s.current > 0).sort((x, y) => y.current - x.current).map((s) => (
             <Card key={s.h.id}>
@@ -217,8 +231,32 @@ export default function Me() {
           ))}
           {learned.length > 0 && <Txt w={700} size={13} color={c.muted} style={{ marginTop: 8 }}>{t('learnedAll')}</Txt>}
           {learned.map((l) => words(l.id, l.note, l.from))}
+          {/* What has been finished, grouped by type, newest first. */}
+          <Txt w={700} size={16} style={{ marginTop: 8 }}>{t('libDone')}</Txt>
+          {!done.length && <Txt color={c.muted}>{t('libDoneEmpty')}</Txt>}
+          {typeIds().map((k) => {
+            const group = done.filter((i) => i.kind === k).sort((x, y) => (y.doneAt ?? 0) - (x.doneAt ?? 0))
+            return group.length ? (
+              <View key={k} style={{ gap: 8 }}>
+                <Txt w={700} size={13} color={c.muted}>{kindLabel(k)} · {num(group.length)}</Txt>
+                {group.map((i) => (
+                  <Card key={i.id}>
+                    <Tap onPress={() => openItem(i.id)} onLongPress={() => itemMenu(i)} delayLongPress={350} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 }}>
+                      <ItemTile item={i} cats={data.categories} size={40} />
+                      <View style={{ flex: 1 }}>
+                        <Txt w={600} numberOfLines={1}>{i.title}</Txt>
+                        <Txt size={12} color={c.muted} numberOfLines={1}>{[progressLabel(i, data.progress), i.doneAt ? shortDate(new Date(i.doneAt), cal) : ''].filter(Boolean).join(' · ')}</Txt>
+                      </View>
+                    </Tap>
+                  </Card>
+                ))}
+              </View>
+            ) : null
+          })}
         </View>
       )}
+
+      {tab === 'journal' && <JournalList />}
       </View>
       ) }} />
     </ScrollView>

@@ -8,7 +8,7 @@ import { setHapticsOn } from './hapticsSetting'
 import { spriteId } from './icons'
 
 const KEY = 'habit-tracker:v1'
-const DEFAULT_SETTINGS: AppData['settings'] = { calendar: 'gregorian', lang: 'en', homeView: '3d', theme: 'system' }
+const DEFAULT_SETTINGS: AppData['settings'] = { calendar: 'gregorian', lang: 'en', homeView: 'grid', theme: 'system' }
 
 /** Starter categories, named in the given language (the saved one, which may not be applied yet). */
 const defaultCategories = (lang: Lang = getLang()): Category[] => {
@@ -210,7 +210,7 @@ function useStoreState(initial: AppData) {
     setData((d) => {
       const merged: JournalEntry = { ...(d.journal[key] ?? { text: '' }), ...entry, updatedAt: Date.now() }
       const journal = { ...d.journal }
-      if (!merged.text.trim() && !merged.mood) delete journal[key]
+      if (!merged.text.trim() && !merged.mood && !merged.cover && !merged.icon) delete journal[key]
       else journal[key] = merged
       let checkIns = d.checkIns
       if (merged.text.trim()) {
@@ -338,7 +338,7 @@ const Ctx = createContext<Store | null>(null)
 export function StoreProvider({ initial, children }: { initial: AppData; children: ReactNode }) {
   const store = useStoreState(initial)
   setLang(store.data.settings.lang)
-  setItemTypes(store.data.settings.types)
+  setItemTypes(store.data.settings.types, store.data.settings.typeOrder, store.data.settings.removedTypes)
   setHapticsOn(store.data.settings.haptics !== false)
   return createElement(Ctx.Provider, { value: store }, children)
 }

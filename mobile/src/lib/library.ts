@@ -16,9 +16,14 @@ export const isStepUnit = (u?: ItemUnit) => u === 'section' || u === 'episode'
 
 // The user's types, kept here like the language so labels can be read anywhere.
 let saved: ItemType[] = []
-export const setItemTypes = (types?: ItemType[]) => { saved = types ?? [] }
+let order: string[] = []
+let removed: string[] = []
+export const setItemTypes = (types?: ItemType[], typeOrder?: string[], removedTypes?: string[]) => { saved = types ?? []; order = typeOrder ?? []; removed = removedTypes ?? [] }
 export const savedType = (k: ItemKind) => saved.find((x) => x.id === k)
-export const typeIds = (): ItemKind[] => [...KINDS, ...saved.map((x) => x.id).filter((id) => !KINDS.includes(id))]
+export const typeIds = (): ItemKind[] => {
+  const rank = (id: ItemKind) => { const i = order.indexOf(id); return i < 0 ? order.length : i }
+  return [...KINDS.filter((id) => !removed.includes(id)), ...saved.map((x) => x.id).filter((id) => !KINDS.includes(id))].sort((a, b) => rank(a) - rank(b))
+}
 export const unitOf = (k: ItemKind): ItemUnit | undefined => { const u = savedType(k)?.unit; return u === undefined ? KIND_UNIT[k] : u || undefined }
 export const trackFor = (k: ItemKind): Track => { const u = unitOf(k); return !u ? 'none' : isStepUnit(u) ? 'steps' : 'amount' }
 

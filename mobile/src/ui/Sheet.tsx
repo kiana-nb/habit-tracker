@@ -4,18 +4,14 @@ import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, type Bott
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import { SheetTheme, useTheme } from './theme'
-import { EdgeCtx, Tap, Txt } from './kit'
+import { EdgeCtx, FullCtx, Tap, Txt, useFullSheet } from './kit'
 
 /** Closes the sheet this component is rendered in (with its slide-down animation). */
 const CloseCtx = createContext<() => void>(() => {})
 export const useCloseSheet = () => useContext(CloseCtx)
 
-const FullCtx = createContext<(full: boolean) => void>(() => {})
-/** Long forms call this to take the whole height, like an iOS page sheet; short sheets stay content-sized. */
-export function useFullSheet() {
-  const set = useContext(FullCtx)
-  useEffect(() => { set(true) }, [set])
-}
+/** Editors and pickers call this to take the whole height, like an iOS page sheet; short choices stay content-sized. */
+export { useFullSheet }
 
 /**
  * A native bottom sheet that opens on mount and calls onGone after it has slid away.

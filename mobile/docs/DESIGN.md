@@ -79,6 +79,16 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   is real dragging (the `reorder` screen), never "move up / down" steps.
 - **Pictures:** every Look picker (habit, task, item, type, avatar) offers pixel art, line icons, emoji and
   the user's own photo (`p:` icons).
+- **Shortcut bars** (Today's categories, the profile's types): one horizontal row of chips, "All" first and a gear
+  that manages and reorders them last. Every type, built-in ones too, can be deleted (not "Other", which keeps
+  their items).
+- **Adding** happens where the empty room is: an empty state with sample tiles and a plus, or a dashed plus tile
+  at the end of a grid. No separate "add to my list" button; the tab bar plus does that.
+- **Sheet height:** editors and pickers are full height (`useFullSheet`); short choices, menus and confirms
+  stay compact.
+- **Journal:** the profile lists every entry with search and a date picker; an entry can have a cover and an
+  icon, and selected text can be bold, italic, mono or a link (`lib/richtext`). One-line previews use `plain`.
+- **Today view** starts as the grid and then stays as the user last left it.
 - **Swiping between pages:** always `Swipe` (`src/ui/Swipe.tsx`). The page follows the finger and the next one
   slides in beside it, like the emoji keyboard; never a gesture that only switches after release. Applies to
   page tabs, icon groups, months and days.

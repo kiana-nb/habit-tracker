@@ -428,7 +428,10 @@ export function CategoriesPanel({ inSheet }: { inSheet?: boolean }) {
   )
 }
 
-export const CategoriesSheet = () => <View><SheetHead title={t('categories')} /><CategoriesPanel inSheet /></View>
+export function CategoriesSheet() {
+  useFullSheet()
+  return <View><SheetHead title={t('categories')} /><CategoriesPanel inSheet /></View>
+}
 
 /* ------------------------------------------------------------ small pickers */
 
@@ -455,6 +458,7 @@ export function ViewSheet() {
 }
 
 export function GreetIconSheet({ auto }: { auto: React.ReactNode }) {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const { c } = useTheme()
@@ -480,7 +484,7 @@ export function GreetIconSheet({ auto }: { auto: React.ReactNode }) {
 /* ------------------------------------------------------- library sheets */
 
 /** Add or edit a library item: what it is, how progress is measured, and its look. */
-export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: string }) {
+export function ItemSheet({ item, forHabit, preset }: { item?: LibItem; forHabit?: string; preset?: { kind?: ItemKind; status?: ItemStatus } }) {
   useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
@@ -489,14 +493,14 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const editing = !!item
   const [title, setTitle] = useState(item?.title ?? '')
   const [url, setUrl] = useState(item?.url ?? '')
-  const [kind, setKind] = useState<ItemKind>(item?.kind ?? 'book')
+  const [kind, setKind] = useState<ItemKind>(item?.kind ?? preset?.kind ?? (typeIds().includes('book') ? 'book' : typeIds()[0]))
   const [kindTouched, setKindTouched] = useState(editing)
   const habitUnit = store.data.habits.find((h) => h.id === forHabit)?.unit
   const [total, setTotal] = useState(item?.total ? String(item.total) : '')
-  const [unit, setUnit] = useState<ItemUnit>(() => (item ? (trackOf(item) === 'none' ? '' : item.unit ?? (item.parts?.length ? 'section' : 'page')) : habitUnit ?? unitOf('book') ?? ''))
+  const [unit, setUnit] = useState<ItemUnit>(() => (item ? (trackOf(item) === 'none' ? '' : item.unit ?? (item.parts?.length ? 'section' : 'page')) : habitUnit ?? unitOf(preset?.kind ?? (typeIds().includes('book') ? 'book' : typeIds()[0])) ?? ''))
   const [groups, setGroups] = useState(1)
   const [per, setPer] = useState(10)
-  const [status, setStatus] = useState<ItemStatus>(item?.status ?? (forHabit ? 'doing' : 'someday'))
+  const [status, setStatus] = useState<ItemStatus>(item?.status ?? preset?.status ?? (forHabit ? 'doing' : 'someday'))
   const [icon, setIcon] = useState<string | undefined>(item?.photo ? 'p:' + item.photo : item?.icon)
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
   const [due, setDue] = useState<string | undefined>(item?.dueDate)
@@ -512,7 +516,7 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
     // A unit typed here is kept; a type with its own unit brings it along.
     if (!hasParts && !habitUnit && (!custom || savedType(k)?.unit)) setUnit(unitOf(k) ?? '')
   }
-  const guess = (v: string) => { const g = guessKind(v); if (g && !kindTouched) applyKind(g) }
+  const guess = (v: string) => { const g = guessKind(v); if (g && !kindTouched && typeIds().includes(g)) applyKind(g) }
   const onTitle = (v: string) => { if (looksLikeUrl(v)) { setUrl(normUrl(v)); setTitle(''); guess(v) } else setTitle(v) }
   // The unit alone decides how progress is counted. An amount already being counted stays an amount.
   const track = hasParts ? 'steps' : !unit ? 'none' : isStepUnit(unit) && !item?.total && !habitUnit ? 'steps' : 'amount'
@@ -625,6 +629,7 @@ const QUICK: Record<string, number[]> = { page: [5, 10, 20, 50], minute: [10, 15
 
 /** Logging progress: an amount or a position, or ticking the next steps. Finishing shows a trophy. */
 export function LogSheet({ itemId }: { itemId: string }) {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const { c } = useTheme()
@@ -707,6 +712,7 @@ export function LogSheet({ itemId }: { itemId: string }) {
 
 /** Pick which existing habits and tasks go with an item. */
 export function LinkPicker({ itemId }: { itemId: string }) {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const { c } = useTheme()
@@ -772,6 +778,7 @@ export function HabitItemsSheet({ habitId }: { habitId: string }) {
 
 /** Name, icon and unit of a content type; editing a built-in one only stores what changed. */
 export function TypeForm({ id, onSaved }: { id?: ItemKind; onSaved?: (id: ItemKind) => void }) {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const types = store.data.settings.types ?? []
@@ -779,6 +786,13 @@ export function TypeForm({ id, onSaved }: { id?: ItemKind; onSaved?: (id: ItemKi
   const [icon, setIcon] = useState(id ? spriteOf(id) : spriteId('puzzle'))
   const [unit, setUnit] = useState<ItemUnit>(id ? unitOf(id) ?? '' : '')
   const builtIn = !!id && KINDS.includes(id)
+  const [ask, confirmSheet] = useConfirm()
+  // Its items stay in the list, under "Other".
+  const remove = () => {
+    store.data.items.filter((x) => x.kind === id).forEach((x) => store.upsertItem({ id: x.id, title: x.title, kind: 'custom' }))
+    store.setSettings({ types: types.filter((x) => x.id !== id), removedTypes: builtIn ? [...(store.data.settings.removedTypes ?? []), id!] : store.data.settings.removedTypes })
+    close()
+  }
   const save = () => {
     if (!name.trim()) return
     const key = id ?? uid()
@@ -811,9 +825,45 @@ export function TypeForm({ id, onSaved }: { id?: ItemKind; onSaved?: (id: ItemKi
         </PickRow>
       </Group>
       <Btn style={{ marginTop: 20 }} label={t('libSave')} disabled={!name.trim()} onPress={save} />
-      {!!id && !builtIn && <Btn kind="ghostDanger" label={t('swipeDelete')} onPress={() => { store.setSettings({ types: types.filter((x) => x.id !== id) }); close() }} />}
+      {!!id && id !== 'custom' && <Btn kind="ghostDanger" label={t('swipeDelete')} onPress={() => ask({ title: name, message: t('typeDeleteNote'), onConfirm: remove })} />}
+      {confirmSheet}
     </View>
   )
+}
+
+/** Every content type, each opening its form, with a new one and reordering at the end. */
+export function TypesList({ onReorder }: { onReorder: () => void }) {
+  const store = useStore()
+  const removedAny = !!store.data.settings.removedTypes?.length
+  const { c } = useTheme()
+  return (
+    <>
+      <Group>
+        {typeIds().map((k) => (
+          <PickRow key={k} icon={<HabitIcon icon={spriteOf(k)} size={20} />} label={kindLabel(k)} value={unitLabel(unitOf(k)) || t('noUnit')}>
+            <TypeForm id={k} />
+          </PickRow>
+        ))}
+      </Group>
+      <Group>
+        <PickRow label={t('newType')} icon={<Plus size={18} color={c.accentInk} />}><TypeForm /></PickRow>
+        <Tap onPress={onReorder}>
+          <Row style={{ minHeight: 48, paddingHorizontal: 14 }}><Txt style={{ flex: 1 }}>{t('reorderTitle')}</Txt><RowChevron /></Row>
+        </Tap>
+        {removedAny && (
+          <Tap onPress={() => store.setSettings({ removedTypes: undefined })}>
+            <Row style={{ minHeight: 48, paddingHorizontal: 14 }}><Txt style={{ flex: 1 }}>{t('typesRestore')}</Txt></Row>
+          </Tap>
+        )}
+      </Group>
+    </>
+  )
+}
+
+export function TypesSheet() {
+  useFullSheet()
+  const close = useCloseSheet()
+  return <View><SheetHead title={t('myTypes')} /><TypesList onReorder={() => { close(); router.push('/reorder?of=types' as never) }} /></View>
 }
 
 export function TypeSheet() {
@@ -854,6 +904,7 @@ function AmountInput({ value, onChange, unit, quick }: { value: string; onChange
 
 /** "How much today?": adds to a measurable habit and, if picked, moves one of its books along. */
 export function HabitLogSheet({ habitId, date }: { habitId: string; date: string }) {
+  useFullSheet()
   const store = useStore()
   const { c } = useTheme()
   const close = useCloseSheet()
@@ -926,6 +977,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
 
 /** What was learned from one step of a course; skipping is just closing the sheet. */
 export function PartNoteSheet({ itemId, partId }: { itemId: string; partId: string }) {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const item = store.data.items.find((x) => x.id === itemId)
@@ -951,7 +1003,8 @@ export function PartNoteSheet({ itemId, partId }: { itemId: string; partId: stri
 /* ----------------------------------------------------------- edit profile */
 
 /** The default wash, the built-in covers, or the user's own photo. */
-function CoverPicker({ value, onChange }: { value?: string; onChange: (cover: string | undefined) => void }) {
+export function CoverPicker({ value, onChange, none }: { value?: string; onChange: (cover: string | undefined) => void; none?: boolean }) {
+  useFullSheet()
   const close = useCloseSheet()
   const { c } = useTheme()
   const pick = (v: string | undefined) => { haptic('select'); onChange(v); close() }
@@ -961,7 +1014,7 @@ function CoverPicker({ value, onChange }: { value?: string; onChange: (cover: st
         {[undefined, ...Object.keys(COVERS).map((n) => 'c:' + n)].map((v) => (
           <Pressable key={v ?? 'default'} accessibilityLabel={v ?? t('coverDefault')} onPress={() => pick(v)}
             style={{ width: '48.5%', aspectRatio: 2, borderRadius: 14, overflow: 'hidden', borderWidth: 2.5, borderColor: value === v ? c.accent : 'transparent' }}>
-            <CoverImage value={v} />
+            {none && !v ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface2 }}><Txt color={c.muted}>{t('rowNone')}</Txt></View> : <CoverImage value={v} />}
           </Pressable>
         ))}
       </View>
@@ -971,6 +1024,7 @@ function CoverPicker({ value, onChange }: { value?: string; onChange: (cover: st
 }
 
 export function ProfileSheet() {
+  useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
   const profile = store.data.settings.profile ?? {}

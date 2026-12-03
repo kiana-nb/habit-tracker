@@ -1,3 +1,4 @@
+import { plain } from '../../lib/richtext'
 import { useState } from 'react'
 import { Image, Pressable, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
@@ -266,7 +267,7 @@ export default function Today() {
         <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#a092c430', alignItems: 'center', justifyContent: 'center' }}><NotebookPen size={17} color="#a092c4" /></View>
         <View style={{ flex: 1 }}>
           <Row gap={6}><Txt w={700}>{t('journalToday')}</Txt>{data.journal[tKey]?.mood && <MoodIcon m={data.journal[tKey].mood} size={15} />}</Row>
-          <FadeText bg={c.card} size={13} color={c.muted}>{data.journal[tKey]?.text.trim() || t('journalPrompt')}</FadeText>
+          <FadeText bg={c.card} size={13} color={c.muted}>{plain(data.journal[tKey]?.text ?? '').trim() || t('journalPrompt')}</FadeText>
         </View>
         <Go size={18} color={c.faint} />
       </Tap>
