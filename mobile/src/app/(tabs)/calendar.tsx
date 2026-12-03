@@ -174,7 +174,7 @@ export default function CalendarScreen() {
       </Row>
 
       {!selRems.length && !selHabits.length && (
-        <Tap onPress={() => addFor(selected)} style={{ marginTop: 12, padding: 18, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: c.line2, alignItems: 'center' }}>
+        <Tap onPress={() => addFor(selected)} style={{ marginTop: 12, padding: 18, borderRadius: 14, backgroundColor: c.card, alignItems: 'center' }}>
           <Txt color={c.muted}>{t('dayEmpty')}</Txt>
         </Tap>
       )}

@@ -26,3 +26,13 @@ export function ThemeProvider({ theme, children }: { theme: Theme; children: Rea
 }
 
 export const useTheme = () => useContext(Ctx)
+
+/**
+ * Inside a sheet the page is grey, so everything resting on it (rows, fields, option cards) is white,
+ * the same layering as the screens. Dark mode already lifts surfaces above the sheet.
+ */
+export function SheetTheme({ children }: { children: ReactNode }) {
+  const theme = useTheme()
+  if (theme.dark) return <>{children}</>
+  return <Ctx.Provider value={{ dark: false, c: { ...theme.c, surface: theme.c.card } }}>{children}</Ctx.Provider>
+}

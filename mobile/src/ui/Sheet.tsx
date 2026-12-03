@@ -3,7 +3,7 @@ import { BackHandler, Dimensions, View } from 'react-native'
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, type BottomSheetBackdropProps } from '@gorhom/bottom-sheet'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
-import { useTheme } from './theme'
+import { SheetTheme, useTheme } from './theme'
 import { EdgeCtx, Tap, Txt } from './kit'
 
 /** Closes the sheet this component is rendered in (with its slide-down animation). */
@@ -17,13 +17,6 @@ export function useFullSheet() {
   useEffect(() => { set(true) }, [set])
 }
 
-const GroupedCtx = createContext<(on: boolean) => void>(() => {})
-/** A sheet holding grouped rows gets the grey page colour, so the white groups stand out (light theme). */
-export function useGroupedSheet() {
-  const set = useContext(GroupedCtx)
-  useEffect(() => { set(true) }, [set])
-}
-
 /**
  * A native bottom sheet that opens on mount and calls onGone after it has slid away.
  * The Android back button closes the newest open sheet first.
@@ -31,7 +24,6 @@ export function useGroupedSheet() {
 export function Sheet({ onGone, children }: { onGone: () => void; children: ReactNode }) {
   const ref = useRef<BottomSheetModal>(null)
   const { c, dark } = useTheme()
-  const [grouped, setGrouped] = useState(false)
   const insets = useSafeAreaInsets()
   const [full, setFull] = useState(false)
   useEffect(() => { ref.current?.present() }, [])
@@ -44,16 +36,16 @@ export function Sheet({ onGone, children }: { onGone: () => void; children: Reac
   return (
     <BottomSheetModal ref={ref} stackBehavior="push" onDismiss={onGone} backdropComponent={backdrop} enableDynamicSizing={!full} snapPoints={full ? ['100%'] : undefined}
       topInset={insets.top + 8} maxDynamicContentSize={Dimensions.get('window').height - insets.top - 8} keyboardBehavior="interactive" keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize" backgroundStyle={{ backgroundColor: grouped && !dark ? c.bg : c.card, borderRadius: 14 }}
+      android_keyboardInputMode="adjustResize" backgroundStyle={{ backgroundColor: dark ? c.card : c.bg, borderRadius: 14 }}
       handleIndicatorStyle={{ backgroundColor: c.faint, width: 36, height: 5 }}>
       <FullCtx.Provider value={setFull}>
-      <GroupedCtx.Provider value={setGrouped}>
+      <SheetTheme>
       <CloseCtx.Provider value={close}>
         <BottomSheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 18 }}>
           <EdgeCtx.Provider value={18}>{children}</EdgeCtx.Provider>
         </BottomSheetScrollView>
       </CloseCtx.Provider>
-      </GroupedCtx.Provider>
+      </SheetTheme>
       </FullCtx.Provider>
     </BottomSheetModal>
   )

@@ -201,7 +201,7 @@ export default function Today() {
         </Row>
         {stacked && <View style={{ paddingHorizontal: 6.5, marginBottom: 8 }}>{dayHeads}</View>}
         {all.length === 0 && (
-          <Tap onPress={() => open(HabitSheet, { categoryId: cat ?? undefined })} style={{ padding: 22, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: c.line2, alignItems: 'center' }}>
+          <Tap onPress={() => open(HabitSheet, { categoryId: cat ?? undefined })} style={{ padding: 22, borderRadius: 16, backgroundColor: c.card, alignItems: 'center' }}>
             <Txt color={c.muted}>{t('empty')}</Txt>
           </Tap>
         )}

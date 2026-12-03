@@ -3,7 +3,7 @@ import { Keyboard, View, type TextInputProps, type ViewStyle, type StyleProp } f
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { isRtl } from '../lib/i18n'
 import { Field, Row, Tap, Txt, haptic } from './kit'
-import { Sheet, SheetHead, useCloseSheet, useGroupedSheet } from './Sheet'
+import { Sheet, SheetHead, useCloseSheet } from './Sheet'
 import { useTheme } from './theme'
 
 /** Background of rows and inputs inside a grouped sheet. */
@@ -22,7 +22,6 @@ export function NameField({ style, ...p }: TextInputProps) {
 export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme()
   const bg = useRowBg()
-  useGroupedSheet()
   return (
     <View style={[{ marginTop: 14, borderRadius: 12, backgroundColor: bg, overflow: 'hidden' }, style]}>
       {Children.toArray(children).map((child, i) => (

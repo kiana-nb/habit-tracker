@@ -163,7 +163,7 @@ function DayNote({ habitId }: { habitId: string }) {
         <Tap style={{ padding: 8, opacity: key >= tKey ? 0.3 : 1 }} disabled={key >= tKey} onPress={() => move(1)}><Next size={18} color={c.ink2} /></Tap>
       </Row>
       {picking && <DatePicker value={key} cal={cal} maxDate={tKey} marks={new Set(Object.keys(mine))} onChange={(k) => { setKey(k); setPicking(false) }} />}
-      <Field multiline value={mine[key] ?? ''} onChangeText={(v) => store.setNote(habitId, key, v)} placeholder={t('noteTodayPh')} style={{ marginTop: 10, minHeight: 110 }} />
+      <Field multiline value={mine[key] ?? ''} onChangeText={(v) => store.setNote(habitId, key, v)} placeholder={t('noteTodayPh')} style={{ marginTop: 10, minHeight: 110, backgroundColor: c.card }} />
       {recent.length > 0 && (
         <View style={{ marginTop: 14, gap: 6 }}>
           <Txt size={12.5} color={c.muted} w={600}>{t('notesRecent')}</Txt>

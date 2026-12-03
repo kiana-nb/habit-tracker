@@ -94,7 +94,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   }
 
   const wdButton = (d: number, on: boolean, onPress: () => void, child?: React.ReactNode) => (
-    <Pressable key={d} onPress={onPress} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.surface }}>
+    <Pressable key={d} onPress={onPress} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.surface2 }}>
       {child ?? <Txt w={600} color={on ? c.onAccent : c.ink2}>{weekdayName(d, 'narrow')}</Txt>}
     </Pressable>
   )

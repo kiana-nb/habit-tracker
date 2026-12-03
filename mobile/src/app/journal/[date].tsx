@@ -38,7 +38,7 @@ export default function JournalPage() {
       <Row gap={10} style={{ marginTop: 12 }}>
         {MOODS.map((m) => (
           <Pressable key={m.v} onPress={() => pickMood(m.v)}
-            style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: mood === m.v ? m.color + '30' : c.surface, borderWidth: 1.5, borderColor: mood === m.v ? m.color : 'transparent' }}>
+            style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: mood === m.v ? m.color + '30' : c.card, borderWidth: 1.5, borderColor: mood === m.v ? m.color : 'transparent' }}>
             <m.I size={24} color={mood === m.v ? m.color : c.muted} />
           </Pressable>
         ))}

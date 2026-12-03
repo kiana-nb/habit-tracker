@@ -130,7 +130,7 @@ export default function ItemPage() {
         <View>
           {(item.parts ?? []).map((x) => <Step key={x.id} x={x} />)}
           <Row style={{ marginTop: 8 }}>
-            <Field value={newPart} onChangeText={setNewPart} placeholder={t('libPartPh')} onSubmitEditing={() => addPart()} style={{ flex: 1 }} />
+            <Field value={newPart} onChangeText={setNewPart} placeholder={t('libPartPh')} onSubmitEditing={() => addPart()} style={{ flex: 1, backgroundColor: c.card }} />
             {!!newPart.trim() && <Chip on label={t('add')} onPress={() => addPart()} />}
           </Row>
         </View>
@@ -167,7 +167,7 @@ export default function ItemPage() {
 
       {cur === 'notes' && (
         <View>
-          <Field multiline value={item.note ?? ''} onChangeText={(v) => set({ note: v })} placeholder={t('libNotesPh')} style={{ minHeight: 100 }} />
+          <Field multiline value={item.note ?? ''} onChangeText={(v) => set({ note: v })} placeholder={t('libNotesPh')} style={{ minHeight: 100, backgroundColor: c.card }} />
           {logs.length > 0 && (
             <>
               <Label>{t('libHistory')}</Label>

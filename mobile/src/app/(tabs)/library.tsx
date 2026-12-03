@@ -41,7 +41,7 @@ export default function Library() {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 28, paddingHorizontal: 16 }}>
         <Txt w={700} size={30}>{t('libTab')}</Txt>
-        <Tap onPress={() => open(ItemSheet, {})} style={{ marginTop: 30, alignItems: 'center', gap: 12, padding: 26, borderRadius: 20, borderWidth: 1, borderStyle: 'dashed', borderColor: c.line2 }}>
+        <Tap onPress={() => open(ItemSheet, {})} style={{ marginTop: 30, alignItems: 'center', gap: 12, padding: 26, borderRadius: 20, backgroundColor: c.card }}>
           <Row gap={8}>{(['book', 'course', 'series', 'trip'] as ItemKind[]).map((k) => <ItemTile key={k} item={{ kind: k }} cats={[]} size={48} />)}</Row>
           <Txt w={700} size={17}>{t('libEmptyTitle')}</Txt>
           <Txt color={c.muted} style={{ textAlign: 'center' }}>{t('libEmpty')}</Txt>

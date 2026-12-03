@@ -80,7 +80,7 @@ export function Chip({ label, on, onPress, icon, color, style }: {
   const { c } = useTheme()
   const tint = color ?? c.accent
   return (
-    <Tap onPress={onPress} style={[st.chip, { borderColor: on ? tint : 'transparent', backgroundColor: on ? tint + '26' : c.surface2 }, style]}>
+    <Tap onPress={onPress} style={[st.chip, { borderColor: on ? tint : c.line2, backgroundColor: on ? tint + '26' : c.card }, style]}>
       {icon}
       {label !== undefined && <Txt size={13.5} w={500} color={on ? (color ?? c.accentInk) : c.ink2}>{label}</Txt>}
     </Tap>
