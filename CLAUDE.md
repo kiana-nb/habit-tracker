@@ -30,7 +30,8 @@ Do not fall back to Material patterns (ripples, floating action menus, Material 
 
 ## Feedback applies everywhere
 
-A UI note from the user is a rule, not a one-off fix. When you get one: find every place it applies, fix
+A UI note from the user is a rule, not a one-off fix: every one of them gets written down as a project rule
+without being asked. When you get one: find every place it applies, fix
 them all in the same change, prefer one shared component so it cannot drift, and write the rule here or in
 mobile/docs/DESIGN.md. Current shared rules: amounts use `AmountInput`; destructive actions use
 `useConfirm` (no system alerts); long press gives Edit / Reorder (by dragging) / Delete; every Look picker includes a

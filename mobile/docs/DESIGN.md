@@ -85,7 +85,8 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   "Details" title), a 68pt tile beside the name, `Stats` tiles, flat blocks (never a control boxed inside a
   card), swipeable tabs. The main action is pinned at the bottom (`Page footer`). Never show a placeholder
   such as "no total"; show what is known instead. Delete lives in the edit form.
-- **Icon picker:** swiping the grid steps through every icon group and tab.
+- **Icon picker:** swiping the grid steps through every icon group and tab, everywhere it appears,
+  including inside sheets (`Sheet` gives up sideways drags for this; keep `failOffsetX`).
 - **Rows:** every row that opens something ends with `RowChevron`.
 - **Choices:** a "new …" action is the last row inside that choice list, not a separate form row. Progress
   is one choice of unit (or none), never a separate counting mode.

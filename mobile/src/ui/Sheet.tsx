@@ -37,7 +37,9 @@ export function Sheet({ onGone, children }: { onGone: () => void; children: Reac
   return (
     <BottomSheetModal ref={ref} stackBehavior="push" onDismiss={onGone} backdropComponent={backdrop} enableDynamicSizing={!full} snapPoints={full ? ['100%'] : undefined}
       topInset={insets.top + 8} maxDynamicContentSize={Dimensions.get('window').height - insets.top - 8} keyboardBehavior="interactive" keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustPan" backgroundStyle={{ backgroundColor: dark ? c.card : c.bg, borderRadius: 14 }}
+      android_keyboardInputMode="adjustPan"
+      // The sheet only takes vertical drags, so sideways swipes (icon groups) reach the content.
+      activeOffsetY={[-10, 10]} failOffsetX={[-15, 15]} backgroundStyle={{ backgroundColor: dark ? c.card : c.bg, borderRadius: 14 }}
       handleIndicatorStyle={{ backgroundColor: c.faint, width: 36, height: 5 }}>
       <FullCtx.Provider value={setFull}>
       <SheetTheme>
