@@ -233,7 +233,7 @@ export function t(key: TKey, vars?: Record<string, string | number>) {
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
 export const num = (n: number | string) => {
   const s = String(n)
-  return current === 'fa' ? s.replace(/d/g, (x) => FA_DIGITS[Number(x)]) : s
+  return current === 'fa' ? s.replace(/\d/g, (x) => FA_DIGITS[Number(x)]) : s
 }
 
 /** Replaces Latin digits inside a string (e.g. "09:00") with the current language's digits. */
