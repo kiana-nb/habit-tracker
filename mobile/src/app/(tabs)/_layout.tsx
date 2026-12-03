@@ -59,7 +59,7 @@ function TabBar({ state, navigateToTab }: any) {
         return (
           <Tap key={id} onPress={() => go(id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 6, gap: 3 }}>
             {id === 'more'
-              ? <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 1.5 : 0, borderColor: c.accent }}><Avatar value={avatar} size={on ? 19 : 22} /></View>
+              ? <View style={{ height: 22, justifyContent: 'center', alignItems: 'center' }}><Avatar value={avatar} size={28} icon={32} /></View>
               : <I size={22} color={col} strokeWidth={on ? 2.2 : 1.8} />}
             <Txt size={10} w={on ? 700 : 500} color={col} numberOfLines={1} style={{ textAlign: 'center' }}>{t(k)}</Txt>
           </Tap>

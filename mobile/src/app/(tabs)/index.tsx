@@ -15,6 +15,7 @@ import { Badge, Card, Chip, DayCell, FadeText, Field, Row, Tap, Txt, haptic } fr
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { setUi, useUi } from '../../ui/uiState'
+import { useConfirm, useMenu } from '../../ui/Confirm'
 import { SwipeRow } from '../../ui/SwipeRow'
 import { TaskRow } from '../../ui/TaskRow'
 import { progressOf } from '../../lib/library'
@@ -168,6 +169,20 @@ export default function Today() {
     )
   }
 
+  const [ask, confirmSheet] = useConfirm()
+  const [menu, menuSheet] = useMenu()
+  // Grid tiles have no swipe, so a long press offers the same actions.
+  const habitMenu = (h: Habit) => {
+    const at = habits.findIndex((x) => x.id === h.id)
+    const move = (to: number) => { const ids = all.map((x) => x.id); const i = ids.indexOf(h.id), j = ids.indexOf(habits[to].id); [ids[i], ids[j]] = [ids[j], ids[i]]; store.reorder(ids) }
+    haptic('select')
+    menu({ title: h.name, actions: [
+      { label: t('edit'), onPress: () => open(HabitSheet, { habit: h }) },
+      ...(at > 0 ? [{ label: t('moveEarlier'), onPress: () => move(at - 1) }] : []),
+      ...(at < habits.length - 1 ? [{ label: t('moveLater'), onPress: () => move(at + 1) }] : []),
+      { label: t('swipeDelete'), danger: true, onPress: () => ask({ title: h.name, message: t('swipeWarn'), onConfirm: () => store.deleteHabit(h.id) }) },
+    ] })
+  }
   const tile = (h: Habit) => {
     const n = data.checkIns[h.id]?.[tKey] ?? 0
     return (
@@ -176,7 +191,7 @@ export default function Today() {
           <Badge habit={h} size={40} />
           <DayCell habit={h} date={tday} count={n} isToday onTap={() => tap(h, tday)} />
         </Row>
-        <Pressable onPress={() => openHabit(h.id)} style={{ marginTop: 10 }}>
+        <Pressable onPress={() => openHabit(h.id)} onLongPress={() => habitMenu(h)} delayLongPress={350} style={{ marginTop: 10 }}>
           <FadeText bg={c.card} w={600}>{h.name}</FadeText>
           <FadeText bg={c.card} size={12} color={c.muted}>{scheduleLabel(h)}</FadeText>
         </Pressable>
@@ -296,6 +311,9 @@ export default function Today() {
   }
 
   return (
+    <>
+    {confirmSheet}
+    {menuSheet}
     <NestableScrollContainer style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled">
       <Row gap={6}><CalendarDays size={14} color={c.muted} /><Txt size={13} color={c.muted}>{longDate(tday, cal)}</Txt></Row>
@@ -339,6 +357,7 @@ export default function Today() {
 
       {homeOrder(data.settings.homeOrder).filter((s) => !data.settings.homeHidden?.includes(s)).map((s) => sections[s])}
     </NestableScrollContainer>
+    </>
   )
 }
 

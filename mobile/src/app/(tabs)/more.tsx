@@ -18,7 +18,9 @@ import { useOpenSheet } from '../../ui/Sheet'
 import { Heatmap } from '../../ui/Heatmap'
 import { Bar, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
 import { Avatar } from '../../ui/Avatar'
-import { ItemSheet, ProfileSheet, TypeSheet } from '../../sheets'
+import { useConfirm, useMenu } from '../../ui/Confirm'
+import { SwipeRow } from '../../ui/SwipeRow'
+import { HabitSheet, ItemSheet, ProfileSheet, TypeSheet } from '../../sheets'
 
 type Tab = 'wall' | 'later' | 'record'
 /** The personal page: who you are, a wall of what you are into, the wish list and the record. */
@@ -51,6 +53,20 @@ export default function Me() {
   })
   const openItem = (id: string) => router.push(`/item/${id}`)
 
+  const [ask, confirmSheet] = useConfirm()
+  const [menu, menuSheet] = useMenu()
+  // Neighbours are the items of the same status that are on screen with it.
+  const itemMenu = (it: LibItem) => {
+    const list = items.filter((x) => x.status === it.status)
+    const at = list.findIndex((x) => x.id === it.id)
+    haptic('select')
+    menu({ title: it.title, actions: [
+      { label: t('edit'), onPress: () => open(ItemSheet, { item: it }) },
+      ...(at > 0 ? [{ label: t('moveEarlier'), onPress: () => store.swapItems(it.id, list[at - 1].id) }] : []),
+      ...(at < list.length - 1 ? [{ label: t('moveLater'), onPress: () => store.swapItems(it.id, list[at + 1].id) }] : []),
+      { label: t('swipeDelete'), danger: true, onPress: () => ask({ title: it.title, message: t('swipeWarn'), onConfirm: () => store.deleteItem(it.id) }) },
+    ] })
+  }
   const picture = (it: LibItem, height: number, tag?: string) => {
     const l = look(it, data.categories)
     const pr = progressOf(it, data.progress)
@@ -59,7 +75,7 @@ export default function Me() {
     const roomy = height >= 150
     const sub = amountText(it, pr) || (tag ?? kindLabel(it.kind))
     return (
-      <Tap key={it.id} onPress={() => openItem(it.id)} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 0.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
+      <Tap key={it.id} onPress={() => openItem(it.id)} onLongPress={() => itemMenu(it)} delayLongPress={350} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 0.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
         {photo
           ? <Image source={{ uri: photo }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} resizeMode="cover" />
           : (
@@ -113,6 +129,8 @@ export default function Me() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
+      {confirmSheet}
+      {menuSheet}
       <View style={{ height: 150 + insets.top }}>
         {profile.cover
           ? <Image source={{ uri: profile.cover }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
@@ -132,7 +150,7 @@ export default function Me() {
 
       <View style={{ alignItems: 'center', marginTop: -46, paddingHorizontal: 20, gap: 4 }}>
         <Tap onPress={() => open(ProfileSheet, {})} style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 4, borderColor: c.bg, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          <Avatar value={profile.avatar} size={84} />
+          <Avatar value={profile.avatar} size={84} icon={68} />
         </Tap>
         <Txt w={700} size={21}>{profile.name || t('meTab')}</Txt>
         {!!profile.bio && <Txt size={13.5} color={c.ink2} style={{ textAlign: 'center' }}>{profile.bio}</Txt>}
@@ -168,10 +186,11 @@ export default function Me() {
           </View>
           {!wishes.length && !parked.length && <Txt color={c.muted} style={{ textAlign: 'center', padding: 24 }}>{t('libSomedayEmpty')}</Txt>}
           {parked.length > 0 && (
-            <View style={{ paddingHorizontal: 16, gap: 8, marginTop: 12 }}>
+            <View style={{ paddingHorizontal: 16, marginTop: 12 }}>
               <Txt w={700} size={13} color={c.muted}>{t('habitsH')}</Txt>
               {parked.map((h) => (
-                <Card key={h.id}>
+                <SwipeRow key={h.id} name={h.name} onEdit={() => open(HabitSheet, { habit: h })} onDelete={() => store.deleteHabit(h.id)}>
+                <Card style={{ marginBottom: 8 }}>
                   <Row style={{ padding: 12 }}>
                     <HabitIcon icon={h.icon} size={22} color={h.color} />
                     <Tap onPress={() => router.push(`/habit/${h.id}`)} style={{ flex: 1 }}>
@@ -181,6 +200,7 @@ export default function Me() {
                     <Chip label={t('startNow')} onPress={() => store.upsertHabit({ id: h.id, name: h.name, order: undefined, ...resume(h) })} />
                   </Row>
                 </Card>
+                </SwipeRow>
               ))}
             </View>
           )}
