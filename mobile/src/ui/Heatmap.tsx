@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import type { CalendarMode, Habit } from '../lib/types'
-import { diffDays, isDue, monthLabel, satIndex, toKey, today, weekHeaders } from '../lib/date'
+import { addDays, diffDays, isDue, monthLabel, satIndex, toKey, today, weekHeaders } from '../lib/date'
 import { t } from '../lib/i18n'
 import { Row, Txt } from './kit'
 import { useTheme } from './theme'
@@ -51,8 +51,10 @@ export function Heatmap({ habits, checkIns, cal, days }: { habits: Habit[]; chec
     const r = ratio(tally(habits, checkIns, [d]))
     return levels[!r ? 0 : r <= 0.25 ? 1 : r <= 0.5 ? 2 : r < 1 ? 3 : 4]
   }
-  // A month is named above the first week that starts in it.
-  const names = weeks.map((w) => monthLabel(w.find(Boolean)!, cal).split(' ')[0])
+  // A month is named only above the week holding its first day, so a partial month at either end
+  // is never repeated and two names can't touch.
+  const month = (d: Date) => monthLabel(d, cal).split(' ')[0]
+  const names = weeks.map((w) => { const first = w.find((d) => d && month(d) !== month(addDays(d, -1))); return first ? month(first) : '' })
   const square = (color: string, size: number, key?: string | number) => <View key={key} style={{ width: size, height: size, borderRadius: 2.5, backgroundColor: color }} />
   return (
     <View style={{ marginTop: 12 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -64,7 +66,7 @@ export function Heatmap({ habits, checkIns, cal, days }: { habits: Habit[]; chec
           {weeks.slice(from, from + half).map((w, i) => (
             <View key={i} style={{ width: side, gap: CELL_GAP }}>
               <View style={{ height: 14 - CELL_GAP }}>
-                {(i === 0 ? names[from + 1] === names[from] : names[from + i] !== names[from + i - 1]) && (
+                {!!names[from + i] && i <= half - 3 && (
                   <Txt size={9} color={c.muted} numberOfLines={1} style={{ position: 'absolute', width: 44, start: 0 }}>{names[from + i]}</Txt>
                 )}
               </View>

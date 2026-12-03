@@ -84,7 +84,8 @@ export default function Me() {
     ...(streak >= 7 ? [badge('streak', 'run', t('badgeStreak', { n: streak }))] : []),
     ...(done.length ? [badge('done', 'book', t('badgeDone', { n: done.length }))] : []),
   ]
-  const cell = Math.floor((width - 4) / 3)
+  // Three tiles a row, with the same 6pt gutter as the wall.
+  const cell = Math.floor((width - 24) / 3)
   const yearDays = Array.from({ length: 364 }, (_, i) => addDays(today(), i - 363))
   const count = (n: number, label: TKey) => (
     <View style={{ alignItems: 'center', minWidth: 60 }}>
@@ -146,7 +147,7 @@ export default function Me() {
 
       {tab === 'later' && (
         <View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 6, paddingTop: 6 }}>
             {wishes.map((i) => <View key={i.id} style={{ width: cell }}>{picture(i, cell)}</View>)}
           </View>
           {!wishes.length && !parked.length && <Txt color={c.muted} style={{ textAlign: 'center', padding: 24 }}>{t('libSomedayEmpty')}</Txt>}
@@ -173,8 +174,8 @@ export default function Me() {
       {tab === 'record' && (
         <View style={{ paddingHorizontal: 16, gap: 10 }}>
           {done.length > 0 && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
-              {done.map((i) => <View key={i.id} style={{ width: Math.floor((width - 36) / 3) }}>{picture(i, Math.floor((width - 36) / 3))}</View>)}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {done.map((i) => <View key={i.id} style={{ width: Math.floor((width - 44) / 3) }}>{picture(i, Math.floor((width - 44) / 3))}</View>)}
             </View>
           )}
           <Card style={{ padding: 14 }}>
