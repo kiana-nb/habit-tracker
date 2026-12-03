@@ -73,7 +73,9 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
 - **Calendar:** months are native pages, six weeks tall. The year view is a contribution heatmap that
   fits the screen without scrolling.
 - **Haptics:** light feedback through `haptic()`, which respects the vibration setting.
-- **Keyboard:** the focused field stays above it; the tab bar hides while typing.
+- **Keyboard:** the focused field must always rise above it, on screens and in every sheet, including
+  sheets stacked on a form. Inside a sheet use `Field inSheet` (or `NameField`), never a plain
+  `TextInput`, and check each new input with the keyboard open. The tab bar hides while typing.
 - **Language:** both directions are first class; check Persian for every layout change.
 
 ## Known gaps

@@ -33,10 +33,11 @@ export function Sheet({ onGone, children }: { onGone: () => void; children: Reac
     return () => sub.remove()
   }, [close])
   const backdrop = useCallback((p: BottomSheetBackdropProps) => <BottomSheetBackdrop {...p} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior="close" />, [])
+  // Edge-to-edge never resizes the window, so the sheet has to move itself above the keyboard (adjustPan).
   return (
     <BottomSheetModal ref={ref} stackBehavior="push" onDismiss={onGone} backdropComponent={backdrop} enableDynamicSizing={!full} snapPoints={full ? ['100%'] : undefined}
       topInset={insets.top + 8} maxDynamicContentSize={Dimensions.get('window').height - insets.top - 8} keyboardBehavior="interactive" keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize" backgroundStyle={{ backgroundColor: dark ? c.card : c.bg, borderRadius: 14 }}
+      android_keyboardInputMode="adjustPan" backgroundStyle={{ backgroundColor: dark ? c.card : c.bg, borderRadius: 14 }}
       handleIndicatorStyle={{ backgroundColor: c.faint, width: 36, height: 5 }}>
       <FullCtx.Provider value={setFull}>
       <SheetTheme>

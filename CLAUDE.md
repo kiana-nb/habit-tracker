@@ -21,5 +21,6 @@ Do not fall back to Material patterns (ripples, floating action menus, Material 
 - Two concepts only: habits (recurring) and list items (finishable things). "Later" is a state of either,
   and the list lives on the Me page. Do not add a third concept or a separate list page.
 - Item types, their icons and units are user-editable; never hardcode the list of types.
+- Whenever the user types, the focused field must rise above the keyboard (screens and sheets alike).
 - Every form, however small, follows the same layout: name field, grouped rows that open sheets, one
   primary button. Details: mobile/docs/DESIGN.md and mobile/docs/ARCHITECTURE.md.
