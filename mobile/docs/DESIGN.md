@@ -88,6 +88,8 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   stay compact.
 - **Journal:** the profile lists every entry with search and a date picker; an entry can have a cover and an
   icon, and selected text can be bold, italic, mono or a link (`lib/richtext`). One-line previews use `plain`.
+- **Writing pages** scroll as one: cover, icon and mood move up with the text; only the back bar and the
+  writing tools stay put. Never a fixed block above a text editor.
 - **Today view** starts as the grid and then stays as the user last left it.
 - **Swiping between pages:** always `Swipe` (`src/ui/Swipe.tsx`). The page follows the finger and the next one
   slides in beside it, like the emoji keyboard; never a gesture that only switches after release. Applies to

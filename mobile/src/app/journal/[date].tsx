@@ -43,8 +43,26 @@ export default function JournalPage() {
   const styles = { bold, italic: { fontStyle: 'italic' as const }, mono: { fontFamily: 'monospace', backgroundColor: c.surface2 }, link: { color: c.accentInk, textDecorationLine: 'underline' as const } }
   const tool = { width: 46, height: 38, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.card, overflow: 'hidden' as const }
 
+  // Pinned over the keyboard; everything else scrolls, so the writing can have the whole screen.
+  const footer = (
+    <View>
+      {sel.end > sel.start && (
+        <Row gap={8} style={{ justifyContent: 'center', paddingBottom: 2 }}>
+          {([['bold', Bold], ['italic', Italic], ['mono', Code]] as const).map(([mark, I]) => (
+            <Tap key={mark} accessibilityLabel={mark} onPress={() => { haptic('select'); write(toggleMark(text, sel.start, sel.end, mark)); setSel({ start: 0, end: 0 }) }} style={tool}><I size={19} color={c.ink} /></Tap>
+          ))}
+          <Tap accessibilityLabel={t('fmtLink')} onPress={() => { setUrl(''); setLinking(sel) }} style={tool}><LinkIcon size={19} color={c.ink} /></Tap>
+        </Row>
+      )}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8 }}>
+        <Txt size={12} color={c.muted}>{t('journalWords', { n: num(words) })}</Txt>
+        <Txt size={12} color={c.muted}>{t('journalSaved')}</Txt>
+      </View>
+    </View>
+  )
+
   return (
-    <Page scroll={false} backLabel={t('journalDone')} actions={
+    <Page footer={footer} backLabel={t('journalDone')} actions={
       <Row gap={2}>
         {entry && (
           <Tap accessibilityLabel={t('pinToProfile')} onPress={() => { haptic('select'); store.saveJournal(date, { pinned: !entry.pinned }) }} style={{ padding: 9 }}>
@@ -75,19 +93,11 @@ export default function JournalPage() {
           </Pressable>
         ))}
       </Row>
-      <TextInput multiline autoFocus onChangeText={write} onSelectionChange={(e) => setSel(e.nativeEvent.selection)} placeholder={t('journalPh')} placeholderTextColor={c.faint}
-        style={{ flex: 1, marginTop: 14, fontSize: 17, lineHeight: 28, color: c.ink, textAlignVertical: 'top', textAlign: isRtl() ? 'right' : 'left', fontFamily: getLang() === 'fa' ? 'Vazirmatn_400Regular' : undefined }}>
+      <TextInput multiline autoFocus scrollEnabled={false} onChangeText={write} onSelectionChange={(e) => setSel(e.nativeEvent.selection)} placeholder={t('journalPh')} placeholderTextColor={c.faint}
+        style={{ minHeight: 320, marginTop: 14, fontSize: 17, lineHeight: 28, color: c.ink, textAlignVertical: 'top', textAlign: isRtl() ? 'right' : 'left', fontFamily: getLang() === 'fa' ? 'Vazirmatn_400Regular' : undefined }}>
         {/* Styled while typing; the markers stay, faded. */}
         {pieces(text).map((p, i) => <Text key={i} style={p.marker ? { color: c.faint } : p.mark && styles[p.mark]}>{p.text}</Text>)}
       </TextInput>
-      {sel.end > sel.start && (
-        <Row gap={8} style={{ justifyContent: 'center', paddingTop: 8 }}>
-          {([['bold', Bold], ['italic', Italic], ['mono', Code]] as const).map(([mark, I]) => (
-            <Tap key={mark} accessibilityLabel={mark} onPress={() => { haptic('select'); write(toggleMark(text, sel.start, sel.end, mark)); setSel({ start: 0, end: 0 }) }} style={tool}><I size={19} color={c.ink} /></Tap>
-          ))}
-          <Tap accessibilityLabel={t('fmtLink')} onPress={() => { setUrl(''); setLinking(sel) }} style={tool}><LinkIcon size={19} color={c.ink} /></Tap>
-        </Row>
-      )}
       {linking && (
         <Sheet onGone={() => setLinking(null)}>
           <LinkForm url={url} onChange={setUrl} onDone={() => { if (url.trim()) write(addLink(text, linking.start, linking.end, url.trim())); setSel({ start: 0, end: 0 }) }} />
@@ -98,10 +108,6 @@ export default function JournalPage() {
           <ExternalLink size={13} color={c.accentInk} /><Txt size={13} color={c.accentInk} numberOfLines={1}>{p.text}</Txt>
         </Tap>
       ))}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 }}>
-        <Txt size={12} color={c.muted}>{t('journalWords', { n: num(words) })}</Txt>
-        <Txt size={12} color={c.muted}>{t('journalSaved')}</Txt>
-      </View>
       {confirmSheet}
     </Page>
   )
