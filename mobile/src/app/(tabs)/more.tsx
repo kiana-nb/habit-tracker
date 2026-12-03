@@ -10,7 +10,7 @@ import { num, t, type TKey } from '../../lib/i18n'
 import { progressOf, typeIds } from '../../lib/library'
 import { spriteId } from '../../lib/icons'
 import { stats, useStore } from '../../lib/store'
-import { Card, Chip, HabitIcon, Row, Tap, Txt, haptic } from '../../ui/kit'
+import { Card, Chip, HabitIcon, Row, Tap, Tile, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { PageTabs } from '../../ui/Page'
 import { Swipe } from '../../ui/Swipe'
@@ -53,10 +53,10 @@ export default function Me() {
   const picture = (it: LibItem, height: number, tag?: string) => {
     const l = look(it, data.categories)
     return (
-      <Tap key={it.id} onPress={() => openItem(it.id)} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: l.color + '40', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
+      <Tap key={it.id} onPress={() => openItem(it.id)} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 0.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
         {it.photo
           ? <Image source={{ uri: it.photo }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} resizeMode="cover" />
-          : <><HabitIcon icon={l.icon} size={48} color={l.color} /><Txt size={13} w={600} numberOfLines={2} style={{ textAlign: 'center' }}>{it.title}</Txt></>}
+          : <><Tile color={l.color} size={60} icon={<HabitIcon icon={l.icon} size={34} color={l.color} />} /><Txt size={13} w={600} numberOfLines={2} style={{ textAlign: 'center' }}>{it.title}</Txt></>}
         {(!!tag || !!it.photo) && (
           <View style={{ position: 'absolute', bottom: 6, start: 6, maxWidth: '90%', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: c.card + 'd9' }}>
             <Txt size={10.5} numberOfLines={1}>{it.photo ? it.title : tag}</Txt>
