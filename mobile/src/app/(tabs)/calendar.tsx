@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -63,7 +63,7 @@ export default function CalendarScreen() {
   const forward = isRtl() ? 1 : -1 // screen direction the old month leaves in when moving forward
   const enterFrom = useRef(0)
   const swap = (step: 1 | -1) => {
-    enterFrom.current = -forward * step * width
+    enterFrom.current = -forward * step * width * 0.35
     setAnchor(step > 0 ? addDays(days[days.length - 1], 1) : addDays(days[0], -1))
   }
   // The new month starts sliding in only once it has been rendered.
@@ -73,11 +73,10 @@ export default function CalendarScreen() {
     x.value = withSpring(0, { damping: 22, stiffness: 240 })
     enterFrom.current = 0
   }, [anchor, x])
+  // The month changes as soon as the finger lifts, then slides in; waiting for an exit animation felt stuck.
   const turn = (step: 1 | -1) => {
     haptic('select')
-    x.value = withTiming(forward * step * width, { duration: 120 }, (finished) => {
-      if (finished) scheduleOnRN(swap, step)
-    })
+    swap(step)
   }
   const swipe = Gesture.Pan().activeOffsetX([-12, 12]).failOffsetY([-14, 14])
     .onUpdate((e) => { x.value = e.translationX })
@@ -102,6 +101,7 @@ export default function CalendarScreen() {
 
       <Card style={{ marginTop: 12, padding: 6 }}>
         <GestureDetector gesture={swipe}>
+        <View collapsable={false} style={{ overflow: 'hidden' }}>
         <Animated.View style={[{ flexDirection: 'row', flexWrap: 'wrap' }, slideStyle]}>
           {weekHeaders().map((w) => <Txt key={w} size={11.5} color={c.muted} style={{ width: '14.28%', textAlign: 'center', paddingVertical: 5 }}>{w}</Txt>)}
           {cells.map((d, i) => {
@@ -135,6 +135,7 @@ export default function CalendarScreen() {
             )
           })}
         </Animated.View>
+        </View>
         </GestureDetector>
       </Card>
 
