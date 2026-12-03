@@ -92,7 +92,10 @@ export default function ItemPage() {
   }
 
   return (
-    <Page footer={track === 'amount' && item.status !== 'done' ? <Btn label={t('libLog')} onPress={() => open(LogSheet, { itemId: item.id })} /> : undefined} actions={<Tap onPress={() => open(ItemSheet, { item })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>}>
+    <Page footer={item.status === 'done' || track === 'steps' ? undefined : track === 'amount'
+      ? <Btn label={t('libLog')} onPress={() => open(LogSheet, { itemId: item.id })} />
+      // Without a unit there is nothing to log yet, so the same spot offers to choose one.
+      : <Btn kind="soft" label={t('libSetProgress')} onPress={() => open(ItemSheet, { item })} />} actions={<Tap onPress={() => open(ItemSheet, { item })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>}>
       <Row gap={14} style={{ marginTop: 8 }}>
         <Tap onPress={() => open(ItemSheet, { item })}><ItemTile item={item} cats={categories} size={68} /></Tap>
         <View style={{ flex: 1, gap: 4 }}>
@@ -129,7 +132,7 @@ export default function ItemPage() {
         { v: 'notes', label: t('libNotesTab'), n: logs.length },
       ]} />
 
-      <Swipe onStep={(step) => { const next = tabs[tabs.indexOf(cur) + step]; if (next) setTab(next) }}>
+      <Swipe page={tabs.indexOf(cur)} min={0} max={tabs.length - 1} onPage={(i) => setTab(tabs[i])} render={(i) => { const cur = tabs[i]; return (
       <View style={{ minHeight: 320 }}>
       {cur === 'steps' && (
         <View>
@@ -191,7 +194,7 @@ export default function ItemPage() {
         </View>
       )}
       </View>
-      </Swipe>
+      ) }} />
     </Page>
   )
 }

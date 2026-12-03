@@ -74,6 +74,13 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   is real dragging (the `reorder` screen), never "move up / down" steps.
 - **Pictures:** every Look picker (habit, task, item, type, avatar) offers pixel art, line icons, emoji and
   the user's own photo (`p:` icons).
+- **Swiping between pages:** always `Swipe` (`src/ui/Swipe.tsx`). The page follows the finger and the next one
+  slides in beside it, like the emoji keyboard; never a gesture that only switches after release. Applies to
+  page tabs, icon groups, months and days.
+- **Items in a list:** every row or tile names the item's type and shows its progress with the unit
+  (`progressLabel`, `TypeTag`), even before anything is logged. An item with no unit offers to set one up where
+  the log button would be.
+- **Reports:** progress over time uses `ProgressCard` (week, month, year), not a year-only chart.
 - **Profile header:** the avatar straddles the cover edge, half on it and half below. The default cover fades
   only in its bottom quarter, so its visible edge sits where a photo cover ends; judge the position with both.
 - **Avatar:** icons are shown large with no circle or backing, wherever the avatar appears; only photos are

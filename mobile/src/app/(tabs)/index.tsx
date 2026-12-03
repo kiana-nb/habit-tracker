@@ -19,7 +19,7 @@ import { useConfirm, useMenu } from '../../ui/Confirm'
 import { SwipeRow } from '../../ui/SwipeRow'
 import { TaskRow } from '../../ui/TaskRow'
 import { progressOf } from '../../lib/library'
-import { Bar, ItemTile, LinkedItems, doingItems, look, pctText, progressLabel } from '../../ui/libui'
+import { Bar, ItemTile, LinkedItems, doingItems, look, progressLabel } from '../../ui/libui'
 import { CategoriesSheet, GreetIconSheet, HabitLogSheet, HabitSheet, LogSheet, PRI_COLOR, ReminderSheet, ViewSheet, viewLabel } from '../../sheets'
 import { MoodIcon } from '../../ui/mood'
 import { homeOrder } from '../../ui/nav'
@@ -158,9 +158,9 @@ export default function Today() {
               <ItemTile item={it} cats={data.categories} size={28} />
               <View style={{ flex: 1 }}>
                 <FadeText bg={c.card} size={13}>{it.title}</FadeText>
+                <FadeText bg={c.card} size={11.5} color={c.muted}>{progressLabel(it, data.progress)}</FadeText>
                 {p.pct !== null && <Bar pct={p.pct} color={look(it, data.categories).color} />}
               </View>
-              {p.pct !== null && <Txt size={12} color={c.muted}>{pctText(p.pct)}</Txt>}
             </Tap>
           )
         })}

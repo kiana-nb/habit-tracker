@@ -73,8 +73,8 @@ export function PickRow({ icon, label, value, end, title, children }: {
 }
 
 /** One choice of a single-choice list; picking it closes the sheet unless `stay` is set. */
-export function OptionRow({ label, on, onPress, icon, stay }: {
-  label: string; on: boolean; onPress: () => void; icon?: ReactNode; stay?: boolean
+export function OptionRow({ label, sub, on, onPress, icon, stay }: {
+  label: string; sub?: string; on: boolean; onPress: () => void; icon?: ReactNode; stay?: boolean
 }) {
   const { c } = useTheme()
   const close = useCloseSheet()
@@ -82,7 +82,10 @@ export function OptionRow({ label, on, onPress, icon, stay }: {
     <Tap onPress={() => { haptic('select'); onPress(); if (!stay) close() }}>
       <Row style={ROW}>
         {icon}
-        <Txt style={{ flex: 1 }}>{label}</Txt>
+        <View style={{ flex: 1 }}>
+          <Txt>{label}</Txt>
+          {!!sub && <Txt size={12} color={c.muted} numberOfLines={1}>{sub}</Txt>}
+        </View>
         {on && <Check size={18} color={c.accentInk} strokeWidth={2.6} />}
       </Row>
     </Tap>

@@ -340,7 +340,6 @@ export function IconPicker({ value, onChange, color, allowNone }: {
   const [tab, setTab] = useState<IconTab>(tabOf(value))
   const groups = allowNone ? [...HABIT_SPRITE_GROUPS].sort((a, b) => Number(b.key === 'Errands') - Number(a.key === 'Errands')) : HABIT_SPRITE_GROUPS
   const [group, setGroup] = useState(() => Math.max(0, groups.findIndex((g) => value && g.names.includes(value.slice(2)))))
-  const list = tab === 'pixel' ? groups[group].names.map(spriteId) : tab === 'icons' ? Object.keys(HABIT_LINE).map(iconId) : HABIT_EMOJIS
   const tint = color ?? c.accent
   const cell = (i: string | undefined, side: number, child: ReactNode) => {
     const on = value === i
@@ -352,10 +351,9 @@ export function IconPicker({ value, onChange, color, allowNone }: {
     )
   }
   // Swiping the grid walks every page in order: each pixel group, then line icons, then emojis.
-  const step = (by: 1 | -1) => {
-    const rest: IconTab[] = ['icons', 'emojis', 'photo']
-    const page = tab === 'pixel' ? group : groups.length + rest.indexOf(tab)
-    const next = Math.max(0, Math.min(groups.length + rest.length - 1, page + by))
+  const rest: IconTab[] = ['icons', 'emojis', 'photo']
+  const page = tab === 'pixel' ? group : groups.length + rest.indexOf(tab)
+  const show = (next: number) => {
     if (next < groups.length) { setTab('pixel'); setGroup(next) } else setTab(rest[next - groups.length])
   }
   return (
@@ -374,8 +372,10 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           </Chips>
         </View>
       )}
-      <Swipe onStep={step}>
-      {tab === 'photo' ? (
+      <Swipe page={page} min={0} max={groups.length + rest.length - 1} onPage={show} render={(n) => {
+      const tab: IconTab = n < groups.length ? 'pixel' : rest[n - groups.length]
+      const list = tab === 'pixel' ? groups[n].names.map(spriteId) : tab === 'icons' ? Object.keys(HABIT_LINE).map(iconId) : HABIT_EMOJIS
+      return tab === 'photo' ? (
         <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
           {value?.startsWith('p:') && <Image source={{ uri: value.slice(2) }} style={{ width: 96, height: 96, borderRadius: 24 }} />}
           <Btn kind="soft" label={t('choosePhoto')} onPress={() => void pickPhoto([1, 1]).then((u) => u && onChange('p:' + u))} />
@@ -389,8 +389,8 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           </>
         )}
       </FillGrid>
-      )}
-      </Swipe>
+      )
+      }} />
     </View>
   )
 }

@@ -27,7 +27,8 @@ export const trackOf = (it: Pick<LibItem, 'parts' | 'total' | 'unit'>): Track =>
 export const pctText = (p: number) => num(Math.round(p * 100)) + '%'
 
 export function amountText(item: LibItem, p: Progress) {
-  if (p.total === undefined) return p.done ? `${num(p.done)} ${unitLabel(item.unit)}`.trim() : ''
+  // Anything counted in a unit shows it, even before the first log.
+  if (p.total === undefined) return p.done || item.unit ? `${num(p.done)} ${unitLabel(item.unit)}`.trim() : ''
   return `${num(p.done)} / ${num(p.total)} ${item.parts?.length ? t('libStepsU') : unitLabel(item.unit)}`.trim()
 }
 
@@ -43,9 +44,19 @@ export function ItemTile({ item, cats, size = 44 }: { item: Pick<LibItem, 'kind'
   return <Tile color={l.color} size={size} icon={<HabitIcon icon={l.icon} size={size * 0.48} color={l.color} />} />
 }
 
+/** The line under an item in every list: its type, then the progress with its unit. */
 export const progressLabel = (item: LibItem, logs: ProgressLog[]) => {
   const p = progressOf(item, logs)
-  return p.pct === null ? amountText(item, p) || kindLabel(item.kind) : `${pctText(p.pct)} · ${amountText(item, p)}`
+  return [kindLabel(item.kind), p.pct === null ? '' : pctText(p.pct), amountText(item, p)].filter(Boolean).join(' · ')
+}
+
+/** The small label naming an item's type on picture tiles. */
+export function TypeTag({ label, color }: { label: string; color: string }) {
+  return (
+    <View style={{ maxWidth: '100%', borderRadius: 99, paddingHorizontal: 7, paddingVertical: 1, backgroundColor: color + '26' }}>
+      <Txt size={10} numberOfLines={1}>{label}</Txt>
+    </View>
+  )
 }
 
 export const doingItems = (data: AppData) => data.items.filter((i) => i.status === 'doing' && trackOf(i) !== 'none')

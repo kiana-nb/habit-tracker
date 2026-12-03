@@ -13,8 +13,9 @@ import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { setUi, useUi } from '../../ui/uiState'
 import { TaskRow } from '../../ui/TaskRow'
-import { ItemTile } from '../../ui/libui'
-import { Heatmap, ratio, tally, type CheckIns } from '../../ui/Heatmap'
+import { ItemTile, progressLabel, unitLabel } from '../../ui/libui'
+import { ratio, tally, type CheckIns } from '../../ui/Heatmap'
+import { ProgressCard } from '../../ui/ProgressCard'
 import { MoodIcon } from '../../ui/mood'
 import { AddChooser, HabitLogSheet, ReminderSheet } from '../../sheets'
 
@@ -202,7 +203,7 @@ export default function CalendarScreen() {
       {selDue.map((it) => (
         <Tap key={it.id} onPress={() => router.push(`/item/${it.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16, backgroundColor: c.card, marginBottom: 8, overflow: 'hidden' }}>
           <ItemTile item={it} cats={categories} size={40} />
-          <View style={{ flex: 1 }}><Txt w={600} numberOfLines={1}>{it.title}</Txt><Txt size={12} color={c.muted}>{t('libDueOn')}</Txt></View>
+          <View style={{ flex: 1 }}><Txt w={600} numberOfLines={1}>{it.title}</Txt><Txt size={12} color={c.muted} numberOfLines={1}>{t('libDueOn')} · {progressLabel(it, store.data.progress)}</Txt></View>
         </Tap>
       ))}
       {dayLogs.map((l) => {
@@ -210,8 +211,8 @@ export default function CalendarScreen() {
         return it ? (
           <Tap key={l.id} onPress={() => router.push(`/item/${it.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16, backgroundColor: c.card, marginBottom: 8, overflow: 'hidden' }}>
             <ItemTile item={it} cats={categories} size={40} />
-            <Txt w={600} numberOfLines={1} style={{ flex: 1 }}>{it.title}</Txt>
-            <Txt color={c.muted}>{l.amount > 0 ? '+' : ''}{num(l.amount)}</Txt>
+            <View style={{ flex: 1 }}><Txt w={600} numberOfLines={1}>{it.title}</Txt><Txt size={12} color={c.muted} numberOfLines={1}>{progressLabel(it, store.data.progress)}</Txt></View>
+            <Txt color={c.muted}>{l.amount > 0 ? '+' : ''}{num(l.amount)} {unitLabel(it.unit)}</Txt>
           </Tap>
         ) : null
       })}
@@ -226,71 +227,8 @@ export default function CalendarScreen() {
         </Tap>
       )}
 
-      <ProgressCard habits={sorted} checkIns={checkIns} cal={cal} anchor={sel} month={days} />
+      <ProgressCard habits={sorted} checkIns={checkIns} cal={cal} anchor={sel} style={{ marginTop: 20 }} />
     </ScrollView>
   )
 }
 
-type Period = 'week' | 'month' | 'year'
-const pctText = (r: number | null) => (r === null ? '–' : num(Math.round(r * 100)) + '%')
-
-/** Week, month and year progress: an overall rate, a bar per day (or month), and each habit's rate. */
-function ProgressCard({ habits, checkIns, cal, anchor, month }: { habits: Habit[]; checkIns: CheckIns; cal: CalendarMode; anchor: Date; month: Date[] }) {
-  const { c } = useTheme()
-  const [period, setPeriod] = useState<Period>('week')
-  const tKey = toKey(today())
-  const cols = useMemo(() => {
-    if (period === 'week') {
-      const start = addDays(anchor, -satIndex(anchor))
-      return Array.from({ length: 7 }, (_, i) => { const d = addDays(start, i); return { key: toKey(d), label: weekdayName(d.getDay(), 'narrow'), days: [d], now: toKey(d) === tKey } })
-    }
-    if (period === 'month') return month.map((d, i) => ({ key: toKey(d), label: i === 0 || (i + 1) % 5 === 0 ? dayNum(d, cal) : '', days: [d], now: toKey(d) === tKey }))
-    const months: Date[][] = []
-    let m = month
-    for (let i = 0; i < 12; i++) { months.unshift(m); m = monthDays(addDays(m[0], -1), cal) }
-    return months.map((ds) => ({ key: toKey(ds[0]), label: '', days: ds, now: false }))
-  }, [period, anchor, month, cal, tKey])
-  const total = tally(habits, checkIns, cols.flatMap((x) => x.days))
-  const bars = cols.map((x) => ({ ...x, r: ratio(tally(habits, checkIns, x.days)) }))
-  const rows = habits.map((h) => ({ h, r: ratio(total.per.get(h.id) ?? { due: 0, done: 0 }) })).filter((x) => x.r !== null)
-  return (
-    <Card style={{ marginTop: 20, padding: 14 }}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Txt w={700} size={16}>{t('prgTitle')}</Txt>
-        <View style={{ width: 190 }}>
-          <Seg small value={period} onChange={setPeriod} options={[{ v: 'week', label: t('prgWeek') }, { v: 'month', label: t('prgMonth') }, { v: 'year', label: t('prgYear') }]} />
-        </View>
-      </Row>
-      {total.due === 0 ? <Txt size={13} color={c.muted} style={{ marginTop: 12 }}>{t('prgEmpty')}</Txt> : (
-        <>
-          <Row gap={10} style={{ marginTop: 12 }}>
-            <Txt w={700} size={28}>{pctText(ratio(total))}</Txt>
-            <Txt size={13} color={c.muted}>{t('prgChecks', { a: num(total.done), b: num(total.due) })}</Txt>
-          </Row>
-          {period === 'year' ? <Heatmap habits={habits} checkIns={checkIns} cal={cal} days={cols.flatMap((x) => x.days)} /> : (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 90, gap: period === 'month' ? 1.5 : 5, marginTop: 10 }}>
-              {bars.map((b) => (
-                <View key={b.key} style={{ flex: 1, alignItems: 'center', height: '100%' }}>
-                  <View style={{ flex: 1, width: '100%', borderRadius: 4, backgroundColor: c.track, justifyContent: 'flex-end', overflow: 'hidden' }}>
-                    <View style={{ height: b.r === null ? 0 : `${Math.max(b.r, 0.04) * 100}%`, backgroundColor: b.now ? c.accent : c.accent + '99' }} />
-                  </View>
-                  <Txt size={9} color={b.now ? c.accentInk : c.muted} numberOfLines={1} style={{ marginTop: 3 }}>{b.label || ' '}</Txt>
-                </View>
-              ))}
-            </View>
-          )}
-          <View style={{ marginTop: 12, gap: 9 }}>
-            {rows.map(({ h, r }) => (
-              <Row key={h.id} gap={8}>
-                <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: h.color + '30', alignItems: 'center', justifyContent: 'center' }}><HabitIcon icon={h.icon} size={15} color={h.color} /></View>
-                <FadeText bg={c.card} size={13} wrap={{ width: 96 }}>{h.name}</FadeText>
-                <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: c.track, overflow: 'hidden' }}><View style={{ width: `${(r ?? 0) * 100}%`, height: '100%', backgroundColor: h.color }} /></View>
-                <Txt size={12} w={600} style={{ width: 40, textAlign: 'right' }}>{pctText(r)}</Txt>
-              </Row>
-            ))}
-          </View>
-        </>
-      )}
-    </Card>
-  )
-}

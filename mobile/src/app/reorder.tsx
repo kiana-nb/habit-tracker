@@ -7,11 +7,11 @@ import { isParked } from '../lib/date'
 import { t } from '../lib/i18n'
 import { sortHabits, useStore } from '../lib/store'
 import { Badge, Tap, Txt, haptic } from '../ui/kit'
-import { ItemTile } from '../ui/libui'
+import { ItemTile, progressLabel } from '../ui/libui'
 import { Page } from '../ui/Page'
 import { useTheme } from '../ui/theme'
 
-type Entry = { id: string; name: string; icon: React.ReactNode }
+type Entry = { id: string; name: string; sub?: string; icon: React.ReactNode }
 
 /** Drag rows by holding them. `of` is "habits" or the status of the list items being ordered. */
 export default function Reorder() {
@@ -21,7 +21,7 @@ export default function Reorder() {
   const { data } = store
   const entries: Entry[] = of === 'habits'
     ? sortHabits(data.habits).filter((h) => !isParked(h)).map((h) => ({ id: h.id, name: h.name, icon: <Badge habit={h} size={36} /> }))
-    : data.items.filter((i) => i.status === of).map((i) => ({ id: i.id, name: i.title, icon: <ItemTile item={i} cats={data.categories} size={36} /> }))
+    : data.items.filter((i) => i.status === of).map((i) => ({ id: i.id, name: i.title, sub: progressLabel(i, data.progress), icon: <ItemTile item={i} cats={data.categories} size={36} /> }))
   const save = (ids: string[]) => {
     if (of !== 'habits') return store.reorderItems(ids)
     // Parked habits keep a place after the visible ones.
@@ -31,7 +31,10 @@ export default function Reorder() {
     <Tap onLongPress={() => { haptic('select'); drag() }} delayLongPress={150}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, marginBottom: 8, borderRadius: 14, backgroundColor: isActive ? c.accentSoft : c.card }}>
       {item.icon}
-      <Txt style={{ flex: 1 }} numberOfLines={1}>{item.name}</Txt>
+      <View style={{ flex: 1 }}>
+        <Txt numberOfLines={1}>{item.name}</Txt>
+        {!!item.sub && <Txt size={12} color={c.muted} numberOfLines={1}>{item.sub}</Txt>}
+      </View>
       <GripVertical size={18} color={c.faint} />
     </Tap>
   )

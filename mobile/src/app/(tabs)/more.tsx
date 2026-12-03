@@ -4,18 +4,18 @@ import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Pencil, Plus, Settings2 } from 'lucide-react-native'
 import type { LibItem } from '../../lib/types'
-import { addDays, fromKey, isParked, resume, scheduleLabel, shortDate, today } from '../../lib/date'
+import { fromKey, isParked, resume, scheduleLabel, shortDate, today } from '../../lib/date'
 import { num, t, type TKey } from '../../lib/i18n'
 import { progressOf, typeIds } from '../../lib/library'
 import { spriteId } from '../../lib/icons'
-import { stats, useStore } from '../../lib/store'
+import { sortHabits, stats, useStore } from '../../lib/store'
 import { Card, Chip, HabitIcon, Row, Tap, Tile, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { PageTabs } from '../../ui/Page'
 import { Swipe } from '../../ui/Swipe'
 import { useOpenSheet } from '../../ui/Sheet'
-import { Heatmap } from '../../ui/Heatmap'
-import { Bar, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
+import { ProgressCard } from '../../ui/ProgressCard'
+import { Bar, TypeTag, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
 import { DefaultCover } from '../../ui/Cover'
 import { Avatar, isPhoto } from '../../ui/Avatar'
 import { useConfirm, useMenu } from '../../ui/Confirm'
@@ -33,6 +33,7 @@ export default function Me() {
   const { width } = useWindowDimensions()
   const [tab, setTab] = useState<Tab>('wall')
   const [filter, setFilter] = useState<string | null>(null)
+  const ORDER: Tab[] = ['wall', 'later', 'record']
   const profile = data.settings.profile ?? {}
   const cal = data.settings.calendar
 
@@ -67,24 +68,27 @@ export default function Me() {
     const l = look(it, data.categories)
     const pr = progressOf(it, data.progress)
     const photo = l.icon.startsWith('p:') ? l.icon.slice(2) : undefined
-    // The tall wall tiles have room for the numbers; the small grid keeps the title and bar.
+    // The tall wall tiles have room for a bar; the small grid does not.
     const roomy = height >= 150
-    const sub = amountText(it, pr) || (tag ?? kindLabel(it.kind))
+    const amount = amountText(it, pr)
+    const sub = [pr.pct !== null && pr.total ? pctText(pr.pct) : '', amount].filter(Boolean).join(' · ')
     return (
-      <Tap key={it.id} onPress={() => openItem(it.id)} onLongPress={() => itemMenu(it)} delayLongPress={350} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 0.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
+      <Tap key={it.id} onPress={() => openItem(it.id)} onLongPress={() => itemMenu(it)} delayLongPress={350} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 0.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: roomy ? 5 : 3, padding: 8 }}>
         {photo
           ? <Image source={{ uri: photo }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} resizeMode="cover" />
           : (
             <>
-              <Tile color={l.color} size={roomy ? 60 : 44} icon={<HabitIcon icon={l.icon} size={roomy ? 34 : 24} color={l.color} />} />
+              <Tile color={l.color} size={roomy ? 56 : 36} icon={<HabitIcon icon={l.icon} size={roomy ? 32 : 20} color={l.color} />} />
               <Txt size={13} w={600} numberOfLines={roomy ? 2 : 1} style={{ textAlign: 'center' }}>{it.title}</Txt>
-              {roomy && <Txt size={11.5} color={c.muted} numberOfLines={1}>{pr.pct !== null && pr.total ? `${pctText(pr.pct)} · ${sub}` : sub}</Txt>}
-              {pr.pct !== null && it.status !== 'done' && <View style={{ alignSelf: 'stretch', paddingHorizontal: 6 }}><Bar pct={pr.pct} color={l.color} /></View>}
+              <TypeTag label={tag ?? kindLabel(it.kind)} color={l.color} />
+              {!!sub && <Txt size={11.5} color={c.muted} numberOfLines={1}>{sub}</Txt>}
+              {roomy && pr.pct !== null && it.status !== 'done' && <View style={{ alignSelf: 'stretch', paddingHorizontal: 6 }}><Bar pct={pr.pct} color={l.color} /></View>}
             </>
           )}
         {!!photo && (
-          <View style={{ position: 'absolute', bottom: 6, start: 6, maxWidth: '90%', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: c.card + 'd9' }}>
-            <Txt size={10.5} numberOfLines={1}>{pr.pct !== null ? `${it.title} · ${pctText(pr.pct)}` : it.title}</Txt>
+          <View style={{ position: 'absolute', bottom: 6, start: 6, maxWidth: '90%', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: c.card + 'd9' }}>
+            <Txt size={10.5} numberOfLines={1}>{it.title}</Txt>
+            <Txt size={10} color={c.muted} numberOfLines={1}>{[kindLabel(it.kind), sub].filter(Boolean).join(' · ')}</Txt>
           </View>
         )}
       </Tap>
@@ -105,14 +109,13 @@ export default function Me() {
 
   // The wall alternates tile heights across two columns, like a mood board.
   const wall: ReactNode[] = [
-    ...doing.map((i, n) => picture(i, n % 2 ? 160 : 184)),
+    ...doing.map((i, n) => picture(i, n % 2 ? 176 : 196)),
     ...pinnedNotes.map(([k, e]) => words(k, e.text.trim(), shortDate(fromKey(k), cal), () => router.push(`/journal/${k}`))),
     ...(streak >= 7 ? [badge('streak', 'run', t('badgeStreak', { n: streak }))] : []),
     ...(done.length ? [badge('done', 'book', t('badgeDone', { n: done.length }))] : []),
   ]
   // Three tiles a row, with the same 6pt gutter as the wall.
   const cell = Math.floor((width - 24) / 3)
-  const yearDays = Array.from({ length: 364 }, (_, i) => addDays(today(), i - 363))
   const count = (n: number, label: TKey) => (
     <View style={{ alignItems: 'center', minWidth: 60 }}>
       <Txt w={700} size={18}>{num(n)}</Txt>
@@ -161,7 +164,7 @@ export default function Me() {
 
       <PageTabs value={tab} onChange={setTab} tabs={[{ v: 'wall', label: t('wall') }, { v: 'later', label: t('sSomeday'), n: wishes.length + parked.length }, { v: 'record', label: t('record') }]} />
 
-      <Swipe onStep={(step) => { const order: Tab[] = ['wall', 'later', 'record']; const next = order[order.indexOf(tab) + step]; if (next) setTab(next) }}>
+      <Swipe page={ORDER.indexOf(tab)} min={0} max={ORDER.length - 1} onPage={(i) => setTab(ORDER[i])} render={(i) => { const tab = ORDER[i]; return (
       <View style={{ minHeight: 360 }}>
       {tab === 'wall' && (wall.length ? (
         <Row gap={6} style={{ alignItems: 'flex-start', paddingHorizontal: 6 }}>
@@ -204,9 +207,7 @@ export default function Me() {
               {done.map((i) => <View key={i.id} style={{ width: Math.floor((width - 44) / 3) }}>{picture(i, Math.floor((width - 44) / 3))}</View>)}
             </View>
           )}
-          <Card style={{ padding: 14 }}>
-            <Heatmap habits={data.habits} checkIns={data.checkIns} cal={cal} days={yearDays} />
-          </Card>
+          <ProgressCard habits={sortHabits(data.habits)} checkIns={data.checkIns} cal={cal} anchor={today()} />
           {streaks.filter((s) => s.current > 0).sort((x, y) => y.current - x.current).map((s) => (
             <Card key={s.h.id}>
               <Row style={{ padding: 12 }}>
@@ -221,7 +222,7 @@ export default function Me() {
         </View>
       )}
       </View>
-      </Swipe>
+      ) }} />
     </ScrollView>
   )
 }

@@ -21,7 +21,7 @@ import { Avatar } from './ui/Avatar'
 import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
-import { Bar, ItemTile, amountText, kindLabel, look, spriteOf, trackOf, unitLabel } from './ui/libui'
+import { Bar, ItemTile, amountText, kindLabel, look, progressLabel, spriteOf, trackOf, unitLabel } from './ui/libui'
 
 // Muted, earthy colours that sit well next to the sage accent and the pixel sprites.
 export const COLORS = ['#8fae84', '#6fa3a0', '#7f9cc2', '#a092c4', '#d4919c', '#d39b76', '#c9a85c', '#9a958c']
@@ -757,7 +757,7 @@ export function HabitItemsSheet({ habitId }: { habitId: string }) {
     <View>
       <SheetHead title={t('addContent')} />
       <Group>
-        {list.map((i) => <OptionRow key={i.id} stay label={i.title} on={!!i.habitIds?.includes(habitId)} onPress={() => toggle(i)} icon={<ItemTile item={i} cats={data.categories} size={30} />} />)}
+        {list.map((i) => <OptionRow key={i.id} stay label={i.title} sub={progressLabel(i, data.progress)} on={!!i.habitIds?.includes(habitId)} onPress={() => toggle(i)} icon={<ItemTile item={i} cats={data.categories} size={30} />} />)}
         <PickRow label={t('libAdd')} icon={<Plus size={18} color={c.accentInk} />}>
           <ItemSheet forHabit={habitId} />
         </PickRow>
