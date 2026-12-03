@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Keyboard, View } from 'react-native'
+import { Image, Keyboard, View } from 'react-native'
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Plus } from 'lucide-react-native'
@@ -26,6 +26,7 @@ function TabBar({ state, navigateToTab }: any) {
     const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false))
     return () => { show.remove(); hide.remove() }
   }, [])
+  const avatar = store.data.settings.profile?.avatar
   const current = state.routes[state.index].name as Route
   const pinned = navTabs(store.data.settings.navTabs).map(routeOf)
   // Expo Router hands a custom tab bar navigateToTab(key), not a navigation object.
@@ -57,7 +58,9 @@ function TabBar({ state, navigateToTab }: any) {
         const col = on ? c.accentInk : c.muted
         return (
           <Tap key={id} onPress={() => go(id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 6, gap: 3 }}>
-            <I size={22} color={col} strokeWidth={on ? 2.2 : 1.8} />
+            {id === 'more' && avatar
+              ? <Image source={{ uri: avatar }} style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 1.5 : 0, borderColor: c.accent }} />
+              : <I size={22} color={col} strokeWidth={on ? 2.2 : 1.8} />}
             <Txt size={10} w={on ? 700 : 500} color={col} numberOfLines={1} style={{ textAlign: 'center' }}>{t(k)}</Txt>
           </Tap>
         )
