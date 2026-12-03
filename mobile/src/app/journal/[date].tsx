@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, TextInput, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Trash2 } from 'lucide-react-native'
+import { Pin, Trash2 } from 'lucide-react-native'
 import type { Mood } from '../../lib/types'
 import { fromKey, longDate } from '../../lib/date'
 import { getLang, isRtl, num, t } from '../../lib/i18n'
@@ -33,7 +33,15 @@ export default function JournalPage() {
     : <Tap onPress={() => setConfirmDel(true)} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Trash2 size={18} color={c.muted} /></Tap>)
 
   return (
-    <Page scroll={false} backLabel={t('journalDone')} actions={del}>
+    <Page scroll={false} backLabel={t('journalDone')} actions={
+      <Row gap={2}>
+        {entry && (
+          <Tap accessibilityLabel={t('pinToProfile')} onPress={() => { haptic('select'); store.saveJournal(date, { pinned: !entry.pinned }) }} style={{ padding: 9 }}>
+            <Pin size={18} color={entry.pinned ? c.accentInk : c.muted} fill={entry.pinned ? c.accentSoft : 'none'} />
+          </Tap>
+        )}
+        {del}
+      </Row>}>
       <Txt size={13} color={c.muted} style={{ marginTop: 6 }}>{longDate(fromKey(date), store.data.settings.calendar)}</Txt>
       <Row gap={10} style={{ marginTop: 12 }}>
         {MOODS.map((m) => (

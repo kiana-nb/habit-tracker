@@ -51,6 +51,8 @@ export interface JournalEntry {
   text: string
   mood?: Mood
   updatedAt: number
+  /** Shown on the profile wall only when the user pins it. */
+  pinned?: boolean
 }
 
 /** checkIns[habitId][dateKey] = count */
@@ -80,6 +82,15 @@ export interface Settings {
   haptics?: boolean
   /** Off only when the user turned notifications off in the app. */
   notifications?: boolean
+  profile?: Profile
+}
+
+/** The personal page. Photos are file URIs on this device. */
+export interface Profile {
+  name?: string
+  bio?: string
+  avatar?: string
+  cover?: string
 }
 
 export type NavTab = 'calendar' | 'library' | 'reminders'
@@ -163,6 +174,8 @@ export interface LibItem {
   categoryId?: string
   /** Optional "by when" date for someday items (YYYY-MM-DD). */
   dueDate?: string
+  /** A picture of the user's own, as a file URI on this device. */
+  photo?: string
   createdAt: number
   doneAt?: number
 }

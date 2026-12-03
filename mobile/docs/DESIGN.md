@@ -59,7 +59,10 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
 - **Forms:** the name field first, then grouped rows that show the current value. Tapping a row opens its
   choices in a sheet on top. A single choice closes the sheet when picked. Do not hide fields behind
   "more options".
-- **More and settings:** More is a list of rows; each settings group is its own page.
+- **Me and settings:** the last tab is the personal page (cover, avatar, wall, Later, record). Settings
+  open from its gear; each settings group is its own page.
+- **Sibling views:** page tabs and dated views swipe sideways (`Swipe`), mirrored in Persian. An inner
+  swipe (the day on a daily note) wins over the outer one (the tabs).
 - **Lists:** tap opens, swipe reveals Edit and Delete, long press reorders habits. Delete always asks first.
 - **Gestures:** do not add a horizontal gesture where another already owns that direction.
 - **Calendar:** months are native pages, six weeks tall. The year view is a contribution heatmap that

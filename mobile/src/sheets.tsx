@@ -16,6 +16,7 @@ import {
 } from './ui/kit'
 import { SheetHead, useCloseSheet, useFullSheet } from './ui/Sheet'
 import { Group, NameField, OptionRow, PickRow, useRowBg } from './ui/rows'
+import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
 import { Bar, ItemTile, KIND_SPRITE, KIND_TRACK, amountText, kindLabel, look, trackOf, unitLabel, type Track } from './ui/libui'
@@ -473,6 +474,7 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const [icon, setIcon] = useState<string | undefined>(item?.icon)
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
   const [due, setDue] = useState<string | undefined>(item?.dueDate)
+  const [photo, setPhoto] = useState(item?.photo)
   const shown = look({ kind, icon, categoryId }, store.data.categories)
   const hasParts = !!item?.parts?.length
   // A unit the user typed is kept when the type changes.
@@ -490,7 +492,7 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const save = () => {
     if (!finalTitle) return
     const base: Partial<LibItem> & Pick<LibItem, 'title'> = {
-      id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, categoryId, status, dueDate: status === 'someday' ? due : undefined,
+      id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, categoryId, status, dueDate: status === 'someday' ? due : undefined, photo,
     }
     let it: Partial<LibItem> & Pick<LibItem, 'title'>
     if (track === 'amount') it = { ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit: unit.trim() || 'page', parts: undefined }
@@ -581,7 +583,14 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
           <IconPicker value={shown.icon} onChange={(i) => i && setIcon(i)} color={shown.color} />
         </PickRow>
         <CategoryRow value={categoryId} onChange={setCategoryId} />
+        <Tap onPress={() => void pickPhoto([1, 1]).then((u) => u && setPhoto(u))}>
+          <Row style={{ minHeight: 48, paddingHorizontal: 14 }}>
+            <Txt style={{ flex: 1 }}>{t('photo')}</Txt>
+            {photo ? <Image source={{ uri: photo }} style={{ width: 30, height: 30, borderRadius: 7 }} /> : <Txt color={c.muted}>{t('rowNone')}</Txt>}
+          </Row>
+        </Tap>
       </Group>
+      {!!photo && <Btn kind="ghostDanger" label={t('removePhoto')} onPress={() => setPhoto(undefined)} />}
 
       <Btn style={{ marginTop: 20 }} label={editing ? t('saveChanges') : t('libSave')} disabled={!finalTitle} onPress={save} />
     </View>
@@ -789,6 +798,40 @@ export function PartNoteSheet({ itemId, partId }: { itemId: string; partId: stri
       <Label>{t('learned')}</Label>
       <Field inSheet autoFocus multiline value={text} onChangeText={setText} placeholder={t('learnedPh')} />
       <Btn style={{ marginTop: 14 }} label={t('libSave')} onPress={save} />
+    </View>
+  )
+}
+
+/* ----------------------------------------------------------- edit profile */
+
+export function ProfileSheet() {
+  const store = useStore()
+  const close = useCloseSheet()
+  const profile = store.data.settings.profile ?? {}
+  const [name, setName] = useState(profile.name ?? '')
+  const [bio, setBio] = useState(profile.bio ?? '')
+  const [avatar, setAvatar] = useState(profile.avatar)
+  const [cover, setCover] = useState(profile.cover)
+  const { c } = useTheme()
+  const photoRow = (label: string, uri: string | undefined, aspect: [number, number], set: (u: string | undefined) => void) => (
+    <Tap onPress={() => void pickPhoto(aspect).then((u) => u && set(u))}>
+      <Row style={{ minHeight: 52, paddingHorizontal: 14 }}>
+        <Txt style={{ flex: 1 }}>{label}</Txt>
+        {uri ? <Image source={{ uri }} style={{ width: 36 * (aspect[0] / aspect[1]), height: 36, borderRadius: 8 }} /> : <Txt color={c.muted}>{t('rowNone')}</Txt>}
+      </Row>
+    </Tap>
+  )
+  return (
+    <View>
+      <SheetHead title={t('editProfile')} />
+      <NameField value={name} onChangeText={setName} placeholder={t('profileName')} />
+      <NameField value={bio} onChangeText={setBio} placeholder={t('profileBio')} />
+      <Group>
+        {photoRow(t('avatar'), avatar, [1, 1], setAvatar)}
+        {photoRow(t('cover'), cover, [2, 1], setCover)}
+      </Group>
+      {(!!avatar || !!cover) && <Btn kind="ghostDanger" label={t('removePhoto')} onPress={() => { setAvatar(undefined); setCover(undefined) }} />}
+      <Btn style={{ marginTop: 20 }} label={t('saveChanges')} onPress={() => { store.setSettings({ profile: { name: name.trim() || undefined, bio: bio.trim() || undefined, avatar, cover } }); close() }} />
     </View>
   )
 }

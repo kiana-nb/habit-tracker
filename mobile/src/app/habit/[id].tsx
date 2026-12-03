@@ -9,11 +9,13 @@ import { Badge, Btn, Card, Chip, Chips, Field, Hint, Row, Tap, Txt, haptic } fro
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Page, PageTabs } from '../../ui/Page'
+import { Swipe } from '../../ui/Swipe'
 import { DatePicker } from '../../ui/DatePicker'
 import { ItemTile, progressLabel, statusLabel, unitLabel } from '../../ui/libui'
 import { HabitLogSheet, HabitSheet, ItemSheet, LogSheet, PRI_COLOR } from '../../sheets'
 
 type DTab = 'cal' | 'notes' | 'lib' | 'about'
+const TABS: DTab[] = ['cal', 'notes', 'lib', 'about']
 
 export default function HabitDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -75,6 +77,8 @@ export default function HabitDetail() {
         { v: 'cal', label: t('calTab') }, { v: 'notes', label: t('noteDay'), n: noteCount }, { v: 'lib', label: t('libTab'), n: linked.length }, { v: 'about', label: t('about') },
       ]} />
 
+      <Swipe onStep={(step) => { const next = TABS[TABS.indexOf(tab) + step]; if (next) setTab(next) }}>
+      <View style={{ minHeight: 320 }}>
       {tab === 'cal' && (
         <Card style={{ padding: 12 }}>
           <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
@@ -150,6 +154,8 @@ export default function HabitDetail() {
           {habit.priority && <Txt size={12} color={PRI_COLOR[habit.priority]}>{t('priority')} P{habit.priority}</Txt>}
         </Card>
       )}
+      </View>
+      </Swipe>
     </Page>
   )
 }
@@ -166,9 +172,11 @@ function DayNote({ habitId }: { habitId: string }) {
   const recent = Object.keys(mine).filter((k) => k !== key).sort().reverse().slice(0, 6)
   const Prev = isRtl() ? ChevronRight : ChevronLeft
   const Next = isRtl() ? ChevronLeft : ChevronRight
-  const move = (n: number) => setKey(toKey(addDays(fromKey(key), n)))
+  // The future has no notes.
+  const move = (n: number) => { const next = toKey(addDays(fromKey(key), n)); if (next <= tKey) setKey(next) }
   return (
     <View>
+      <Swipe onStep={move} inner>
       <Row style={{ justifyContent: 'space-between' }}>
         <Tap style={{ padding: 8 }} onPress={() => move(-1)}><Prev size={18} color={c.ink2} /></Tap>
         <Tap onPress={() => setPicking(!picking)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderRadius: 10, overflow: 'hidden' }}>
@@ -178,6 +186,7 @@ function DayNote({ habitId }: { habitId: string }) {
         </Tap>
         <Tap style={{ padding: 8, opacity: key >= tKey ? 0.3 : 1 }} disabled={key >= tKey} onPress={() => move(1)}><Next size={18} color={c.ink2} /></Tap>
       </Row>
+      </Swipe>
       {picking && <DatePicker value={key} cal={cal} maxDate={tKey} marks={new Set(Object.keys(mine))} onChange={(k) => { setKey(k); setPicking(false) }} />}
       <Field multiline value={mine[key] ?? ''} onChangeText={(v) => store.setNote(habitId, key, v)} placeholder={t('noteTodayPh')} style={{ marginTop: 10, minHeight: 110, backgroundColor: c.card }} />
       {recent.length > 0 && (

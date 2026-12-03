@@ -1,11 +1,11 @@
-import { CalendarDays, Ellipsis, House, Library, ListTodo, type LucideIcon } from 'lucide-react-native'
+import { CalendarDays, CircleUserRound, House, Library, ListTodo, type LucideIcon } from 'lucide-react-native'
 import type { NavTab } from '../lib/types'
 import type { TKey } from '../lib/i18n'
 
 export type Route = 'index' | 'calendar' | 'library' | 'tasks' | 'more'
 export const TAB_META: Record<Route, { I: LucideIcon; k: TKey }> = {
   index: { I: House, k: 'today' }, calendar: { I: CalendarDays, k: 'calTab' }, library: { I: Library, k: 'libTab' },
-  tasks: { I: ListTodo, k: 'remTab' }, more: { I: Ellipsis, k: 'moreTab' },
+  tasks: { I: ListTodo, k: 'remTab' }, more: { I: CircleUserRound, k: 'meTab' },
 }
 export const NAV_TABS: NavTab[] = ['calendar', 'library', 'reminders']
 export const routeOf = (x: NavTab): Route => (x === 'reminders' ? 'tasks' : x)

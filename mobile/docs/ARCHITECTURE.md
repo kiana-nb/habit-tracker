@@ -40,7 +40,7 @@ assets/                app icons and pixel sprites (assets/px)
 ## Navigation
 
 - Five tab routes. The bottom bar shows Today, two pages the user chooses from Calendar, Library and
-  Tasks, and More, with an add button in the middle. The third page is reached from More.
+  Tasks, and Me, with an add button in the middle. The third page is reached from Me.
 - The add button depends on the screen: a new library item on Library, a new task on Tasks, otherwise a
   chooser for the current day.
 - `ui/uiState.ts` holds the small state shared between tabs (selected calendar day, category filter).
@@ -92,4 +92,13 @@ check direction-dependent icons and gestures with `isRtl()`.
 - Course steps can carry a note (`Part.note`) about what was learned, offered when a step is ticked.
 - Content in progress shows under its habit on Today; the separate section lists only unlinked content.
 - Choosing which content a habit has happens on the habit page. By default Content is not pinned to the
-  bottom bar and is reached from More.
+  bottom bar and is reached from Me.
+
+## Profile and photos
+
+- The `more` route is the personal page ("Me"). `settings/index` lists the settings pages.
+- `settings.profile` holds name, bio, avatar and cover; items have an optional `photo`.
+- A journal entry appears on the profile wall only when pinned (`pinned`).
+- Photos are copied into the app's document folder (`lib/photo.ts`). **Backups store only their paths**,
+  so photos do not move to another device.
+- Choosing photos needs `expo-image-picker`; a build without it shows a message instead.
