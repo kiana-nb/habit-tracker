@@ -192,3 +192,66 @@ Style:
 - Square image, 1024 × 1024, transparent background. Each icon centered in its own equal cell with clear empty space.
 - No text, no labels, no grid lines, no borders.
 ```
+
+---
+
+## Profile avatars and covers
+
+Attach `mockups/pixel-raw/icon-sheet.png` as the style reference. Save the results in
+`mockups/pixel-raw/profile/` as `avatars.png` and `cover-1.png` … `cover-4.png`.
+
+### Avatars
+
+```
+Use the attached image as the exact style reference: same cozy pixel art, pixel size, outline weight, shading and
+soft sage, cream, warm wood, pale pink, lavender and soft yellow palette.
+
+Make a 3 x 3 sheet of 9 profile avatars, read left to right, top to bottom. Each is a cute head-and-shoulders
+character facing the viewer, friendly and simple, readable at small size:
+1 a girl with a bun and a flower, 2 a boy with glasses, 3 a person with curly hair and headphones,
+4 a cat, 5 a bunny, 6 a bear cub with a scarf, 7 a fox, 8 a frog with a leaf hat, 9 a panda holding a teacup.
+
+Each sits on the same small tuft of leaves with one or two tiny flowers as the reference icons.
+Square 1024 x 1024, fully transparent background, every avatar centred in its own equal cell with the same visual
+size and clear space around it. No circles or frames, no text, no grid lines.
+```
+
+### Covers (one message per image)
+
+```
+Use the attached image as the style reference: the same cozy pixel art, outlines, shading and soft palette.
+
+Make a wide profile cover, 1536 x 1024, a full scene with no transparency. Keep it calm and airy with soft, low
+contrast. It will be cropped to about 2:1 from the middle, and a round profile picture covers the bottom centre,
+so keep the important details in the middle band and to the sides, and the bottom centre quiet. No people, no
+text, no frame.
+
+Scene: <one of the lines below>
+```
+
+1. A morning meadow with rolling sage hills, small flowers and a pale sky with soft clouds.
+2. A cozy windowsill with plants, a teacup, stacked books and warm light.
+3. A quiet night sky in lavender and deep blue over dark hills, with a crescent moon and tiny stars.
+4. A pond with lotus flowers and lily pads, soft reflections.
+
+## App logo
+
+Same reference image. The chosen logo (the teacup) is `mockups/pixel-raw/profile/logo.webp` and `logo-transparent.webp`; the app icon
+files in `mobile/assets` and the `teacup` habit icon are made from them.
+
+```
+Use the attached image as the style reference: the same cozy pixel art, outlines, shading and soft sage, cream,
+warm wood, pale pink and lavender palette.
+
+Design an app icon for a calm habit tracker. Make 4 different options on a 2 x 2 sheet:
+1 a small sprout with two leaves growing from a pot, 2 a pink lotus, 3 a sprout whose leaves form a check mark,
+4 a teacup with a leaf and a tiny sparkle.
+
+Each option is one simple bold object, instantly readable when tiny: few details, chunky pixels, strong silhouette.
+Centred on a flat solid background (soft cream or sage), the object filling only the middle 60 percent so nothing
+is lost when the icon is cropped to a circle or rounded square. Square, no text, no letters, no frame, no rounded
+corners drawn in the image.
+```
+
+After picking one: `Make option <n> alone as a 1024 x 1024 image, same design, flat background.` and then
+`Now the same object alone on a fully transparent background.` (Android needs the two layers apart.)
