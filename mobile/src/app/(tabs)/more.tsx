@@ -137,7 +137,7 @@ export default function Me() {
         </Row>
       </View>
 
-      <View style={{ alignItems: 'center', marginTop: -46, paddingHorizontal: 20, gap: 4 }}>
+      <View style={{ alignItems: 'center', marginTop: -68, paddingHorizontal: 20, gap: 4 }}>
         <Tap onPress={() => open(ProfileSheet, {})} // Only a photo gets the round frame; an icon stands on its own.
           style={[{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }, isPhoto(profile.avatar) && { borderRadius: 46, borderWidth: 4, borderColor: c.bg, overflow: 'hidden' }]}>
           <Avatar value={profile.avatar} size={84} icon={84} />
