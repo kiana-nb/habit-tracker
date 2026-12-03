@@ -423,11 +423,12 @@ export function ItemSheet({ item }: { item?: LibItem }) {
   const [picking, setPicking] = useState(false)
   const shown = look({ kind, icon, categoryId }, store.data.categories)
   const hasParts = !!item?.parts?.length
+  const [custom, setCustom] = useState(() => !UNITS.includes(unit))
 
   const applyKind = (k: ItemKind) => {
     setKind(k)
     if (!hasParts) setTrack(KIND_TRACK[k])
-    if (KIND_UNIT[k]) setUnit(KIND_UNIT[k]!)
+    if (KIND_UNIT[k] && !custom) setUnit(KIND_UNIT[k]!)
   }
   const guess = (v: string) => { const g = guessKind(v); if (g && !kindTouched) applyKind(g) }
   const onTitle = (v: string) => { if (looksLikeUrl(v)) { setUrl(normUrl(v)); setTitle(''); guess(v) } else setTitle(v) }
@@ -439,7 +440,7 @@ export function ItemSheet({ item }: { item?: LibItem }) {
       id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, categoryId, status, dueDate: status === 'someday' ? due : undefined,
     }
     let it: Partial<LibItem> & Pick<LibItem, 'title'>
-    if (track === 'amount') it = { ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit, parts: undefined }
+    if (track === 'amount') it = { ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit: unit.trim() || 'page', parts: undefined }
     else if (track === 'steps') {
       if (hasParts) it = { ...base, total: undefined }
       else {
@@ -466,7 +467,6 @@ export function ItemSheet({ item }: { item?: LibItem }) {
     <View>
       <SheetHead title={editing ? t('libEdit') : t('libAdd')} end={<Pressable onPress={() => setMore(!more)}><ItemTile item={{ kind, icon, categoryId }} cats={store.data.categories} size={38} /></Pressable>} />
       <Field inSheet autoFocus={!editing} value={title} onChangeText={onTitle} placeholder={t('libTitlePh')} style={{ marginTop: 10 }} />
-      <Field inSheet value={url} onChangeText={(v) => { setUrl(v); guess(v) }} placeholder={t('libLinkPh')} keyboardType="url" autoCapitalize="none" style={{ marginTop: 8, textAlign: 'left' }} />
       <View style={{ marginTop: 12 }}>
         <Chips scroll>
           {KINDS.map((k) => <Chip key={k} label={kindLabel(k)} on={kind === k} onPress={() => { setKindTouched(true); applyKind(k) }} icon={<HabitIcon icon={KIND_SPRITE[k]} size={12} />} />)}
@@ -477,7 +477,11 @@ export function ItemSheet({ item }: { item?: LibItem }) {
       {track === 'amount' && (
         <View style={{ gap: 8, marginTop: 10 }}>
           <Field inSheet keyboardType="number-pad" value={total} onChangeText={setTotal} placeholder={t('libTotalPh')} />
-          <Seg value={unit} onChange={setUnit} options={UNITS.map((u) => ({ v: u, label: unitLabel(u) }))} />
+          <Chips>
+            {UNITS.map((u) => <Chip key={u} label={unitLabel(u)} on={!custom && unit === u} onPress={() => { setCustom(false); setUnit(u) }} />)}
+            <Chip label={t('libUnitCustom')} on={custom} onPress={() => { setCustom(true); setUnit('') }} />
+          </Chips>
+          {custom && <Field inSheet autoFocus={!unit} value={unit} onChangeText={setUnit} placeholder={t('libUnitPh')} />}
         </View>
       )}
       {track === 'steps' && (hasParts ? <Hint>{t('libStepsOnPage')}</Hint> : (
@@ -499,7 +503,8 @@ export function ItemSheet({ item }: { item?: LibItem }) {
           {picking && <DatePicker value={due ?? toKey(tday)} cal={cal} minDate={toKey(tday)} onChange={(k) => pickWhen('someday', k)} />}
         </>
       )}
-      <Disclosure label={t('libLook')} open={more} onToggle={() => setMore(!more)}>
+      <Disclosure label={t('libMore')} open={more} onToggle={() => setMore(!more)}>
+        <Field inSheet value={url} onChangeText={(v) => { setUrl(v); guess(v) }} placeholder={t('libLinkPh')} keyboardType="url" autoCapitalize="none" style={{ marginTop: 10, textAlign: 'left' }} />
         <IconPicker value={shown.icon} onChange={(i) => i && setIcon(i)} color={shown.color} />
         <Label>{t('category')}</Label>
         <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
@@ -509,7 +514,7 @@ export function ItemSheet({ item }: { item?: LibItem }) {
   )
 }
 
-const QUICK: Record<ItemUnit, number[]> = { page: [5, 10, 20, 50], minute: [10, 15, 30, 60], section: [1, 2, 3], episode: [1, 2, 3] }
+const QUICK: Record<string, number[]> = { page: [5, 10, 20, 50], minute: [10, 15, 30, 60], section: [1, 2, 3], episode: [1, 2, 3] }
 
 /** Logging progress: an amount or a position, or ticking the next steps. Finishing shows a trophy. */
 export function LogSheet({ itemId }: { itemId: string }) {
@@ -590,7 +595,7 @@ export function LogSheet({ itemId }: { itemId: string }) {
           {mode === 'add' && (
             <View style={{ marginTop: 10 }}>
               <Chips>
-                {QUICK[unit].map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => setVal(String(n + q))} />)}
+                {(QUICK[unit] ?? [1, 5, 10]).map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => setVal(String(n + q))} />)}
                 {remaining ? <Chip label={t('libToEnd', { n: remaining })} onPress={() => setVal(String(remaining))} /> : null}
               </Chips>
             </View>

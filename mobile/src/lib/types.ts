@@ -122,7 +122,8 @@ export interface AppData {
 
 export type ItemKind = 'book' | 'course' | 'series' | 'movie' | 'video' | 'trip' | 'link' | 'custom'
 export type ItemStatus = 'someday' | 'doing' | 'done'
-export type ItemUnit = 'page' | 'minute' | 'episode' | 'section'
+/** A built-in unit, or any word the user typed. */
+export type ItemUnit = 'page' | 'minute' | 'episode' | 'section' | (string & {})
 
 /** One step of a course or series. A season holds episodes as children. */
 export interface Part {

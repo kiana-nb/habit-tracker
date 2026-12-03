@@ -3,7 +3,7 @@ import { CalendarDays } from 'lucide-react-native'
 import { diffDays, fromKey, shortDate, today } from '../lib/date'
 import { useStore } from '../lib/store'
 import type { AppData, Category, ItemKind, ItemStatus, ItemUnit, LibItem, ProgressLog } from '../lib/types'
-import { progressOf, type Progress } from '../lib/library'
+import { UNITS, progressOf, type Progress } from '../lib/library'
 import { num, t, type TKey } from '../lib/i18n'
 import { HabitIcon, Row, Tile, Txt } from './kit'
 import { useTheme } from './theme'
@@ -22,7 +22,8 @@ export const KIND_TRACK: Record<ItemKind, Track> = {
 }
 
 export const kindLabel = (k: ItemKind) => t(('k' + k[0].toUpperCase() + k.slice(1)) as TKey)
-export const unitLabel = (u?: ItemUnit) => (u ? t(('u' + u[0].toUpperCase() + u.slice(1)) as TKey) : '')
+/** Built-in units are translated; a custom unit is shown as typed. */
+export const unitLabel = (u?: ItemUnit) => (!u ? '' : UNITS.includes(u) ? t(('u' + u[0].toUpperCase() + u.slice(1)) as TKey) : u)
 export const statusLabel = (s: ItemStatus) => t(s === 'someday' ? 'sSomeday' : s === 'doing' ? 'sDoing' : 'sDone')
 export const trackOf = (it: Pick<LibItem, 'parts' | 'total'>): Track => (it.parts?.length ? 'steps' : it.total ? 'amount' : 'none')
 export const pctText = (p: number) => num(Math.round(p * 100)) + '%'
