@@ -1,0 +1,32 @@
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { useTheme } from './theme'
+
+/**
+ * The default profile cover: a quiet wash of soft light in the main colour, like an iOS wallpaper,
+ * melting into the page so there is no hard edge.
+ */
+export function DefaultCover() {
+  const { c, dark } = useTheme()
+  const glow = (id: string, color: string, cx: string, cy: string, r: string, opacity: number) => (
+    <RadialGradient id={id} cx={cx} cy={cy} r={r}>
+      <Stop offset="0" stopColor={color} stopOpacity={opacity} />
+      <Stop offset="1" stopColor={color} stopOpacity={0} />
+    </RadialGradient>
+  )
+  const k = dark ? 0.55 : 1
+  return (
+    <Svg width="100%" height="100%">
+      <Defs>
+        {glow('a', c.accent, '15%', '10%', '75%', 0.55 * k)}
+        {glow('b', '#f5b7a0', '90%', '0%', '65%', 0.6 * k)}
+        {glow('d', '#a9c4f0', '65%', '85%', '60%', 0.45 * k)}
+        <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0.55" stopColor={c.bg} stopOpacity={0} />
+          <Stop offset="1" stopColor={c.bg} stopOpacity={1} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={c.accentSoft} />
+      {['a', 'b', 'd', 'fade'].map((id) => <Rect key={id} width="100%" height="100%" fill={`url(#${id})`} />)}
+    </Svg>
+  )
+}

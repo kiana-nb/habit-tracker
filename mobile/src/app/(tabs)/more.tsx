@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import { Image, ScrollView, View, useWindowDimensions } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { Pencil, Plus, Settings2 } from 'lucide-react-native'
 import type { LibItem } from '../../lib/types'
 import { addDays, fromKey, isParked, resume, scheduleLabel, shortDate, today } from '../../lib/date'
@@ -17,7 +16,8 @@ import { Swipe } from '../../ui/Swipe'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Heatmap } from '../../ui/Heatmap'
 import { Bar, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
-import { Avatar } from '../../ui/Avatar'
+import { DefaultCover } from '../../ui/Cover'
+import { Avatar, isPhoto } from '../../ui/Avatar'
 import { useConfirm, useMenu } from '../../ui/Confirm'
 import { SwipeRow } from '../../ui/SwipeRow'
 import { HabitSheet, ItemSheet, ProfileSheet, TypeSheet } from '../../sheets'
@@ -130,14 +130,7 @@ export default function Me() {
       <View style={{ height: 150 + insets.top }}>
         {profile.cover
           ? <Image source={{ uri: profile.cover }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-          : (
-            <Svg width="100%" height="100%" viewBox="0 0 314 170" preserveAspectRatio="none">
-              <Rect width={314} height={170} fill="#f4d9cc" />
-              <Circle cx={232} cy={62} r={30} fill="#fff3d6" />
-              <Path d="M0 118Q70 70 150 112T314 96V170H0Z" fill={c.accent} fillOpacity={0.55} />
-              <Path d="M0 140Q90 106 190 142T314 130V170H0Z" fill={c.accent} />
-            </Svg>
-          )}
+          : <DefaultCover />}
         <Row gap={8} style={{ position: 'absolute', top: insets.top + 10, end: 14 }}>
           {round(<Pencil size={17} color={c.ink} />, () => open(ProfileSheet, {}), t('editProfile'))}
           {round(<Settings2 size={18} color={c.ink} />, () => router.push('/settings' as never), t('settings'))}
@@ -145,8 +138,9 @@ export default function Me() {
       </View>
 
       <View style={{ alignItems: 'center', marginTop: -46, paddingHorizontal: 20, gap: 4 }}>
-        <Tap onPress={() => open(ProfileSheet, {})} style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 4, borderColor: c.bg, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          <Avatar value={profile.avatar} size={84} icon={68} />
+        <Tap onPress={() => open(ProfileSheet, {})} // Only a photo gets the round frame; an icon stands on its own.
+          style={[{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }, isPhoto(profile.avatar) && { borderRadius: 46, borderWidth: 4, borderColor: c.bg, overflow: 'hidden' }]}>
+          <Avatar value={profile.avatar} size={84} icon={84} />
         </Tap>
         <Txt w={700} size={21}>{profile.name || t('meTab')}</Txt>
         {!!profile.bio && <Txt size={13.5} color={c.ink2} style={{ textAlign: 'center' }}>{profile.bio}</Txt>}

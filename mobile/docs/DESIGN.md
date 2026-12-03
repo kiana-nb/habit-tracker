@@ -74,11 +74,13 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   is real dragging (the `reorder` screen), never "move up / down" steps.
 - **Pictures:** every Look picker (habit, task, item, type, avatar) offers pixel art, line icons, emoji and
   the user's own photo (`p:` icons).
-- **Avatar:** icons are shown large with no circle; only photos are cropped round.
+- **Avatar:** icons are shown large with no circle or backing, wherever the avatar appears; only photos are
+  cropped round.
+- **Placeholders** follow Apple: soft gradients in the theme colours, no drawn illustrations.
 
 ## Backlog (agreed, not built)
 
-- Replace the default profile cover with a more Apple-like set: pixel-art covers made with an image model,
+- Offer a set of covers to pick from besides the gradient default: pixel-art covers made with an image model,
   which the user can pick from or replace with an upload.
 
 - **Detail pages:** habit and list item details share one layout: back and a single edit button (no generic

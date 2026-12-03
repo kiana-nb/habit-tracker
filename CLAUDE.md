@@ -36,4 +36,5 @@ them all in the same change, prefer one shared component so it cannot drift, and
 mobile/docs/DESIGN.md. Current shared rules: amounts use `AmountInput`; destructive actions use
 `useConfirm` (no system alerts); long press gives Edit / Reorder (by dragging) / Delete; every Look picker includes a
 photo; colours come from the theme because the main colour is user-chosen; forms, swipes and detail pages
-follow mobile/docs/DESIGN.md.
+follow mobile/docs/DESIGN.md. Icon avatars have no circle; placeholders are soft theme gradients, not
+illustrations.
