@@ -31,7 +31,7 @@ export function SwipeRow({ name, onEdit, onDelete, children }: { name: string; o
   // Persian mirrors the gesture: swipe towards the end of the line.
   const side = isRtl() ? { renderLeftActions: actions } : { renderRightActions: actions }
   return (
-    <ReanimatedSwipeable {...side} friction={1.6} overshootLeft={false} overshootRight={false} dragOffsetFromLeft={20} dragOffsetFromRight={20}
+    <ReanimatedSwipeable {...side} friction={1.6} overshootLeft={false} overshootRight={false} dragOffsetFromLeft={20} dragOffsetFromRight={-20}
       onSwipeableWillOpen={() => haptic('select')}>
       {children}
     </ReanimatedSwipeable>
