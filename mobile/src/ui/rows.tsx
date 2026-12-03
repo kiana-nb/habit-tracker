@@ -1,16 +1,30 @@
 import { Children, Fragment, useState, type ReactNode } from 'react'
-import { Keyboard, View } from 'react-native'
+import { Keyboard, View, type TextInputProps, type ViewStyle, type StyleProp } from 'react-native'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { isRtl } from '../lib/i18n'
-import { Row, Tap, Txt, haptic } from './kit'
-import { Sheet, SheetHead, useCloseSheet } from './Sheet'
+import { Field, Row, Tap, Txt, haptic } from './kit'
+import { Sheet, SheetHead, useCloseSheet, useGroupedSheet } from './Sheet'
 import { useTheme } from './theme'
 
+/** Background of rows and inputs inside a grouped sheet. */
+export function useRowBg() {
+  const { c, dark } = useTheme()
+  return dark ? c.surface : c.card
+}
+
+/** The first, typed field of a grouped form. */
+export function NameField({ style, ...p }: TextInputProps) {
+  const bg = useRowBg()
+  return <Field inSheet {...p} style={[{ marginTop: 8, backgroundColor: bg, borderWidth: 0 }, style]} />
+}
+
 /** A rounded group of form rows separated by hairlines, like an iOS settings list. */
-export function Group({ children, style }: { children: ReactNode; style?: object }) {
+export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme()
+  const bg = useRowBg()
+  useGroupedSheet()
   return (
-    <View style={[{ marginTop: 14, borderRadius: 12, backgroundColor: c.surface, overflow: 'hidden' }, style]}>
+    <View style={[{ marginTop: 14, borderRadius: 12, backgroundColor: bg, overflow: 'hidden' }, style]}>
       {Children.toArray(children).map((child, i) => (
         <Fragment key={i}>
           {i > 0 && <View style={{ height: 1, marginStart: 14, backgroundColor: c.line }} />}

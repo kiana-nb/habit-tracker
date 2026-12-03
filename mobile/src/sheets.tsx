@@ -15,7 +15,7 @@ import {
   Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Toggle, Txt, haptic,
 } from './ui/kit'
 import { SheetHead, useCloseSheet, useFullSheet } from './ui/Sheet'
-import { Group, OptionRow, PickRow } from './ui/rows'
+import { Group, NameField, OptionRow, PickRow, useRowBg } from './ui/rows'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
 import { Bar, ItemTile, KIND_SPRITE, KIND_TRACK, amountText, kindLabel, look, trackOf, unitLabel, type Track } from './ui/libui'
@@ -35,6 +35,19 @@ const SAT_FIRST = [6, 0, 1, 2, 3, 4, 5]
 export const newCategory = (store: Store) => (name: string) =>
   store.upsertCategory({ name, color: COLORS[store.data.categories.length % COLORS.length] })
 
+/** The category row shared by the forms. */
+function CategoryRow({ value, onChange }: { value?: string; onChange: (id: string | undefined) => void }) {
+  const store = useStore()
+  const current = store.data.categories.find((x) => x.id === value)
+  return (
+    <PickRow label={t('category')} value={current?.name ?? t('noCategory')}>
+      <View style={{ marginTop: 8 }}>
+        <CategoryPicker categories={store.data.categories} value={value} onChange={onChange} onCreate={newCategory(store)} />
+      </View>
+    </PickRow>
+  )
+}
+
 /* ------------------------------------------------------------ habit sheet */
 
 export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forItem }: {
@@ -44,6 +57,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   const store = useStore()
   const close = useCloseSheet()
   const { c } = useTheme()
+  const rowBg = useRowBg()
   const [name, setName] = useState(habit?.name ?? preset?.name ?? '')
   const [icon, setIcon] = useState(habit?.icon ?? preset?.icon ?? spriteId(HABIT_SPRITES[0]))
   const [color, setColor] = useState(habit?.color ?? COLORS[0])
@@ -64,7 +78,6 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   }
   const [custom, setCustom] = useState(!PRESETS.some((p) => same(p.s, schedule)))
 
-  const category = store.data.categories.find((x) => x.id === categoryId)
   const preset_ = custom ? undefined : PRESETS.find((p) => same(p.s, schedule))
   const repeatText = preset_ ? t(preset_.key) : scheduleLabel({ schedule: { ...schedule, restDays: undefined } } as Habit)
   const setReminder = (on: boolean) => {
@@ -103,7 +116,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   return (
     <View>
       <SheetHead title={habit ? t('editHabit') : t('newHabit')} />
-      <Field inSheet autoFocus={!habit} value={name} onChangeText={setName} placeholder={t('namePh')} style={{ marginTop: 8 }} />
+      <NameField autoFocus={!habit} value={name} onChangeText={setName} placeholder={t('namePh')} />
 
       <Group>
         <PickRow label={t('look')} end={<Badge habit={{ icon, color }} size={30} />}>{lookBody}</PickRow>
@@ -113,7 +126,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
             <OptionRow stay label={t('custom')} on={custom} onPress={() => setCustom(true)} />
           </Group>
           {custom && (
-            <View style={{ marginTop: 12, gap: 12 }}>
+            <View style={{ marginTop: 12, gap: 12, padding: 12, borderRadius: 12, backgroundColor: rowBg }}>
               <Seg value={schedule.type === 'weekdays' ? 'weekdays' : 'interval'} onChange={(ty) => setSchedule(ty === 'interval'
                 ? { type: 'interval', everyDays: schedule.everyDays ?? 2, timesPerDay: schedule.timesPerDay, restDays: schedule.restDays }
                 : { type: 'weekdays', weekdays: schedule.weekdays ?? [6], timesPerDay: schedule.timesPerDay })}
@@ -136,11 +149,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
             </View>
           )}
         </PickRow>
-        <PickRow label={t('category')} value={category?.name ?? t('noCategory')}>
-          <View style={{ marginTop: 8 }}>
-            <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
-          </View>
-        </PickRow>
+        <CategoryRow value={categoryId} onChange={setCategoryId} />
         <PickRow label={t('reminder')} value={remOn && reminders.length ? reminders.map((r) => digits(r)).join('  ') : t('rowOff')}>
           <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('reminder')} value={remOn} onChange={setReminder} />
           {remOn && (
@@ -183,6 +192,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
           </Row>
         </Tap>
       </Group>
+      <Hint style={{ marginHorizontal: 14 }}>{t('linkJournalHint')}</Hint>
 
       <View style={{ marginTop: 20, gap: 8 }}>
         <Btn label={habit ? t('saveChanges') : t('save')} disabled={!name.trim()} onPress={save} />
@@ -198,6 +208,12 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
 
 const REPEATS: { v: ReminderRepeat; k: TKey }[] = [{ v: 'none', k: 'rOnce' }, { v: 'daily', k: 'rDaily' }, { v: 'weekly', k: 'rWeekly' }, { v: 'everyN', k: 'rEveryN' }]
 
+/** A month grid that closes its sheet once a day is picked. */
+function PickDate({ onChange, ...p }: Parameters<typeof DatePicker>[0]) {
+  const close = useCloseSheet()
+  return <DatePicker {...p} onChange={(k) => { onChange(k); close() }} />
+}
+
 export function ReminderSheet({ reminder, presetTitle, date: initialDate, categoryId: defCat, forItem }: {
   reminder?: Reminder; presetTitle?: string; date?: string; categoryId?: string; forItem?: string
 }) {
@@ -210,7 +226,6 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
   const tomorrow = toKey(addDays(today(), 1))
   const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
   const [title, setTitle] = useState(reminder?.title ?? presetTitle ?? '')
-  const [iconOpen, setIconOpen] = useState(false)
   const [date, setDate] = useState(reminder ? reminder.date : initialDate ? (initialDate > tKey ? initialDate : tKey) : '')
   const [time, setTime] = useState(reminder?.time || nextHour)
   const [timed, setTimed] = useState(!!reminder?.time)
@@ -220,7 +235,6 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
   const [everyDays, setEveryDays] = useState(reminder?.everyDays ?? 2)
   const [note, setNote] = useState(reminder?.note ?? '')
   const [confirmDel, setConfirmDel] = useState(false)
-  const [picking, setPicking] = useState(false)
 
   const save = () => {
     if (!title.trim()) return
@@ -229,48 +243,51 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
     haptic('done')
     close()
   }
+  const dateText = !date ? t('dNone') : date === tKey ? t('dToday') : date === tomorrow ? t('dTomorrow') : shortDate(fromKey(date), cal)
   const taskIcon = icon ? <HabitIcon icon={icon} size={19} color={c.accentInk} /> : <ListTodo size={18} color={c.accentInk} />
 
   return (
     <View>
-      <SheetHead title={reminder ? t('editReminder') : t('newReminder')}
-        end={<Pressable onPress={() => setIconOpen(!iconOpen)}><Tile color={c.accent} size={38} icon={taskIcon} /></Pressable>} />
-      <Label>{t('remTitle')}</Label>
-      <Field inSheet autoFocus={!reminder} value={title} onChangeText={setTitle} placeholder={t('remTitlePh')} />
-      <Disclosure label={t('icon')} open={iconOpen} onToggle={() => setIconOpen(!iconOpen)}>
-        <IconPicker value={icon} onChange={setIcon} allowNone />
-      </Disclosure>
+      <SheetHead title={reminder ? t('editReminder') : t('newReminder')} />
+      <NameField autoFocus={!reminder} value={title} onChangeText={setTitle} placeholder={t('remTitlePh')} />
 
-      <Label>{t('date')}</Label>
-      <Chips>
-        <Chip label={t('dNone')} on={!date} onPress={() => { setDate(''); setPicking(false) }} />
-        <Chip label={t('dToday')} on={date === tKey} onPress={() => setDate(tKey)} />
-        <Chip label={t('dTomorrow')} on={date === tomorrow} onPress={() => setDate(tomorrow)} />
-        <Chip label={date && date !== tKey && date !== tomorrow ? shortDate(fromKey(date), cal) : t('dPick')} on={!!date && date !== tKey && date !== tomorrow}
-          onPress={() => setPicking(!picking)} icon={<CalendarDays size={14} color={c.muted} />} />
-      </Chips>
-      {picking
-        ? <DatePicker value={date || tKey} cal={cal} minDate={reminder?.date && reminder.date < tKey ? reminder.date : tKey} onChange={(k) => { setDate(k); setPicking(false) }} />
-        : date ? <Hint>{longDate(fromKey(date), cal)}</Hint> : null}
+      <Group>
+        <PickRow label={t('date')} value={dateText}>
+          <Group>
+            <OptionRow label={t('dNone')} on={!date} onPress={() => setDate('')} />
+            <OptionRow label={t('dToday')} on={date === tKey} onPress={() => setDate(tKey)} />
+            <OptionRow label={t('dTomorrow')} on={date === tomorrow} onPress={() => setDate(tomorrow)} />
+          </Group>
+          <PickDate value={date || tKey} cal={cal} minDate={reminder?.date && reminder.date < tKey ? reminder.date : tKey} onChange={setDate} />
+          {!!date && <Hint>{longDate(fromKey(date), cal)}</Hint>}
+        </PickRow>
+        {!!date && (
+          <PickRow label={t('remindAt')} value={timed ? digits(time) : t('rowOff')}>
+            <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('remindAt')} value={timed} onChange={setTimed} />
+            {timed && <View style={{ marginTop: 10, flexDirection: 'row' }}><TimeChip value={time} onChange={setTime} /></View>}
+          </PickRow>
+        )}
+        {!!date && (
+          <PickRow label={t('repeat')} value={t(REPEATS.find((x) => x.v === repeat)!.k)}>
+            <Group>
+              {REPEATS.map(({ v, k }) => <OptionRow key={v} stay={v === 'everyN'} label={t(k)} on={repeat === v} onPress={() => setRepeat(v)} />)}
+            </Group>
+            {repeat === 'everyN' && (
+              <Row style={{ marginTop: 12 }}><Txt>{t('every')}</Txt><Stepper value={everyDays} min={2} max={90} onChange={setEveryDays} /><Txt>{t('daysOnce')}</Txt></Row>
+            )}
+          </PickRow>
+        )}
+      </Group>
 
-      {!!date && <>
-      <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('remindAt')} value={timed} onChange={setTimed} />
-      {timed && <View style={{ marginTop: 10, flexDirection: 'row' }}><TimeChip value={time} onChange={setTime} /></View>}
-      </>}
-
-      <Label>{t('category')}</Label>
-      <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
-
-      {!!date && <>
-      <Label>{t('repeat')}</Label>
-      <Chips scroll>{REPEATS.map(({ v, k }) => <Chip key={v} label={t(k)} on={repeat === v} onPress={() => setRepeat(v)} />)}</Chips>
-      {repeat === 'everyN' && (
-        <Row style={{ marginTop: 10 }}><Txt>{t('every')}</Txt><Stepper value={everyDays} min={2} max={90} onChange={setEveryDays} /><Txt>{t('daysOnce')}</Txt></Row>
-      )}
-      </>}
-
-      <Label>{t('noteOpt')}</Label>
-      <Field inSheet multiline value={note} onChangeText={setNote} style={{ minHeight: 60 }} />
+      <Group>
+        <PickRow label={t('icon')} end={<Tile color={c.accent} size={30} icon={taskIcon} />}>
+          <IconPicker value={icon} onChange={setIcon} allowNone />
+        </PickRow>
+        <CategoryRow value={categoryId} onChange={setCategoryId} />
+        <PickRow label={t('rowNote')} value={note.trim() ? note.trim().split('\n')[0] : t('rowNone')}>
+          <Field inSheet autoFocus multiline value={note} onChangeText={setNote} style={{ marginTop: 8 }} />
+        </PickRow>
+      </Group>
 
       <View style={{ marginTop: 20, gap: 8 }}>
         <Btn label={reminder ? t('saveChanges') : t('remSave')} disabled={!title.trim()} onPress={save} />
@@ -437,9 +454,7 @@ export function ItemSheet({ item }: { item?: LibItem }) {
   const [status, setStatus] = useState<ItemStatus>(item?.status ?? 'someday')
   const [icon, setIcon] = useState<string | undefined>(item?.icon)
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
-  const [more, setMore] = useState(false)
   const [due, setDue] = useState<string | undefined>(item?.dueDate)
-  const [picking, setPicking] = useState(false)
   const shown = look({ kind, icon, categoryId }, store.data.categories)
   const hasParts = !!item?.parts?.length
   const [custom, setCustom] = useState(() => !UNITS.includes(unit))
@@ -480,54 +495,66 @@ export function ItemSheet({ item }: { item?: LibItem }) {
   const month = toKey(addDays(tday, 30))
   const later = status === 'someday'
   const customDue = later && !!due && due !== week && due !== month
-  const pickWhen = (s: ItemStatus, d?: string) => { setStatus(s); setDue(d); setPicking(false) }
+  const pickWhen = (s: ItemStatus, d?: string) => { setStatus(s); setDue(d) }
+  const trackText = track === 'none' ? t('libTrackNone') : track === 'steps' ? t('libTrackSteps')
+    : Number(total) > 0 ? `${num(Number(total))} ${unitLabel(unit)}` : t('libTrackAmount')
+  const whenText = status === 'doing' ? t('libWhenNow') : !due ? t('sSomeday') : due === week ? t('libDueWeek') : due === month ? t('libDueMonth') : shortDate(fromKey(due), cal)
 
   return (
     <View>
-      <SheetHead title={editing ? t('libEdit') : t('libAdd')} end={<Pressable onPress={() => setMore(!more)}><ItemTile item={{ kind, icon, categoryId }} cats={store.data.categories} size={38} /></Pressable>} />
-      <Field inSheet autoFocus={!editing} value={title} onChangeText={onTitle} placeholder={t('libTitlePh')} style={{ marginTop: 10 }} />
-      <View style={{ marginTop: 12 }}>
-        <Chips scroll>
-          {KINDS.map((k) => <Chip key={k} label={kindLabel(k)} on={kind === k} onPress={() => { setKindTouched(true); applyKind(k) }} icon={<HabitIcon icon={KIND_SPRITE[k]} size={12} />} />)}
-        </Chips>
-      </View>
-      <Label>{t('libTrack')}</Label>
-      <Seg value={track} onChange={setTrack} options={[{ v: 'amount', label: t('libTrackAmount') }, { v: 'steps', label: t('libTrackSteps') }, { v: 'none', label: t('libTrackNone') }]} />
-      {track === 'amount' && (
-        <View style={{ gap: 8, marginTop: 10 }}>
-          <Field inSheet keyboardType="number-pad" value={total} onChangeText={setTotal} placeholder={t('libTotalPh')} />
-          <Chips>
-            {UNITS.map((u) => <Chip key={u} label={unitLabel(u)} on={!custom && unit === u} onPress={() => { setCustom(false); setUnit(u) }} />)}
-            <Chip label={t('libUnitCustom')} on={custom} onPress={() => { setCustom(true); setUnit('') }} />
-          </Chips>
-          {custom && <Field inSheet autoFocus={!unit} value={unit} onChangeText={setUnit} placeholder={t('libUnitPh')} />}
-        </View>
-      )}
-      {track === 'steps' && (hasParts ? <Hint>{t('libStepsOnPage')}</Hint> : (
-        <View style={{ gap: 10, marginTop: 10 }}>
-          {kind === 'series' && <Row style={{ justifyContent: 'space-between' }}><Txt>{t('libSeasons')}</Txt><Stepper value={groups} min={1} max={30} onChange={setGroups} /></Row>}
-          <Row style={{ justifyContent: 'space-between' }}><Txt>{t(kind === 'series' ? 'libEps' : 'libStepsCount')}</Txt><Stepper value={per} min={1} max={200} onChange={setPer} /></Row>
-        </View>
-      ))}
-      {(!editing || item?.status === 'someday') && (
-        <>
-          <Label>{t('libWhen')}</Label>
-          <Chips scroll>
-            <Chip label={t('libWhenNow')} on={status === 'doing'} onPress={() => pickWhen('doing')} icon={<Play size={12} color={c.muted} />} />
-            <Chip label={t('sSomeday')} on={later && !due} onPress={() => pickWhen('someday')} />
-            <Chip label={t('libDueWeek')} on={later && due === week} onPress={() => pickWhen('someday', week)} />
-            <Chip label={t('libDueMonth')} on={later && due === month} onPress={() => pickWhen('someday', month)} />
-            <Chip label={customDue ? shortDate(fromKey(due!), cal) : t('dPick')} on={customDue} onPress={() => setPicking(!picking)} icon={<CalendarDays size={14} color={c.muted} />} />
-          </Chips>
-          {picking && <DatePicker value={due ?? toKey(tday)} cal={cal} minDate={toKey(tday)} onChange={(k) => pickWhen('someday', k)} />}
-        </>
-      )}
-      <Disclosure label={t('libMore')} open={more} onToggle={() => setMore(!more)}>
-        <Field inSheet value={url} onChangeText={(v) => { setUrl(v); guess(v) }} placeholder={t('libLinkPh')} keyboardType="url" autoCapitalize="none" style={{ marginTop: 10, textAlign: 'left' }} />
-        <IconPicker value={shown.icon} onChange={(i) => i && setIcon(i)} color={shown.color} />
-        <Label>{t('category')}</Label>
-        <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
-      </Disclosure>
+      <SheetHead title={editing ? t('libEdit') : t('libAdd')} />
+      <NameField autoFocus={!editing} value={title} onChangeText={onTitle} placeholder={t('libTitlePh')} />
+
+      <Group>
+        <PickRow label={t('rowType')} value={kindLabel(kind)}>
+          <Group>
+            {KINDS.map((k) => <OptionRow key={k} label={kindLabel(k)} on={kind === k} onPress={() => { setKindTouched(true); applyKind(k) }} icon={<HabitIcon icon={KIND_SPRITE[k]} size={18} />} />)}
+          </Group>
+        </PickRow>
+        <PickRow label={t('libTrack')} value={trackText}>
+          <View style={{ marginTop: 8 }}>
+          <Seg value={track} onChange={setTrack} options={[{ v: 'amount', label: t('libTrackAmount') }, { v: 'steps', label: t('libTrackSteps') }, { v: 'none', label: t('libTrackNone') }]} />
+          {track === 'amount' && (
+            <View style={{ gap: 8, marginTop: 10 }}>
+              <Field inSheet keyboardType="number-pad" value={total} onChangeText={setTotal} placeholder={t('libTotalPh')} />
+              <Chips>
+                {UNITS.map((u) => <Chip key={u} label={unitLabel(u)} on={!custom && unit === u} onPress={() => { setCustom(false); setUnit(u) }} />)}
+                <Chip label={t('libUnitCustom')} on={custom} onPress={() => { setCustom(true); setUnit('') }} />
+              </Chips>
+              {custom && <Field inSheet autoFocus={!unit} value={unit} onChangeText={setUnit} placeholder={t('libUnitPh')} />}
+            </View>
+          )}
+          {track === 'steps' && (hasParts ? <Hint>{t('libStepsOnPage')}</Hint> : (
+            <View style={{ gap: 10, marginTop: 10 }}>
+              {kind === 'series' && <Row style={{ justifyContent: 'space-between' }}><Txt>{t('libSeasons')}</Txt><Stepper value={groups} min={1} max={30} onChange={setGroups} /></Row>}
+              <Row style={{ justifyContent: 'space-between' }}><Txt>{t(kind === 'series' ? 'libEps' : 'libStepsCount')}</Txt><Stepper value={per} min={1} max={200} onChange={setPer} /></Row>
+            </View>
+          ))}
+          </View>
+        </PickRow>
+        {(!editing || item?.status === 'someday') && (
+          <PickRow label={t('libWhen')} value={whenText}>
+            <Group>
+              <OptionRow label={t('libWhenNow')} on={status === 'doing'} onPress={() => pickWhen('doing')} />
+              <OptionRow label={t('sSomeday')} on={later && !due} onPress={() => pickWhen('someday')} />
+              <OptionRow label={t('libDueWeek')} on={later && due === week} onPress={() => pickWhen('someday', week)} />
+              <OptionRow label={t('libDueMonth')} on={later && due === month} onPress={() => pickWhen('someday', month)} />
+            </Group>
+            <PickDate value={(customDue && due) || toKey(tday)} cal={cal} minDate={toKey(tday)} onChange={(k) => pickWhen('someday', k)} />
+          </PickRow>
+        )}
+      </Group>
+
+      <Group>
+        <PickRow label={t('rowLink')} value={url.trim() ? hostOf(url) : t('rowNone')}>
+          <Field inSheet autoFocus value={url} onChangeText={(v) => { setUrl(v); guess(v) }} placeholder={t('libLinkPh')} keyboardType="url" autoCapitalize="none" style={{ marginTop: 10, textAlign: 'left' }} />
+        </PickRow>
+        <PickRow label={t('icon')} end={<ItemTile item={{ kind, icon, categoryId }} cats={store.data.categories} size={30} />}>
+          <IconPicker value={shown.icon} onChange={(i) => i && setIcon(i)} color={shown.color} />
+        </PickRow>
+        <CategoryRow value={categoryId} onChange={setCategoryId} />
+      </Group>
+
       <Btn style={{ marginTop: 20 }} label={editing ? t('saveChanges') : t('libSave')} disabled={!finalTitle} onPress={save} />
     </View>
   )
