@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react'
-import { Animated, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react-native'
@@ -54,28 +56,37 @@ export default function CalendarScreen() {
   const cells = [...Array.from({ length: satIndex(days[0]) }, () => null), ...days]
 
   // The month follows the finger and slides to its neighbour; the arrows use the same motion.
+  // Everything runs on the UI thread, so the movement does not wait for React.
   const { width } = useWindowDimensions()
-  const [slide] = useState(() => new Animated.Value(0))
+  const x = useSharedValue(0)
+  const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))
   const forward = isRtl() ? 1 : -1 // screen direction the old month leaves in when moving forward
+  const enterFrom = useRef(0)
+  const swap = (step: 1 | -1) => {
+    enterFrom.current = -forward * step * width
+    setAnchor(step > 0 ? addDays(days[days.length - 1], 1) : addDays(days[0], -1))
+  }
+  // The new month starts sliding in only once it has been rendered.
+  useLayoutEffect(() => {
+    if (!enterFrom.current) return
+    x.value = enterFrom.current
+    x.value = withSpring(0, { damping: 22, stiffness: 240 })
+    enterFrom.current = 0
+  }, [anchor, x])
   const turn = (step: 1 | -1) => {
-    const out = forward * step * width
     haptic('select')
-    Animated.timing(slide, { toValue: out, duration: 140, useNativeDriver: false }).start(() => {
-      setAnchor(step > 0 ? addDays(days[days.length - 1], 1) : addDays(days[0], -1))
-      slide.setValue(-out)
-      Animated.spring(slide, { toValue: 0, useNativeDriver: false, bounciness: 3, speed: 18 }).start()
+    x.value = withTiming(forward * step * width, { duration: 120 }, (finished) => {
+      if (finished) scheduleOnRN(swap, step)
     })
   }
-  const swipe = Gesture.Pan().runOnJS(true).activeOffsetX([-16, 16]).failOffsetY([-12, 12])
-    .onUpdate((e) => slide.setValue(e.translationX))
+  const swipe = Gesture.Pan().activeOffsetX([-12, 12]).failOffsetY([-14, 14])
+    .onUpdate((e) => { x.value = e.translationX })
     .onEnd((e) => {
-      if (Math.abs(e.translationX) > width * 0.22 || Math.abs(e.velocityX) > 600) turn(Math.sign(e.translationX) === forward ? 1 : -1)
-      else Animated.spring(slide, { toValue: 0, useNativeDriver: false }).start()
+      if (Math.abs(e.translationX) > width * 0.2 || Math.abs(e.velocityX) > 500) scheduleOnRN(turn, Math.sign(e.translationX) === forward ? 1 : -1)
+      else x.value = withSpring(0)
     })
     // A cancelled swipe must not leave the grid off to one side.
-    .onFinalize((_e, success) => {
-      if (!success) Animated.spring(slide, { toValue: 0, useNativeDriver: false }).start()
-    })
+    .onFinalize((_e, success) => { if (!success) x.value = withSpring(0) })
   const h2 = (s: string) => <Txt w={700} size={13} color={c.muted} style={{ marginTop: 14, marginBottom: 8 }}>{s}</Txt>
 
   return (
@@ -91,7 +102,7 @@ export default function CalendarScreen() {
 
       <Card style={{ marginTop: 12, padding: 6 }}>
         <GestureDetector gesture={swipe}>
-        <Animated.View style={{ flexDirection: 'row', flexWrap: 'wrap', transform: [{ translateX: slide }] }}>
+        <Animated.View style={[{ flexDirection: 'row', flexWrap: 'wrap' }, slideStyle]}>
           {weekHeaders().map((w) => <Txt key={w} size={11.5} color={c.muted} style={{ width: '14.28%', textAlign: 'center', paddingVertical: 5 }}>{w}</Txt>)}
           {cells.map((d, i) => {
             if (!d) return <View key={'e' + i} style={{ width: '14.28%' }} />
