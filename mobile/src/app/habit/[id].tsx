@@ -8,7 +8,7 @@ import { stats, useStore } from '../../lib/store'
 import { Badge, Btn, Card, Chip, Chips, Field, Hint, Row, Tap, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
-import { Page, PageTabs } from '../../ui/Page'
+import { Page, PageTabs, Stats } from '../../ui/Page'
 import { Swipe } from '../../ui/Swipe'
 import { DatePicker } from '../../ui/DatePicker'
 import { ItemTile, progressLabel, statusLabel, unitLabel } from '../../ui/libui'
@@ -39,14 +39,8 @@ export default function HabitDetail() {
   const noteCount = Object.keys(store.data.notes[habit.id] ?? {}).length
   const cells = [...Array.from({ length: satIndex(days[0]) }, () => null), ...days]
 
-  const stat = (Icon: typeof Flame, color: string, value: string, label: string) => (
-    <Card style={{ flex: 1, padding: 12, alignItems: 'center', gap: 3 }}>
-      <Icon size={18} color={color} /><Txt w={700} size={19}>{value}</Txt><Txt size={11.5} color={c.muted} style={{ textAlign: 'center' }}>{label}</Txt>
-    </Card>
-  )
-
   return (
-    <Page title={t('details')} actions={<Tap onPress={() => open(HabitSheet, { habit })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>}>
+    <Page footer={habit.unit ? <Btn label={`${t('logToday')} · ${t('amountOf', { a: counts[tKey] ?? 0, b: habit.schedule.timesPerDay, u: unitLabel(habit.unit) })}`} onPress={() => open(HabitLogSheet, { habitId: habit.id, date: tKey })} /> : undefined} actions={<Tap onPress={() => open(HabitSheet, { habit })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>}>
       <Row gap={14} style={{ marginTop: 8 }}>
         <Badge habit={habit} size={68} />
         <View style={{ flex: 1, gap: 3 }}>
@@ -62,16 +56,11 @@ export default function HabitDetail() {
         </View>
       </Row>
 
-      <Row gap={8} style={{ marginTop: 16 }}>
-        {stat(Flame, '#e3895f', num(s.current), t('streak'))}
-        {stat(Trophy, '#c9a24a', num(s.best), t('best'))}
-        {stat(TrendingUp, '#7d9a7f', num(s.rate) + '%', t('last30'))}
-      </Row>
-
-      {!!habit.unit && (
-        <Btn style={{ marginTop: 12 }} label={`${t('logToday')} · ${t('amountOf', { a: counts[tKey] ?? 0, b: habit.schedule.timesPerDay, u: unitLabel(habit.unit) })}`}
-          onPress={() => open(HabitLogSheet, { habitId: habit.id, date: tKey })} />
-      )}
+      <Stats items={[
+        { icon: Flame, color: '#e3895f', value: num(s.current), label: t('streak') },
+        { icon: Trophy, color: '#c9a24a', value: num(s.best), label: t('best') },
+        { icon: TrendingUp, color: c.accent, value: num(s.rate) + '%', label: t('last30') },
+      ]} />
 
       <PageTabs value={tab} onChange={setTab} color={habit.color} tabs={[
         { v: 'cal', label: t('calTab') }, { v: 'notes', label: t('noteDay'), n: noteCount }, { v: 'lib', label: t('libTab'), n: linked.length }, { v: 'about', label: t('about') },

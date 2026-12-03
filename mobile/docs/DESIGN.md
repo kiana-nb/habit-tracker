@@ -80,9 +80,10 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
 - Replace the default profile cover with a more Apple-like set: pixel-art covers made with an image model,
   which the user can pick from or replace with an upload.
 
-- **Detail pages:** habit and list item details share one layout: back and title with a single edit
-  button, a 68pt tile beside the name, flat blocks on the page (never a control boxed inside a card), then
-  swipeable tabs. Delete lives in the edit form.
+- **Detail pages:** habit and list item details share one layout: back and a single edit button (no generic
+  "Details" title), a 68pt tile beside the name, `Stats` tiles, flat blocks (never a control boxed inside a
+  card), swipeable tabs. The main action is pinned at the bottom (`Page footer`). Never show a placeholder
+  such as "no total"; show what is known instead. Delete lives in the edit form.
 - **Icon picker:** swiping the grid steps through every icon group and tab.
 - **Rows:** every row that opens something ends with `RowChevron`.
 - **Choices:** a "new …" action is the last row inside that choice list, not a separate form row. Progress

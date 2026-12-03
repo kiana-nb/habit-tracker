@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Check, ChevronDown, NotebookPen, ExternalLink, ListTodo, Pencil, Plus, Sparkles, X } from 'lucide-react-native'
+import { BookOpen, CalendarDays, Flag, TrendingUp, Check, ChevronDown, NotebookPen, ExternalLink, ListTodo, Pencil, Plus, Sparkles, X } from 'lucide-react-native'
 import type { ItemStatus, LibItem, Part } from '../../lib/types'
 import { fromKey, shortDate } from '../../lib/date'
 import { num, t } from '../../lib/i18n'
@@ -10,7 +10,7 @@ import { uid, useStore } from '../../lib/store'
 import { Badge, Btn, Card, Chip, Field, HabitIcon, Hint, Label, Row, Seg, Tap, Tile, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
-import { Page, PageTabs } from '../../ui/Page'
+import { Page, PageTabs, Stats } from '../../ui/Page'
 import { Swipe } from '../../ui/Swipe'
 import { Bar, DueTag, ItemTile, amountText, kindLabel, look, pctText, statusLabel, trackOf, unitLabel } from '../../ui/libui'
 import { HabitSheet, ItemSheet, LinkPicker, LogSheet, PartNoteSheet, ReminderSheet } from '../../sheets'
@@ -92,7 +92,7 @@ export default function ItemPage() {
   }
 
   return (
-    <Page title={t('details')} actions={<Tap onPress={() => open(ItemSheet, { item })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>}>
+    <Page footer={track === 'amount' && item.status !== 'done' ? <Btn label={t('libLog')} onPress={() => open(LogSheet, { itemId: item.id })} /> : undefined} actions={<Tap onPress={() => open(ItemSheet, { item })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>}>
       <Row gap={14} style={{ marginTop: 8 }}>
         <Tap onPress={() => open(ItemSheet, { item })}><ItemTile item={item} cats={categories} size={68} /></Tap>
         <View style={{ flex: 1, gap: 4 }}>
@@ -107,18 +107,18 @@ export default function ItemPage() {
       </Row>
 
       {track !== 'none' && (
-        <Card style={{ marginTop: 16, padding: 14 }}>
-          <Row>
-            <Txt w={700} size={24}>{p.pct !== null ? pctText(p.pct) : num(p.done)}</Txt>
-            <Txt size={13} color={c.muted} style={{ flex: 1 }}>{amountText(item, p) || t('libNoTotal')}</Txt>
-          </Row>
+        <>
+          <Stats items={[
+            { icon: BookOpen, color: lk.color, value: num(p.done), label: item.parts?.length ? t('libStepsU') : unitLabel(item.unit) || t('libParts') },
+            // Without a total there is nothing to be left or a percentage of, so the history is shown instead.
+            ...(p.total
+              ? [{ icon: Flag, color: c.warm, value: num(Math.max(0, p.total - p.done)), label: t('leftStat') }, { icon: TrendingUp, color: c.accent, value: pctText(p.pct ?? 0), label: t('doneStat') }]
+              : [{ icon: CalendarDays, color: c.accent, value: num(new Set(logs.map((l) => l.date)).size), label: t('daysStat') }]),
+          ]} />
           {p.pct !== null && <Bar pct={p.pct} color={lk.color} thick />}
-        </Card>
+        </>
       )}
-      {track === 'amount' && item.status !== 'done' && (
-        <Btn style={{ marginTop: 12 }} label={t('libLog')} onPress={() => open(LogSheet, { itemId: item.id })} />
-      )}
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: 16 }}>
         <Seg value={item.status} onChange={(s: ItemStatus) => set({ status: s, doneAt: s === 'done' ? Date.now() : undefined })}
           options={(['someday', 'doing', 'done'] as ItemStatus[]).map((s) => ({ v: s, label: statusLabel(s) }))} />
       </View>
