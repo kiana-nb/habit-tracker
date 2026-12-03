@@ -7,6 +7,7 @@ import { fromKey, longDate } from '../../lib/date'
 import { getLang, isRtl, num, t } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
 import { Row, Tap, Txt, haptic } from '../../ui/kit'
+import { useConfirm } from '../../ui/Confirm'
 import { useTheme } from '../../ui/theme'
 import { Page } from '../../ui/Page'
 import { MOODS } from '../../ui/mood'
@@ -19,7 +20,7 @@ export default function JournalPage() {
   const entry = store.data.journal[date]
   const [text, setText] = useState(entry?.text ?? '')
   const [mood, setMood] = useState<Mood | undefined>(entry?.mood)
-  const [confirmDel, setConfirmDel] = useState(false)
+  const [ask, confirmSheet] = useConfirm()
   const words = text.trim() ? text.trim().split(/\s+/).length : 0
   const write = (v: string) => { setText(v); store.saveJournal(date, { text: v }) }
   const pickMood = (m: Mood) => {
@@ -28,9 +29,7 @@ export default function JournalPage() {
     setMood(next)
     store.saveJournal(date, { mood: next })
   }
-  const del = entry && (confirmDel
-    ? <Tap onPress={() => { store.clearJournal(date); router.back() }} style={{ padding: 8, borderRadius: 10, backgroundColor: c.dangerSoft, overflow: 'hidden' }}><Txt w={600} color={c.danger}>{t('deleteSure')}</Txt></Tap>
-    : <Tap onPress={() => setConfirmDel(true)} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Trash2 size={18} color={c.muted} /></Tap>)
+  const del = entry && <Tap onPress={() => ask({ title: t('swipeDelete'), message: t('swipeWarn'), onConfirm: () => { store.clearJournal(date); router.back() } })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Trash2 size={18} color={c.muted} /></Tap>
 
   return (
     <Page scroll={false} backLabel={t('journalDone')} actions={
@@ -57,6 +56,7 @@ export default function JournalPage() {
         <Txt size={12} color={c.muted}>{t('journalWords', { n: num(words) })}</Txt>
         <Txt size={12} color={c.muted}>{t('journalSaved')}</Txt>
       </View>
+      {confirmSheet}
     </Page>
   )
 }

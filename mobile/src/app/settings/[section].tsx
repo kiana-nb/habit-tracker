@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, View } from 'react-native'
+import { View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
 import { Download, Eye, EyeOff, FileSpreadsheet, GripVertical, Upload } from 'lucide-react-native'
@@ -11,6 +11,7 @@ import { exportCSV, exportJSON, pickImport } from '../../lib/backup'
 import { nextReminder, requestPermission, useNotifState } from '../../lib/notifications'
 import { applyDirection } from '../../lib/direction'
 import { Btn, Card, HabitIcon, Hint, Label, Row, Tap, Toggle, Txt, haptic } from '../../ui/kit'
+import { useConfirm } from '../../ui/Confirm'
 import { useTheme } from '../../ui/theme'
 import { Group, OptionRow, PickRow } from '../../ui/rows'
 import { Page } from '../../ui/Page'
@@ -97,6 +98,7 @@ function Language() {
 }
 
 function Backup() {
+  const [ask, confirmSheet] = useConfirm()
   const store = useStore()
   const { data } = store
   const { c } = useTheme()
@@ -106,10 +108,7 @@ function Backup() {
     try {
       const next = await pickImport()
       if (!next) return
-      Alert.alert(t('importFile'), t('importConfirm', { n: next.habits.length }), [
-        { text: getLang() === 'fa' ? 'لغو' : 'Cancel', style: 'cancel' },
-        { text: 'OK', onPress: async () => { store.replaceAll(next); await saveData(next); setMsg(t('imported', { n: next.habits.length })); if (next.settings.lang !== lang) await applyDirection(next.settings.lang) } },
-      ])
+      ask({ title: t('importFile'), message: t('importConfirm', { n: next.habits.length }), action: 'OK', onConfirm: () => void (async () => { store.replaceAll(next); await saveData(next); setMsg(t('imported', { n: next.habits.length })); if (next.settings.lang !== lang) await applyDirection(next.settings.lang) })() })
     } catch { setMsg(t('badFile')) }
   }
 
@@ -121,6 +120,7 @@ function Backup() {
         <Btn kind="soft" label={t('importFile')} icon={<Upload size={17} color={c.ink} />} onPress={() => void onImport()} />
       </View>
       {!!msg && <Hint>{msg}</Hint>}
+      {confirmSheet}
     </Panel>
   )
 }

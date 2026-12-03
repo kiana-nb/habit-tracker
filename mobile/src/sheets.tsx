@@ -14,8 +14,9 @@ import { KINDS, UNITS, guessKind, hostOf, leaves, isStepUnit, looksLikeUrl, norm
 import {
   Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Toggle, Txt, haptic,
 } from './ui/kit'
-import { SheetHead, useCloseSheet, useFullSheet, useOpenSheet } from './ui/Sheet'
+import { Sheet, SheetHead, useCloseSheet, useFullSheet } from './ui/Sheet'
 import { Group, NameField, OptionRow, PickRow, RowChevron, useRowBg } from './ui/rows'
+import { useConfirm } from './ui/Confirm'
 import { Avatar } from './ui/Avatar'
 import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
@@ -88,7 +89,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   const [newTime, setNewTime] = useState('08:00')
   const [categoryId, setCategoryId] = useState(habit ? habit.categoryId : defCat)
   const [linkJournal, setLinkJournal] = useState(!!habit?.linkJournal)
-  const [confirmDel, setConfirmDel] = useState(false)
+  const [ask, confirmSheet] = useConfirm()
   const [remOn, setRemOn] = useState((habit?.reminders.length ?? 0) > 0)
   const [measurable, setMeasurable] = useState(!!habit?.unit)
   const [unit, setUnit] = useState(habit?.unit ?? 'page')
@@ -242,9 +243,8 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
 
       <View style={{ marginTop: 20, gap: 8 }}>
         <Btn label={habit ? t('saveChanges') : t('save')} disabled={!name.trim()} onPress={save} />
-        {habit && (confirmDel
-          ? <Btn kind="danger" label={t('deleteSure')} onPress={() => { store.deleteHabit(habit.id); close(); if (router.canGoBack()) router.back() }} />
-          : <Btn kind="ghostDanger" label={t('delete')} onPress={() => setConfirmDel(true)} />)}
+        {habit && <Btn kind="ghostDanger" label={t('delete')} onPress={() => ask({ title: habit.name, message: t('swipeWarn'), onConfirm: () => { store.deleteHabit(habit.id); close(); if (router.canGoBack()) router.back() } })} />}
+        {confirmSheet}
       </View>
     </View>
   )
@@ -280,7 +280,7 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
   const [repeat, setRepeat] = useState<ReminderRepeat>(reminder?.repeat ?? 'none')
   const [everyDays, setEveryDays] = useState(reminder?.everyDays ?? 2)
   const [note, setNote] = useState(reminder?.note ?? '')
-  const [confirmDel, setConfirmDel] = useState(false)
+  const [ask, confirmSheet] = useConfirm()
 
   const save = () => {
     if (!title.trim()) return
@@ -337,9 +337,8 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
 
       <View style={{ marginTop: 20, gap: 8 }}>
         <Btn label={reminder ? t('saveChanges') : t('remSave')} disabled={!title.trim()} onPress={save} />
-        {reminder && (confirmDel
-          ? <Btn kind="danger" label={t('deleteSure')} onPress={() => { store.deleteReminder(reminder.id); close() }} />
-          : <Btn kind="ghostDanger" label={t('remDelete')} onPress={() => setConfirmDel(true)} />)}
+        {reminder && <Btn kind="ghostDanger" label={t('remDelete')} onPress={() => ask({ title: reminder.title, message: t('swipeWarn'), onConfirm: () => { store.deleteReminder(reminder.id); close() } })} />}
+        {confirmSheet}
       </View>
     </View>
   )
@@ -382,7 +381,7 @@ export function CategoriesPanel({ inSheet }: { inSheet?: boolean }) {
   const { c } = useTheme()
   const cats = store.data.categories
   const [name, setName] = useState('')
-  const [confirm, setConfirm] = useState<string | null>(null)
+  const [ask, confirmSheet] = useConfirm()
   const [open, setOpen] = useState<string | null>(null)
   const [newColor, setNewColor] = useState(COLORS[cats.length % COLORS.length])
   const add = () => {
@@ -404,14 +403,13 @@ export function CategoriesPanel({ inSheet }: { inSheet?: boolean }) {
   return (
     <View style={{ gap: 6 }}>
       <Hint style={{ marginBottom: 6 }}>{t('categoriesHint')}</Hint>
+      {confirmSheet}
       {cats.map((x) => (
         <View key={x.id}>
           <Row>
             <Pressable onPress={() => setOpen(open === x.id ? null : x.id)} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: x.color }} />
             <Field inSheet={inSheet} value={x.name} onChangeText={(v) => store.upsertCategory({ id: x.id, name: v })} style={{ flex: 1, paddingVertical: 8 }} />
-            {confirm === x.id
-              ? <Chip label={t('deleteSure')} color={c.danger} on onPress={() => { store.removeCategory(x.id); setConfirm(null) }} />
-              : <Tap onPress={() => setConfirm(x.id)} style={{ padding: 8 }}><Trash2 size={17} color={c.muted} /></Tap>}
+            <Tap onPress={() => ask({ title: x.name, message: t('swipeWarn'), onConfirm: () => store.removeCategory(x.id) })} style={{ padding: 8 }}><Trash2 size={17} color={c.muted} /></Tap>
           </Row>
           {open === x.id && <Palette value={x.color} onPick={(col) => store.upsertCategory({ id: x.id, name: x.name, color: col })} />}
         </View>
@@ -501,7 +499,7 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const [icon, setIcon] = useState<string | undefined>(item?.photo ? 'p:' + item.photo : item?.icon)
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
   const [due, setDue] = useState<string | undefined>(item?.dueDate)
-  const [confirmDel, setConfirmDel] = useState(false)
+  const [ask, confirmSheet] = useConfirm()
   const [color, setColor] = useState(item?.color)
   const shown = look({ kind, icon, color, categoryId }, store.data.categories)
   const hasParts = !!item?.parts?.length
@@ -616,12 +614,8 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
       </Group>
 
       <Btn style={{ marginTop: 20 }} label={editing ? t('saveChanges') : t('libSave')} disabled={!finalTitle} onPress={save} />
-      {editing && <Btn kind="ghostDanger" label={confirmDel ? t('deleteSure') : t('swipeDelete')} onPress={() => {
-        if (!confirmDel) return setConfirmDel(true)
-        close()
-        router.back()
-        store.deleteItem(item!.id)
-      }} />}
+      {editing && <Btn kind="ghostDanger" label={t('swipeDelete')} onPress={() => ask({ title: item!.title, message: t('swipeWarn'), onConfirm: () => { close(); router.back(); store.deleteItem(item!.id) } })} />}
+      {confirmSheet}
     </View>
   )
 }
@@ -866,7 +860,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const habit = data.habits.find((h) => h.id === habitId)
   // Only things measured in the same unit can advance with the habit; linked ones come first.
   const isLinked = (i: LibItem) => !!i.habitIds?.includes(habitId)
-  const open = useOpenSheet()
+  const [apart, setApart] = useState<string | null>(null)
   // Everything linked to the habit is listed, whatever its type; unlinked ones only when they share the unit.
   const advances = (i: LibItem) => !i.parts?.length && (i.unit ? i.unit === habit?.unit : isLinked(i) || unitOf(i.kind) === habit?.unit)
   const content = data.items.filter((i) => i.status !== 'done' && (isLinked(i) || advances(i))).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
@@ -904,7 +898,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
               const on = itemId === i.id
               const next = on && n > 0 ? p.done + n : p.done
               return (
-                <Tap key={i.id} onPress={() => { haptic('select'); if (advances(i)) setItemId(i.id); else open(LogSheet, { itemId: i.id }) }} style={{ backgroundColor: on ? c.accentSoft : 'transparent' }}>
+                <Tap key={i.id} onPress={() => { haptic('select'); if (advances(i)) setItemId(i.id); else setApart(i.id) }} style={{ backgroundColor: on ? c.accentSoft : 'transparent' }}>
                   <Row gap={10} style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
                     <ItemTile item={i} cats={data.categories} size={36} />
                     <View style={{ flex: 1 }}>
@@ -922,6 +916,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
         </>
       )}
       <AmountInput value={val} onChange={setVal} unit={unit} />
+      {apart && <Sheet onGone={() => setApart(null)}><LogSheet itemId={apart} /></Sheet>}
       <Btn style={{ marginTop: 16 }} label={target ? t('saveTo', { name: target.title }) : t('libSave')} disabled={n <= 0} onPress={save} />
       {have > 0 && <Btn kind="ghostDanger" label={t('clearDay')} onPress={() => { store.addCount(habitId, date, -have); close() }} />}
     </View>
