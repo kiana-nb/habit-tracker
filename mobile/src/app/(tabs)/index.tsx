@@ -116,6 +116,8 @@ export default function Today() {
   const openItem = (id: string) => router.push(`/item/${id}`)
   const Go = isRtl() ? ChevronLeft : ChevronRight
 
+  // Linked items stay folded under their habit until asked for.
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const habitRow = (h: Habit, drag?: () => void, active?: boolean) => {
     const linked = continuing.filter((i) => i.habitIds?.includes(h.id))
     const due = isDue(h, tday)
@@ -141,7 +143,14 @@ export default function Today() {
           ))}
         </View>
         </View>
-        {linked.map((it) => {
+        {linked.length > 0 && (
+          <Tap onPress={() => { haptic('select'); setExpanded((x) => ({ ...x, [h.id]: !x[h.id] })) }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 7, borderTopWidth: 0.5, borderColor: c.line }}>
+            {linked.slice(0, 3).map((it) => <ItemTile key={it.id} item={it} cats={data.categories} size={22} />)}
+            <Txt size={12.5} color={c.muted} numberOfLines={1} style={{ flex: 1 }}>{linked.length === 1 ? linked[0].title : t('linkedCount', { n: num(linked.length) })}</Txt>
+            <ChevronDown size={15} color={c.faint} style={{ transform: [{ rotate: expanded[h.id] ? '180deg' : '0deg' }] }} />
+          </Tap>
+        )}
+        {expanded[h.id] && linked.map((it) => {
           const p = progressOf(it, data.progress)
           return (
             <Tap key={it.id} onPress={() => openItem(it.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 0.5, borderColor: c.line }}>
@@ -229,7 +238,7 @@ export default function Today() {
         ) : cat ? (
           habits.map((h) => <View key={h.id}>{habitRow(h)}</View>)
         ) : (
-          <NestableDraggableFlatList data={habits} keyExtractor={(h: Habit) => h.id} activationDistance={12}
+          <NestableDraggableFlatList extraData={expanded} data={habits} keyExtractor={(h: Habit) => h.id} activationDistance={12}
             onDragBegin={() => haptic('select')}
             onDragEnd={({ data: next }: { data: Habit[] }) => { store.reorder(next.map((h) => h.id)); haptic('tap') }}
             renderItem={({ item, drag, isActive }: RenderItemParams<Habit>) => habitRow(item, drag, isActive)} />
