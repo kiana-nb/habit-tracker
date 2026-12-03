@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
-import { NestableDraggableFlatList, NestableScrollContainer, ScaleDecorator, type RenderItemParams } from 'react-native-draggable-flatlist'
+import { NestableDraggableFlatList, NestableScrollContainer, type RenderItemParams } from 'react-native-draggable-flatlist'
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, GripVertical, Library as LibraryIcon, ListTodo, Moon, NotebookPen, Plus, Settings2, Sparkles, Sun, Sunset } from 'lucide-react-native'
 import type { Habit, HomeSection, LibItem, Reminder } from '../../lib/types'
 import { addDays, dayNum, gregDayNum, isDue, longDate, scheduleLabel, toKey, today, weekdayName, weekdayShort } from '../../lib/date'
@@ -211,7 +211,7 @@ export default function Today() {
           <NestableDraggableFlatList data={habits} keyExtractor={(h: Habit) => h.id} activationDistance={12}
             onDragBegin={() => haptic('select')}
             onDragEnd={({ data: next }: { data: Habit[] }) => { store.reorder(next.map((h) => h.id)); haptic('tap') }}
-            renderItem={({ item, drag, isActive }: RenderItemParams<Habit>) => <ScaleDecorator>{habitRow(item, drag, isActive)}</ScaleDecorator>} />
+            renderItem={({ item, drag, isActive }: RenderItemParams<Habit>) => habitRow(item, drag, isActive)} />
         )}
         {habits.length > 1 && !cat && !isGrid && (
           <Row gap={5} style={{ justifyContent: 'center', marginTop: 2 }}><GripVertical size={13} color={c.faint} /><Txt size={12} color={c.faint}>{t('dragHint')}</Txt></Row>

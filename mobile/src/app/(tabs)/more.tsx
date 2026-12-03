@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import DraggableFlatList, { ScaleDecorator, type RenderItemParams } from 'react-native-draggable-flatlist'
+import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
 import {
   Bell, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Download, Ellipsis, Eye, EyeOff, FileSpreadsheet, GripVertical,
   HardDrive, House, Vibrate, Languages, Moon, Tags, Upload, type LucideIcon,
@@ -141,7 +141,7 @@ function HomeOrderPanel() {
   const toggle = (s: HomeSection) => store.setSettings({ homeHidden: hidden.includes(s) ? hidden.filter((x) => x !== s) : [...hidden, s] })
   const custom = order.some((x, i) => x !== HOME_SECTIONS[i]) || hidden.length > 0
   const render = ({ item, drag, isActive, getIndex }: RenderItemParams<HomeSection>) => (
-    <ScaleDecorator>
+    
       <Tap onLongPress={drag} delayLongPress={250}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 12, marginBottom: 6, backgroundColor: isActive ? c.accentSoft : c.surface, opacity: hidden.includes(item) ? 0.5 : 1 }}>
         <Txt w={700} color={c.muted} style={{ width: 18 }}>{num((getIndex() ?? 0) + 1)}</Txt>
@@ -149,7 +149,7 @@ function HomeOrderPanel() {
         <Tap onPress={() => toggle(item)} style={{ padding: 6 }}>{hidden.includes(item) ? <EyeOff size={18} color={c.muted} /> : <Eye size={18} color={c.ink2} />}</Tap>
         <GripVertical size={18} color={c.faint} />
       </Tap>
-    </ScaleDecorator>
+    
   )
   return (
     <Panel I={House} title={t('homeOrder')}>
