@@ -1,3 +1,4 @@
+import { KeyboardAvoidingView } from 'react-native'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -31,7 +32,10 @@ function Chrome() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <BottomSheetModalProvider>
         <SheetHost>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'ios_from_right' }} />
+          {/* Shrinks the screens above the keyboard; the scroll view then keeps the focused field in sight. */}
+          <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'ios_from_right' }} />
+          </KeyboardAvoidingView>
         </SheetHost>
       </BottomSheetModalProvider>
     </>

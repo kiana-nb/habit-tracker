@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Animated, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react-native'
@@ -8,7 +9,7 @@ import { addDays, dayNum, diffDays, fromKey, gregDayNum, isDue, longDate, monthD
 import { getLang, isRtl, num, t } from '../../lib/i18n'
 import { isDoneOn, minutesOf, occursOn } from '../../lib/reminderItems'
 import { sortHabits, useStore } from '../../lib/store'
-import { Badge, Card, Chip, DayCell, FadeText, HabitIcon, Row, Seg, Tap, Txt } from '../../ui/kit'
+import { Badge, Card, Chip, DayCell, FadeText, HabitIcon, Row, Seg, Tap, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { setUi, useUi } from '../../ui/uiState'
@@ -51,6 +52,26 @@ export default function CalendarScreen() {
   const select = (k: string) => setUi({ calDate: k })
   const addFor = (k: string) => open(AddChooser, { date: k })
   const cells = [...Array.from({ length: satIndex(days[0]) }, () => null), ...days]
+
+  // The month follows the finger and slides to its neighbour; the arrows use the same motion.
+  const { width } = useWindowDimensions()
+  const [slide] = useState(() => new Animated.Value(0))
+  const forward = isRtl() ? 1 : -1 // screen direction the old month leaves in when moving forward
+  const turn = (step: 1 | -1) => {
+    const out = forward * step * width
+    haptic('select')
+    Animated.timing(slide, { toValue: out, duration: 140, useNativeDriver: true }).start(() => {
+      setAnchor(step > 0 ? addDays(days[days.length - 1], 1) : addDays(days[0], -1))
+      slide.setValue(-out)
+      Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 3, speed: 18 }).start()
+    })
+  }
+  const swipe = Gesture.Pan().runOnJS(true).activeOffsetX([-16, 16]).failOffsetY([-12, 12])
+    .onUpdate((e) => slide.setValue(e.translationX))
+    .onEnd((e) => {
+      if (Math.abs(e.translationX) > width * 0.22 || Math.abs(e.velocityX) > 600) turn(Math.sign(e.translationX) === forward ? 1 : -1)
+      else Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start()
+    })
   const h2 = (s: string) => <Txt w={700} size={13} color={c.muted} style={{ marginTop: 14, marginBottom: 8 }}>{s}</Txt>
 
   return (
@@ -58,14 +79,15 @@ export default function CalendarScreen() {
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt w={700} size={26}>{monthLabel(days[0], cal)}</Txt>
         <Row gap={4}>
-          <Tap style={{ padding: 8 }} onPress={() => setAnchor(addDays(days[0], -1))}><Prev size={20} color={c.ink2} /></Tap>
+          <Tap style={{ padding: 8 }} onPress={() => turn(-1)}><Prev size={20} color={c.ink2} /></Tap>
           <Chip label={t('today')} onPress={() => { setAnchor(tday); select(tKey) }} />
-          <Tap style={{ padding: 8 }} onPress={() => setAnchor(addDays(days[days.length - 1], 1))}><Next size={20} color={c.ink2} /></Tap>
+          <Tap style={{ padding: 8 }} onPress={() => turn(1)}><Next size={20} color={c.ink2} /></Tap>
         </Row>
       </Row>
 
       <Card style={{ marginTop: 12, padding: 6 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <GestureDetector gesture={swipe}>
+        <Animated.View style={{ flexDirection: 'row', flexWrap: 'wrap', transform: [{ translateX: slide }] }}>
           {weekHeaders().map((w) => <Txt key={w} size={11.5} color={c.muted} style={{ width: '14.28%', textAlign: 'center', paddingVertical: 5 }}>{w}</Txt>)}
           {cells.map((d, i) => {
             if (!d) return <View key={'e' + i} style={{ width: '14.28%' }} />
@@ -76,7 +98,7 @@ export default function CalendarScreen() {
             const isSel = k === selected
             const events = [...due.map((x) => ({ id: x.id, title: x.title, done: false, lib: true })), ...rems.map((r) => ({ id: r.id, title: r.title, done: isDoneOn(r, d), lib: false }))]
             return (
-              <Pressable key={k} onPress={() => (isSel ? addFor(k) : select(k))} style={{ width: '14.28%', height: 74, padding: 2 }}>
+              <Pressable key={k} onPress={() => { if (isSel) addFor(k); else { haptic('select'); select(k) } }} style={{ width: '14.28%', height: 74, padding: 2 }}>
                 <View style={{ flex: 1, borderRadius: 10, padding: 3, backgroundColor: isSel ? c.accentSoft : 'transparent', borderWidth: k === tKey ? 1.5 : 0, borderColor: c.accent }}>
                   <Row gap={2} style={{ justifyContent: 'center' }}>
                     <Txt w={k === tKey || isSel ? 700 : 500} size={13} color={d.getDay() === 5 ? c.warm : c.ink} style={{ textAlign: 'center' }}>{dayNum(d, cal)}</Txt>
@@ -97,7 +119,8 @@ export default function CalendarScreen() {
               </Pressable>
             )
           })}
-        </View>
+        </Animated.View>
+        </GestureDetector>
       </Card>
 
       <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>

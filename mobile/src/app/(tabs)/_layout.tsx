@@ -1,4 +1,5 @@
-import { View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Keyboard, View } from 'react-native'
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Plus } from 'lucide-react-native'
@@ -18,6 +19,13 @@ function TabBar({ state, navigateToTab }: any) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const open = useOpenSheet()
+  // The keyboard covers the tab bar, as on iOS, instead of pushing it up over the content.
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true))
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false))
+    return () => { show.remove(); hide.remove() }
+  }, [])
   const current = state.routes[state.index].name as Route
   const pinned = navTabs(store.data.settings.navTabs).map(routeOf)
   // Expo Router hands a custom tab bar navigateToTab(key), not a navigation object.
@@ -29,6 +37,7 @@ function TabBar({ state, navigateToTab }: any) {
     else open(AddChooser, { date: current === 'calendar' ? getUi().calDate : toKey(today()), categoryId: current === 'index' ? getUi().todayCat ?? undefined : undefined })
   }
   const items: (Route | 'add')[] = ['index', pinned[0], 'add', pinned[1], 'more']
+  if (typing) return null
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderTopWidth: 0.5, borderColor: c.line, paddingBottom: insets.bottom, paddingTop: 6 }}>
       {items.map((id) => {
