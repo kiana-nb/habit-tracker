@@ -12,6 +12,7 @@ import { Chip, FadeText, Field, HabitIcon, Row, Seg, Tap, Txt } from '../../ui/k
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Bar, DueTag, ItemTile, KIND_COLOR, KIND_SPRITE, amountText, kindLabel, look, pctText, trackOf } from '../../ui/libui'
+import { SwipeRow } from '../../ui/SwipeRow'
 import { ItemSheet, LogSheet } from '../../sheets'
 
 type Row_ = { type: 'head'; key: string; title: string; n: number } | { type: 'doing' | 'item'; key: string; item: LibItem } | { type: 'seg'; key: string } | { type: 'empty'; key: string; text: string }
@@ -68,7 +69,10 @@ export default function Library() {
     const item = r.item
     const p = progressOf(item, progress)
     const lk = look(item, categories)
-    if (r.type === 'doing') return (
+    const swipe = (row: React.ReactNode) => (
+      <SwipeRow key={item.id} name={item.title} onEdit={() => open(ItemSheet, { item })} onDelete={() => store.deleteItem(item.id)}>{row}</SwipeRow>
+    )
+    if (r.type === 'doing') return swipe(
       <View style={card}>
         <Tap onPress={() => goItem(item.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10 }}>
           <ItemTile item={item} cats={categories} />
@@ -85,7 +89,7 @@ export default function Library() {
       </View>
     )
     const sub = amountText(item, p) || hostOf(item.url)
-    return (
+    return swipe(
       <View style={[card, { opacity: item.status === 'done' ? 0.75 : 1 }]}>
         <Tap onPress={() => goItem(item.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10 }}>
           <ItemTile item={item} cats={categories} />

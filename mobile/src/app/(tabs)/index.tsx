@@ -15,6 +15,7 @@ import { Badge, Card, Chip, DayCell, FadeText, Field, Row, Tap, Txt, haptic } fr
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { setUi, useUi } from '../../ui/uiState'
+import { SwipeRow } from '../../ui/SwipeRow'
 import { TaskRow } from '../../ui/TaskRow'
 import { ItemTile, LinkedItems, doingItems, progressLabel } from '../../ui/libui'
 import { CategoriesSheet, GreetIconSheet, HabitSheet, LogSheet, PRI_COLOR, ReminderSheet, ViewSheet, viewLabel } from '../../sheets'
@@ -115,6 +116,7 @@ export default function Today() {
     const linked = data.items.filter((i) => i.habitIds?.includes(h.id))
     const due = isDue(h, tday)
     return (
+      <SwipeRow key={h.id} name={h.name} onEdit={() => open(HabitSheet, { habit: h })} onDelete={() => store.deleteHabit(h.id)}>
       <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: active ? c.accent : c.line, marginBottom: 8, overflow: 'hidden', opacity: due ? 1 : 0.6, elevation: active ? 6 : 0 }}>
         <Tap onPress={() => openHabit(h.id)} onLongPress={drag} delayLongPress={350} style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10 }}>
           <Badge habit={h} size={42} />
@@ -135,6 +137,7 @@ export default function Today() {
           ))}
         </View>
       </View>
+      </SwipeRow>
     )
   }
 

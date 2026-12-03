@@ -6,17 +6,21 @@ import { diffDays, today } from '../lib/date'
 import { fmtTime, isDoneOn, repeatLabel } from '../lib/reminderItems'
 import { FadeText, HabitIcon, Row, Tap, Tile, Txt, haptic } from './kit'
 import { useTheme } from './theme'
+import { useStore } from '../lib/store'
+import { SwipeRow } from './SwipeRow'
 
 /** One task row, laid out like a habit row: icon tile, title and details, time, then the check. */
 export function TaskRow({ r, day, label, categories, linked, onToggle, onEdit }: {
   r: Reminder; day: Date; label?: string; categories: Category[]; linked?: ReactNode; onToggle: () => void; onEdit: () => void
 }) {
   const { c } = useTheme()
+  const store = useStore()
   const done = isDoneOn(r, day)
   const canCheck = diffDays(day, today()) <= 0
   const cat = categories.find((x) => x.id === r.categoryId)
   const color = cat?.color ?? c.accent
   return (
+    <SwipeRow key={r.id} name={r.title} onEdit={onEdit} onDelete={() => store.deleteReminder(r.id)}>
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: c.line, marginBottom: 8, overflow: 'hidden' }}>
       <Tap onPress={onEdit} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, opacity: done ? 0.55 : 1 }}>
         <Tile color={color} size={40} icon={r.icon ? <HabitIcon icon={r.icon} size={19} color={color} /> : <ListTodo size={18} color={color} />} />
@@ -43,5 +47,6 @@ export function TaskRow({ r, day, label, categories, linked, onToggle, onEdit }:
         ) : <View style={{ width: 34, alignItems: 'center' }}><AlarmClock size={15} color={c.faint} /></View>}
       </View>
     </View>
+    </SwipeRow>
   )
 }
