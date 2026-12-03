@@ -21,7 +21,7 @@ export function useFullSheet() {
  * A native bottom sheet that opens on mount and calls onGone after it has slid away.
  * The Android back button closes the newest open sheet first.
  */
-function Sheet({ onGone, children }: { onGone: () => void; children: ReactNode }) {
+export function Sheet({ onGone, children }: { onGone: () => void; children: ReactNode }) {
   const ref = useRef<BottomSheetModal>(null)
   const { c } = useTheme()
   const insets = useSafeAreaInsets()

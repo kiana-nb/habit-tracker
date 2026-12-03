@@ -1,0 +1,71 @@
+import { Children, Fragment, useState, type ReactNode } from 'react'
+import { Keyboard, View } from 'react-native'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native'
+import { isRtl } from '../lib/i18n'
+import { Row, Tap, Txt, haptic } from './kit'
+import { Sheet, SheetHead, useCloseSheet } from './Sheet'
+import { useTheme } from './theme'
+
+/** A rounded group of form rows separated by hairlines, like an iOS settings list. */
+export function Group({ children, style }: { children: ReactNode; style?: object }) {
+  const { c } = useTheme()
+  return (
+    <View style={[{ marginTop: 14, borderRadius: 12, backgroundColor: c.surface, overflow: 'hidden' }, style]}>
+      {Children.toArray(children).map((child, i) => (
+        <Fragment key={i}>
+          {i > 0 && <View style={{ height: 1, marginStart: 14, backgroundColor: c.line }} />}
+          {child}
+        </Fragment>
+      ))}
+    </View>
+  )
+}
+
+const ROW = { minHeight: 48, paddingHorizontal: 14, paddingVertical: 8, gap: 10 } as const
+
+/** A form row showing the current value; tapping it opens the choices in a sheet on top of the form. */
+export function PickRow({ icon, label, value, end, title, children }: {
+  icon?: ReactNode; label: string; value?: string; end?: ReactNode; title?: string; children: ReactNode
+}) {
+  const { c } = useTheme()
+  const [open, setOpen] = useState(false)
+  const Chevron = isRtl() ? ChevronLeft : ChevronRight
+  return (
+    <View>
+      <Tap onPress={() => { Keyboard.dismiss(); setOpen(true) }}>
+        <Row style={ROW}>
+          {icon}
+          <Txt>{label}</Txt>
+          <Row style={{ flex: 1, justifyContent: 'flex-end' }}>
+            {!!value && <Txt color={c.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{value}</Txt>}
+            {end}
+          </Row>
+          <Chevron size={17} color={c.faint} />
+        </Row>
+      </Tap>
+      {open && (
+        <Sheet onGone={() => setOpen(false)}>
+          <SheetHead title={title ?? label} />
+          {children}
+        </Sheet>
+      )}
+    </View>
+  )
+}
+
+/** One choice of a single-choice list; picking it closes the sheet unless `stay` is set. */
+export function OptionRow({ label, on, onPress, icon, stay }: {
+  label: string; on: boolean; onPress: () => void; icon?: ReactNode; stay?: boolean
+}) {
+  const { c } = useTheme()
+  const close = useCloseSheet()
+  return (
+    <Tap onPress={() => { haptic('select'); onPress(); if (!stay) close() }}>
+      <Row style={ROW}>
+        {icon}
+        <Txt style={{ flex: 1 }}>{label}</Txt>
+        {on && <Check size={18} color={c.accentInk} strokeWidth={2.6} />}
+      </Row>
+    </Tap>
+  )
+}

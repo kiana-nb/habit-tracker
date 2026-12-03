@@ -5,16 +5,17 @@ import {
   Bell, CalendarDays, Check, Flame, Library as LibraryIcon, ListTodo, Moon, NotebookPen, Play, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react-native'
 import type { Category, Habit, HomeView, ItemKind, ItemStatus, ItemUnit, LibItem, Part, Priority, Reminder, ReminderRepeat, Schedule } from './lib/types'
-import { addDays, diffDays, fromKey, longDate, shortDate, toKey, today, weekdayName } from './lib/date'
+import { addDays, diffDays, fromKey, longDate, scheduleLabel, shortDate, toKey, today, weekdayName } from './lib/date'
 import { digits, num, t, type TKey } from './lib/i18n'
 import { HABIT_SPRITES, spriteId } from './lib/icons'
 import { SPRITES } from './lib/sprites'
 import { uid, useStore, type Store } from './lib/store'
 import { KIND_UNIT, KINDS, UNITS, guessKind, hostOf, leaves, looksLikeUrl, normUrl, progressOf, togglePart } from './lib/library'
 import {
-  Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Txt, haptic,
+  Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Toggle, Txt, haptic,
 } from './ui/kit'
 import { SheetHead, useCloseSheet, useFullSheet } from './ui/Sheet'
+import { Group, OptionRow, PickRow } from './ui/rows'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
 import { Bar, ItemTile, KIND_SPRITE, KIND_TRACK, amountText, kindLabel, look, trackOf, unitLabel, type Track } from './ui/libui'
@@ -54,8 +55,6 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   const [categoryId, setCategoryId] = useState(habit ? habit.categoryId : defCat)
   const [linkJournal, setLinkJournal] = useState(!!habit?.linkJournal)
   const [confirmDel, setConfirmDel] = useState(false)
-  const [lookOpen, setLookOpen] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(!!habit && (!!habit.priority || !!habit.note || !!habit.schedule.restDays?.length || !!habit.linkJournal))
   const [remOn, setRemOn] = useState((habit?.reminders.length ?? 0) > 0)
   const same = (a: Schedule, b: Schedule) => JSON.stringify({ ...a, restDays: undefined }) === JSON.stringify({ ...b, restDays: undefined })
   const restDays = schedule.restDays ?? []
@@ -64,6 +63,14 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
     if (next.length < 7) setSchedule({ ...schedule, restDays: next.length ? next : undefined })
   }
   const [custom, setCustom] = useState(!PRESETS.some((p) => same(p.s, schedule)))
+
+  const category = store.data.categories.find((x) => x.id === categoryId)
+  const preset_ = custom ? undefined : PRESETS.find((p) => same(p.s, schedule))
+  const repeatText = preset_ ? t(preset_.key) : scheduleLabel({ schedule: { ...schedule, restDays: undefined } } as Habit)
+  const setReminder = (on: boolean) => {
+    setRemOn(on)
+    if (on && !reminders.length) setReminders([newTime])
+  }
 
   const save = () => {
     if (!name.trim()) return
@@ -79,91 +86,103 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
     </Pressable>
   )
 
+  const lookBody = (
+    <>
+      <IconPicker value={icon} onChange={(i) => i && setIcon(i)} color={color} />
+      <Label>{t('color')}</Label>
+      <Row gap={6} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        {COLORS.map((x) => (
+          <Pressable key={x} onPress={() => setColor(x)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: x, alignItems: 'center', justifyContent: 'center' }}>
+            {color === x && <Check size={16} color="#fff" strokeWidth={3} />}
+          </Pressable>
+        ))}
+      </Row>
+    </>
+  )
+
   return (
     <View>
-      <SheetHead title={habit ? t('editHabit') : t('newHabit')}
-        end={<Pressable onPress={() => setLookOpen(!lookOpen)}><Badge habit={{ icon, color }} size={38} /></Pressable>} />
-      <Label>{t('name')}</Label>
-      <Field inSheet autoFocus={!habit} value={name} onChangeText={setName} placeholder={t('namePh')} />
+      <SheetHead title={habit ? t('editHabit') : t('newHabit')} />
+      <Field inSheet autoFocus={!habit} value={name} onChangeText={setName} placeholder={t('namePh')} style={{ marginTop: 8 }} />
 
-      <Disclosure label={t('look')} hint={t('lookHint')} open={lookOpen} onToggle={() => setLookOpen(!lookOpen)}>
-        <IconPicker value={icon} onChange={(i) => i && setIcon(i)} color={color} />
-        <Label>{t('color')}</Label>
-        <Row gap={6} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          {COLORS.map((x) => (
-            <Pressable key={x} onPress={() => setColor(x)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: x, alignItems: 'center', justifyContent: 'center' }}>
-              {color === x && <Check size={16} color="#fff" strokeWidth={3} />}
-            </Pressable>
-          ))}
-        </Row>
-      </Disclosure>
-
-      <Label>{t('repeat')}</Label>
-      <Chips scroll>
-        {PRESETS.map((p) => <Chip key={p.key} label={t(p.key)} on={!custom && same(p.s, schedule)} onPress={() => { setSchedule({ ...p.s, restDays: schedule.restDays }); setCustom(false) }} />)}
-        <Chip label={t('custom')} on={custom} onPress={() => setCustom(true)} />
-      </Chips>
-      {custom && (
-        <View style={{ marginTop: 10, gap: 10, backgroundColor: c.surface, padding: 12, borderRadius: 14 }}>
-          <Seg value={schedule.type === 'weekdays' ? 'weekdays' : 'interval'} onChange={(ty) => setSchedule(ty === 'interval'
-            ? { type: 'interval', everyDays: schedule.everyDays ?? 2, timesPerDay: schedule.timesPerDay, restDays: schedule.restDays }
-            : { type: 'weekdays', weekdays: schedule.weekdays ?? [6], timesPerDay: schedule.timesPerDay })}
-            options={[{ v: 'interval', label: t('everyNDays') }, { v: 'weekdays', label: t('weekdays') }]} />
-          {schedule.type !== 'weekdays' ? (
-            <Row><Txt>{t('every')}</Txt><Stepper value={schedule.everyDays ?? 1} min={1} max={60} onChange={(v) => setSchedule({ ...schedule, type: v === 1 ? 'daily' : 'interval', everyDays: v })} /><Txt>{t('daysOnce')}</Txt></Row>
-          ) : (
-            <Row gap={5}>
-              {SAT_FIRST.map((d) => {
-                const on = !!schedule.weekdays?.includes(d)
-                return wdButton(d, on, () => {
-                  const w = new Set(schedule.weekdays ?? [])
-                  if (on) w.delete(d); else w.add(d)
-                  if (w.size) setSchedule({ ...schedule, weekdays: [...w] })
-                })
-              })}
-            </Row>
+      <Group>
+        <PickRow label={t('look')} end={<Badge habit={{ icon, color }} size={30} />}>{lookBody}</PickRow>
+        <PickRow label={t('repeat')} value={repeatText}>
+          <Group>
+            {PRESETS.map((p) => <OptionRow key={p.key} label={t(p.key)} on={!custom && same(p.s, schedule)} onPress={() => { setSchedule({ ...p.s, restDays: schedule.restDays }); setCustom(false) }} />)}
+            <OptionRow stay label={t('custom')} on={custom} onPress={() => setCustom(true)} />
+          </Group>
+          {custom && (
+            <View style={{ marginTop: 12, gap: 12 }}>
+              <Seg value={schedule.type === 'weekdays' ? 'weekdays' : 'interval'} onChange={(ty) => setSchedule(ty === 'interval'
+                ? { type: 'interval', everyDays: schedule.everyDays ?? 2, timesPerDay: schedule.timesPerDay, restDays: schedule.restDays }
+                : { type: 'weekdays', weekdays: schedule.weekdays ?? [6], timesPerDay: schedule.timesPerDay })}
+                options={[{ v: 'interval', label: t('everyNDays') }, { v: 'weekdays', label: t('weekdays') }]} />
+              {schedule.type !== 'weekdays' ? (
+                <Row><Txt>{t('every')}</Txt><Stepper value={schedule.everyDays ?? 1} min={1} max={60} onChange={(v) => setSchedule({ ...schedule, type: v === 1 ? 'daily' : 'interval', everyDays: v })} /><Txt>{t('daysOnce')}</Txt></Row>
+              ) : (
+                <Row gap={5}>
+                  {SAT_FIRST.map((d) => {
+                    const on = !!schedule.weekdays?.includes(d)
+                    return wdButton(d, on, () => {
+                      const w = new Set(schedule.weekdays ?? [])
+                      if (on) w.delete(d); else w.add(d)
+                      if (w.size) setSchedule({ ...schedule, weekdays: [...w] })
+                    })
+                  })}
+                </Row>
+              )}
+              <Row><Txt>{t('perDay')}</Txt><Stepper value={schedule.timesPerDay} min={1} max={10} onChange={(v) => setSchedule({ ...schedule, timesPerDay: v })} /><Txt>{t('times')}</Txt></Row>
+            </View>
           )}
-          <Row><Txt>{t('perDay')}</Txt><Stepper value={schedule.timesPerDay} min={1} max={10} onChange={(v) => setSchedule({ ...schedule, timesPerDay: v })} /><Txt>{t('times')}</Txt></Row>
-        </View>
-      )}
+        </PickRow>
+        <PickRow label={t('category')} value={category?.name ?? t('noCategory')}>
+          <View style={{ marginTop: 8 }}>
+            <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
+          </View>
+        </PickRow>
+        <PickRow label={t('reminder')} value={remOn && reminders.length ? reminders.map((r) => digits(r)).join('  ') : t('rowOff')}>
+          <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('reminder')} value={remOn} onChange={setReminder} />
+          {remOn && (
+            <View style={{ marginTop: 10, gap: 8 }}>
+              <Chips>
+                {reminders.map((r) => <Chip key={r} on label={digits(r)} onPress={() => setReminders(reminders.filter((x) => x !== r))} icon={<X size={12} color={c.accentInk} />} />)}
+              </Chips>
+              <Row>
+                <TimeChip value={newTime} onChange={setNewTime} />
+                <Chip label={t('addTime', { t: digits(newTime) })} icon={<Plus size={13} color={c.muted} />}
+                  onPress={() => !reminders.includes(newTime) && setReminders([...reminders, newTime].sort())} />
+              </Row>
+            </View>
+          )}
+        </PickRow>
+      </Group>
 
-      <Label>{t('category')}</Label>
-      <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
-
-      <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('reminder')} value={remOn} onChange={setRemOn} />
-      {remOn && (
-        <View style={{ marginTop: 10, gap: 8 }}>
-          <Chips>
-            {reminders.map((r) => <Chip key={r} on label={digits(r)} onPress={() => setReminders(reminders.filter((x) => x !== r))} icon={<X size={12} color={c.accentInk} />} />)}
-          </Chips>
-          <Row>
-            <TimeChip value={newTime} onChange={setNewTime} />
-            <Chip label={t('addTime', { t: digits(newTime) })} icon={<Plus size={13} color={c.muted} />}
-              onPress={() => !reminders.includes(newTime) && setReminders([...reminders, newTime].sort())} />
-          </Row>
-        </View>
-      )}
-
-      <Disclosure label={t('moreOptions')} hint={t('moreOptionsHint')} open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)}>
+      <Group>
         {schedule.type !== 'weekdays' && (
-          <>
-            <Label>{t('restDays')}</Label>
-            <Row gap={5}>{SAT_FIRST.map((d) => wdButton(d, restDays.includes(d), () => toggleRest(d), restDays.includes(d) ? <Moon size={14} color={c.onAccent} /> : undefined))}</Row>
+          <PickRow label={t('restDays')} value={restDays.length ? SAT_FIRST.filter((d) => restDays.includes(d)).map((d) => weekdayName(d, 'narrow')).join(' ') : t('rowNone')}>
+            <Row gap={5} style={{ marginTop: 8 }}>{SAT_FIRST.map((d) => wdButton(d, restDays.includes(d), () => toggleRest(d), restDays.includes(d) ? <Moon size={14} color={c.onAccent} /> : undefined))}</Row>
             <Hint>{t('restDaysHint')}</Hint>
-          </>
+          </PickRow>
         )}
-        <Label>{t('priority')}</Label>
-        <Chips>
-          <Chip label={t('noPriority')} on={priority === undefined} onPress={() => setPriority(undefined)} />
-          {([1, 2, 3, 4] as Priority[]).map((p) => (
-            <Chip key={p} label={`P${p}`} on={priority === p} color={PRI_COLOR[p]} onPress={() => setPriority(p)}
-              icon={p === 1 ? <Flame size={13} color={PRI_COLOR[1]} /> : undefined} />
-          ))}
-        </Chips>
-        <SwitchRow icon={<NotebookPen size={16} color={c.muted} />} label={t('linkJournal')} value={linkJournal} onChange={setLinkJournal} />
-        <Label>{t('noteOpt')}</Label>
-        <Field inSheet multiline value={note} onChangeText={setNote} placeholder={t('notePh')} />
-      </Disclosure>
+        <PickRow label={t('priority')} value={priority ? `P${priority}` : t('noPriority')}>
+          <Group>
+            <OptionRow label={t('noPriority')} on={priority === undefined} onPress={() => setPriority(undefined)} />
+            {([1, 2, 3, 4] as Priority[]).map((p) => (
+              <OptionRow key={p} label={`P${p}`} on={priority === p} onPress={() => setPriority(p)} icon={<Flame size={15} color={PRI_COLOR[p]} />} />
+            ))}
+          </Group>
+        </PickRow>
+        <PickRow label={t('rowNote')} value={note.trim() ? note.trim().split('\n')[0] : t('rowNone')}>
+          <Field inSheet autoFocus multiline value={note} onChangeText={setNote} placeholder={t('notePh')} style={{ marginTop: 8 }} />
+        </PickRow>
+        <Tap onPress={() => setLinkJournal(!linkJournal)}>
+          <Row style={{ minHeight: 48, paddingHorizontal: 14 }}>
+            <Txt style={{ flex: 1 }}>{t('linkJournal')}</Txt>
+            <Toggle value={linkJournal} onChange={setLinkJournal} />
+          </Row>
+        </Tap>
+      </Group>
 
       <View style={{ marginTop: 20, gap: 8 }}>
         <Btn label={habit ? t('saveChanges') : t('save')} disabled={!name.trim()} onPress={save} />
