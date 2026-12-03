@@ -22,7 +22,8 @@ export const colorOf = (k: ItemKind) => KIND_COLOR[k] ?? '#8fae84'
 export const kindLabel = (k: ItemKind) => savedType(k)?.name || t(KINDS.includes(k) ? (('k' + k[0].toUpperCase() + k.slice(1)) as TKey) : 'kCustom')
 export { unitLabel }
 export const statusLabel = (s: ItemStatus) => t(s === 'someday' ? 'sSomeday' : s === 'doing' ? 'sDoing' : 'sDone')
-export const trackOf = (it: Pick<LibItem, 'parts' | 'total'>): Track => (it.parts?.length ? 'steps' : it.total ? 'amount' : 'none')
+/** A unit alone is enough to count an amount; the total is optional. */
+export const trackOf = (it: Pick<LibItem, 'parts' | 'total' | 'unit'>): Track => (it.parts?.length ? 'steps' : it.total || it.unit ? 'amount' : 'none')
 export const pctText = (p: number) => num(Math.round(p * 100)) + '%'
 
 export function amountText(item: LibItem, p: Progress) {

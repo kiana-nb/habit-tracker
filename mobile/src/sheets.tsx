@@ -856,7 +856,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const habit = data.habits.find((h) => h.id === habitId)
   // Only things measured in the same unit can advance with the habit; linked ones come first.
   const isLinked = (i: LibItem) => !!i.habitIds?.includes(habitId)
-  const content = data.items.filter((i) => i.status !== 'done' && !i.parts?.length && i.unit === habit?.unit).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
+  const content = data.items.filter((i) => i.status !== 'done' && !i.parts?.length && (i.unit ? i.unit === habit?.unit : isLinked(i) || unitOf(i.kind) === habit?.unit)).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
   const linked = content.filter(isLinked)
   const last = [...data.progress].sort((a, b) => b.at - a.at).find((l) => linked.some((i) => i.id === l.itemId))
   const [itemId, setItemId] = useState<string | undefined>(last?.itemId ?? linked[0]?.id ?? content[0]?.id)
@@ -876,6 +876,8 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
     if (n <= 0) return
     store.addCount(habitId, date, n)
     if (itemId) {
+      // Something saved without a unit takes the habit's once it is counted.
+      if (target && !target.unit) store.upsertItem({ id: target.id, title: target.title, unit })
       store.logProgress(itemId, 'add', n, { date })
       store.toggleLink(itemId, 'habit', habitId, true)
     }
