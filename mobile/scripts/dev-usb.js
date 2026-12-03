@@ -9,7 +9,8 @@ const adb = existsSync(bundled) ? bundled : 'adb'
 
 try {
   execFileSync(adb, ['reverse', 'tcp:8081', 'tcp:8081'], { stdio: 'inherit' })
-} catch {
+} catch (error) {
+  console.error(`${adb}: ${error.message}`)
   console.error('adb reverse failed: connect the phone over USB, enable USB debugging and accept the prompt on the phone.')
   process.exit(1)
 }
