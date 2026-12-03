@@ -81,20 +81,19 @@ export default function More() {
 
       <Panel I={Ellipsis} title={t('navBar')}>
         <Hint style={{ marginTop: 0 }}>{t('navBarHint')}</Hint>
-        <Row gap={8} style={{ marginTop: 10 }}>
-          {NAV_TABS.map((x) => {
-            const { I, k } = TAB_META[routeOf(x)]
-            const on = pinned.includes(x)
-            return (
-              <Tap key={x} onPress={() => { haptic('select'); if (!on) store.setSettings({ navTabs: [pinned[1], x] }) }}
-                style={{ flex: 1, alignItems: 'center', gap: 5, paddingVertical: 12, borderRadius: 14, borderWidth: 1.5, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accentSoft : c.card, overflow: 'hidden' }}>
-                <I size={20} color={on ? c.accentInk : c.muted} />
-                <Txt size={12.5} w={600} color={on ? c.accentInk : c.muted}>{t(k)}</Txt>
-                {on && <View style={{ position: 'absolute', top: 6, end: 6 }}><Check size={13} color={c.accentInk} /></View>}
-              </Tap>
-            )
-          })}
-        </Row>
+        {/* One picker per slot; choosing the other slot's tab swaps the two. */}
+        {([0, 1] as const).map((slot) => (
+          <View key={slot} style={{ marginTop: 10 }}>
+            <Txt size={12.5} w={600} color={c.muted} style={{ marginBottom: 6 }}>{t(slot === 0 ? 'navSlot1' : 'navSlot2')}</Txt>
+            <Seg value={pinned[slot]} options={NAV_TABS.map((x) => ({ v: x, label: t(TAB_META[routeOf(x)].k) }))}
+              onChange={(x) => {
+                const next = [...pinned]
+                if (next[1 - slot] === x) next[1 - slot] = next[slot]
+                next[slot] = x
+                store.setSettings({ navTabs: next })
+              }} />
+          </View>
+        ))}
       </Panel>
 
       <Txt w={700} size={20} style={{ marginTop: 24 }}>{t('settings')}</Txt>
