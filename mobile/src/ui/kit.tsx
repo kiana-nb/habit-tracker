@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import {
-  Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  Animated, Image, Pressable, StyleSheet, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native'
+import { ScrollView } from 'react-native-gesture-handler'
 import { LinearGradient } from 'expo-linear-gradient'
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import * as Haptics from 'expo-haptics'
@@ -53,10 +54,22 @@ export function haptic(kind: 'tap' | 'select' | 'done' = 'tap') {
 
 /* ------------------------------------------------------------- pressables */
 
-/** Pressable with the Android ripple. */
+/** Pressable with the iOS press feedback: the content dims, with no ripple. */
 export function Tap({ style, ripple = true, ...p }: PressableProps & { style?: StyleProp<ViewStyle>; ripple?: boolean }) {
+  return <Pressable {...p} style={({ pressed }) => [style, ripple && pressed && { opacity: 0.55 }]} />
+}
+
+/** iOS-style switch, since the platform one is Material on Android. */
+export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   const { c } = useTheme()
-  return <Pressable android_ripple={ripple ? { color: c.line2, foreground: true } : undefined} style={style} {...p} />
+  const [x] = useState(() => new Animated.Value(value ? 1 : 0))
+  useEffect(() => { Animated.spring(x, { toValue: value ? 1 : 0, useNativeDriver: true, bounciness: 4 }).start() }, [value, x])
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} onPress={() => { haptic('tap'); onChange(!value) }}
+      style={{ width: 51, height: 31, borderRadius: 16, padding: 2, backgroundColor: value ? c.accent : c.surface2, direction: 'ltr' }}>
+      <Animated.View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: '#fff', elevation: 2, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] }} />
+    </Pressable>
+  )
 }
 
 export function Chip({ label, on, onPress, icon, color, style }: {
@@ -65,7 +78,7 @@ export function Chip({ label, on, onPress, icon, color, style }: {
   const { c } = useTheme()
   const tint = color ?? c.accent
   return (
-    <Tap onPress={onPress} style={[st.chip, { borderColor: on ? tint : c.line2, backgroundColor: on ? tint + '22' : c.card }, style]}>
+    <Tap onPress={onPress} style={[st.chip, { borderColor: on ? tint : 'transparent', backgroundColor: on ? tint + '26' : c.surface2 }, style]}>
       {icon}
       {label !== undefined && <Txt size={13.5} w={500} color={on ? (color ?? c.accentInk) : c.ink2}>{label}</Txt>}
     </Tap>
@@ -76,14 +89,14 @@ export function Chip({ label, on, onPress, icon, color, style }: {
 export function Seg<T extends string>({ value, options, onChange, small }: {
   value: T; options: { v: T; label: string }[]; onChange: (v: T) => void; small?: boolean
 }) {
-  const { c } = useTheme()
+  const { c, dark } = useTheme()
   return (
     <View style={[st.seg, { backgroundColor: c.surface2 }]}>
       {options.map((o) => {
         const on = o.v === value
         return (
           <Pressable key={o.v} onPress={() => { haptic('select'); onChange(o.v) }}
-            style={[st.segBtn, small && { paddingVertical: 5 }, on && { backgroundColor: c.card, elevation: 1 }]}>
+            style={[st.segBtn, small && { paddingVertical: 5 }, on && { backgroundColor: dark ? '#636366' : '#ffffff', elevation: 1 }]}>
             <Txt size={small ? 12.5 : 13.5} w={on ? 600 : 500} color={on ? c.ink : c.muted} numberOfLines={1}>{o.label}</Txt>
           </Pressable>
         )
@@ -139,7 +152,7 @@ export function SwitchRow({ icon, label, value, onChange }: { icon?: ReactNode; 
   return (
     <Tap onPress={() => onChange(!value)} style={[st.switchRow, { borderColor: c.line }]}>
       <Row style={{ flex: 1 }}>{icon}<Txt style={{ flexShrink: 1 }}>{label}</Txt></Row>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: c.accent, false: c.track }} thumbColor="#fff" />
+      <Toggle value={value} onChange={onChange} />
     </Tap>
   )
 }
@@ -164,10 +177,16 @@ export function Disclosure({ label, hint, lead, open, onToggle, children }: {
   )
 }
 
-export const Chips = ({ children, scroll }: { children: ReactNode; scroll?: boolean }) =>
-  scroll
-    ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingVertical: 2 }}>{children}</ScrollView>
+/** Side padding of the surrounding sheet, so a scrolling chip row can run to its edges. */
+export const EdgeCtx = createContext(0)
+
+export function Chips({ children, scroll }: { children: ReactNode; scroll?: boolean }) {
+  const edge = useContext(EdgeCtx)
+  // The gesture-handler ScrollView scrolls sideways inside a bottom sheet; the React Native one does not on Android.
+  return scroll
+    ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -edge }} contentContainerStyle={{ gap: 7, paddingVertical: 2, paddingHorizontal: edge }}>{children}</ScrollView>
     : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{children}</View>
+}
 
 export function Btn({ label, onPress, kind = 'primary', icon, disabled, style }: {
   label: string; onPress: () => void; kind?: 'primary' | 'soft' | 'danger' | 'ghostDanger'; icon?: ReactNode; disabled?: boolean; style?: StyleProp<ViewStyle>
@@ -294,11 +313,15 @@ export function IconPicker({ value, onChange, color, allowNone }: {
   const [group, setGroup] = useState(() => Math.max(0, groups.findIndex((g) => value && g.names.includes(value.slice(2)))))
   const list = tab === 'pixel' ? groups[group].names.map(spriteId) : tab === 'icons' ? Object.keys(HABIT_LINE).map(iconId) : HABIT_EMOJIS
   const tint = color ?? c.accent
+  // Cells stretch so each row fills the width exactly, with no leftover strip at the end.
+  const [width, setWidth] = useState(0)
+  const cols = Math.max(1, Math.floor((width + 7) / (46 + 7)))
+  const side = width ? Math.floor((width - 7 * (cols - 1)) / cols) : 46
   const cell = (i: string | undefined, child: ReactNode) => {
     const on = value === i
     return (
       <Pressable key={i ?? 'none'} onPress={() => { haptic('select'); onChange(i) }}
-        style={[st.iconCell, { backgroundColor: on ? tint + '40' : c.surface, borderColor: on ? tint : 'transparent' }]}>
+        style={[st.iconCell, { width: side, height: side, backgroundColor: on ? tint + '40' : c.surface, borderColor: on ? tint : 'transparent' }]}>
         {child}
       </Pressable>
     )
@@ -319,9 +342,9 @@ export function IconPicker({ value, onChange, color, allowNone }: {
           </Chips>
         </View>
       )}
-      <View style={st.iconGrid}>
+      <View style={st.iconGrid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {allowNone && tab !== 'pixel' && cell(undefined, <Ban size={18} color={c.muted} />)}
-        {list.map((i) => cell(i, <HabitIcon icon={i} size={22} color={tint} />))}
+        {list.map((i) => cell(i, <HabitIcon icon={i} size={Math.round(side * 0.48)} color={tint} />))}
       </View>
     </View>
   )
@@ -329,17 +352,17 @@ export function IconPicker({ value, onChange, color, allowNone }: {
 
 export const st = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, overflow: 'hidden' },
-  seg: { flexDirection: 'row', borderRadius: 10, padding: 3 },
-  segBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 8 },
+  seg: { flexDirection: 'row', borderRadius: 9, padding: 2 },
+  segBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 7 },
   stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: 10, overflow: 'hidden' },
   stepBtn: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center' },
-  card: { borderRadius: R + 4, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  field: { borderWidth: 1, borderRadius: R, paddingHorizontal: 13, paddingVertical: 11, fontSize: 15.5 },
+  card: { borderRadius: R, overflow: 'hidden' },
+  field: { borderRadius: 10, paddingHorizontal: 13, paddingVertical: 11, fontSize: 15.5 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, marginTop: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  disc: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: R, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 11, overflow: 'hidden' },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: R, paddingVertical: 13, paddingHorizontal: 16, overflow: 'hidden' },
+  disc: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, overflow: 'hidden' },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16, overflow: 'hidden' },
   badge: { alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  iconCell: { width: 46, height: 46, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  iconCell: { borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 })

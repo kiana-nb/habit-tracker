@@ -14,7 +14,7 @@ import { KIND_UNIT, KINDS, UNITS, guessKind, hostOf, leaves, looksLikeUrl, normU
 import {
   Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Txt, haptic,
 } from './ui/kit'
-import { SheetHead, useCloseSheet, useOpenSheet } from './ui/Sheet'
+import { SheetHead, useCloseSheet } from './ui/Sheet'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
 import { Bar, ItemTile, KIND_SPRITE, KIND_TRACK, amountText, kindLabel, look, trackOf, unitLabel, type Track } from './ui/libui'
@@ -262,29 +262,33 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
 export function AddChooser({ date, categoryId }: { date: string; categoryId?: string }) {
   const store = useStore()
   const close = useCloseSheet()
-  const open = useOpenSheet()
   const { c } = useTheme()
-  const go = (f: () => void) => { close(); setTimeout(f, 180) }
+  // The chosen form replaces the list inside this same sheet: opening a second sheet while this one closes loses it.
+  const [pick, setPick] = useState<'habit' | 'task' | 'library' | null>(null)
   const opt = (Icon: typeof Sparkles, color: string, title: string, hint: string, onPress: () => void) => (
     <Tap onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: c.surface, overflow: 'hidden' }}>
       <Tile color={color} size={44} icon={<Icon size={21} color={color} />} />
       <View style={{ flex: 1 }}><Txt w={700}>{title}</Txt><Txt size={12.5} color={c.muted}>{hint}</Txt></View>
     </Tap>
   )
+  if (pick === 'habit') return <HabitSheet startDate={date} categoryId={categoryId} />
+  if (pick === 'task') return <ReminderSheet date={date} categoryId={categoryId} />
+  if (pick === 'library') return <ItemSheet />
   return (
     <View style={{ gap: 9 }}>
       <Txt w={600} color={c.muted} style={{ textAlign: 'center', marginBottom: 4 }}>{t('addForDay', { d: longDate(fromKey(date), store.data.settings.calendar) })}</Txt>
-      {opt(Sparkles, '#8fae84', t('newHabit'), t('chooseHabitHint'), () => go(() => open(HabitSheet, { startDate: date, categoryId })))}
-      {opt(ListTodo, '#7f9cc2', t('newReminder'), t('chooseRemHint'), () => go(() => open(ReminderSheet, { date, categoryId })))}
-      {opt(LibraryIcon, '#c9a85c', t('libAdd'), t('chooseLibHint'), () => go(() => open(ItemSheet, {})))}
-      {date <= toKey(today()) && opt(NotebookPen, '#a092c4', t('newJournal'), t('chooseJournalHint'), () => go(() => router.push(`/journal/${date}`)))}
+      {opt(Sparkles, '#8fae84', t('newHabit'), t('chooseHabitHint'), () => setPick('habit'))}
+      {opt(ListTodo, '#7f9cc2', t('newReminder'), t('chooseRemHint'), () => setPick('task'))}
+      {opt(LibraryIcon, '#c9a85c', t('libAdd'), t('chooseLibHint'), () => setPick('library'))}
+      {date <= toKey(today()) && opt(NotebookPen, '#a092c4', t('newJournal'), t('chooseJournalHint'), () => { close(); router.push(`/journal/${date}`) })}
     </View>
   )
 }
 
 /* ------------------------------------------------------ categories sheet */
 
-export function CategoriesPanel() {
+/** inSheet: the fields need the bottom sheet context only when shown inside one (More renders this on a plain screen). */
+export function CategoriesPanel({ inSheet }: { inSheet?: boolean }) {
   const store = useStore()
   const { c } = useTheme()
   const cats = store.data.categories
@@ -315,7 +319,7 @@ export function CategoriesPanel() {
         <View key={x.id}>
           <Row>
             <Pressable onPress={() => setOpen(open === x.id ? null : x.id)} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: x.color }} />
-            <Field inSheet value={x.name} onChangeText={(v) => store.upsertCategory({ id: x.id, name: v })} style={{ flex: 1, paddingVertical: 8 }} />
+            <Field inSheet={inSheet} value={x.name} onChangeText={(v) => store.upsertCategory({ id: x.id, name: v })} style={{ flex: 1, paddingVertical: 8 }} />
             {confirm === x.id
               ? <Chip label={t('deleteSure')} color={c.danger} on onPress={() => { store.removeCategory(x.id); setConfirm(null) }} />
               : <Tap onPress={() => setConfirm(x.id)} style={{ padding: 8 }}><Trash2 size={17} color={c.muted} /></Tap>}
@@ -328,7 +332,7 @@ export function CategoriesPanel() {
           style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: name.trim() ? newColor : c.surface2, alignItems: 'center', justifyContent: 'center' }}>
           {!name.trim() && <Plus size={14} color={c.muted} />}
         </Pressable>
-        <Field inSheet value={name} onChangeText={setName} placeholder={t('newCategory')} onSubmitEditing={add} style={{ flex: 1, paddingVertical: 8 }} />
+        <Field inSheet={inSheet} value={name} onChangeText={setName} placeholder={t('newCategory')} onSubmitEditing={add} style={{ flex: 1, paddingVertical: 8 }} />
         {!!name.trim() && <Chip on label={t('add')} onPress={add} />}
       </Row>
       {open === 'new' && !!name.trim() && <Palette value={newColor} onPick={setNewColor} />}
@@ -336,7 +340,7 @@ export function CategoriesPanel() {
   )
 }
 
-export const CategoriesSheet = () => <View><SheetHead title={t('categories')} /><CategoriesPanel /></View>
+export const CategoriesSheet = () => <View><SheetHead title={t('categories')} /><CategoriesPanel inSheet /></View>
 
 /* ------------------------------------------------------------ small pickers */
 

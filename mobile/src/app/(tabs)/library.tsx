@@ -38,7 +38,7 @@ export default function Library() {
 
   if (!items.length) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 14, paddingHorizontal: 16 }}>
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 28, paddingHorizontal: 16 }}>
         <Txt w={700} size={30}>{t('libTab')}</Txt>
         <Tap onPress={() => open(ItemSheet, {})} style={{ marginTop: 30, alignItems: 'center', gap: 12, padding: 26, borderRadius: 20, borderWidth: 1, borderStyle: 'dashed', borderColor: c.line2 }}>
           <Row gap={8}>{(['book', 'course', 'series', 'trip'] as ItemKind[]).map((k) => <ItemTile key={k} item={{ kind: k }} cats={[]} size={48} />)}</Row>
@@ -104,7 +104,7 @@ export default function Library() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <FlashList data={rows} renderItem={render} keyExtractor={(x) => x.key} getItemType={(x) => x.type} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: 40 }}
         ListHeaderComponent={
           <View>
             <Txt w={700} size={30}>{t('libTab')}</Txt>

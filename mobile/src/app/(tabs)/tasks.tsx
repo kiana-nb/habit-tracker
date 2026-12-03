@@ -100,7 +100,7 @@ export default function Tasks() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <FlashList data={rows} renderItem={render} keyExtractor={(x) => x.key} getItemType={(x) => x.type} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: 40 }}
         ListHeaderComponent={
           <Row style={{ justifyContent: 'space-between' }}>
             <Txt w={700} size={30}>{t('remTab')}</Txt>

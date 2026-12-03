@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ArrowLeft, ArrowRight } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { isRtl } from '../lib/i18n'
 import { Tap, Txt } from './kit'
 import { useTheme } from './theme'
@@ -13,11 +13,11 @@ export function Page({ title, actions, children, scroll = true, backLabel }: {
 }) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const Back = isRtl() ? ArrowRight : ArrowLeft
+  const Back = isRtl() ? ChevronRight : ChevronLeft
   const head = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: insets.top + 6, paddingHorizontal: 10, paddingBottom: 6, backgroundColor: c.bg }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: insets.top + 12, paddingHorizontal: 10, paddingBottom: 8, backgroundColor: c.bg }}>
       <Tap onPress={() => router.back()} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 8, borderRadius: 20, overflow: 'hidden' }}>
-        <Back size={20} color={c.ink} />
+        <Back size={26} color={c.accentInk} />
         {backLabel && <Txt w={600} color={c.accentInk}>{backLabel}</Txt>}
       </Tap>
       <Txt w={700} size={16} style={{ flex: 1, textAlign: 'center' }} numberOfLines={1}>{title ?? ''}</Txt>

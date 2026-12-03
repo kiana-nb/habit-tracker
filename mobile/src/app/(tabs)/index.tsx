@@ -261,7 +261,7 @@ export default function Today() {
   }
 
   return (
-    <NestableScrollContainer style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 40 }}
+    <NestableScrollContainer style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled">
       <Row gap={6}><CalendarDays size={14} color={c.muted} /><Txt size={13} color={c.muted}>{longDate(tday, cal)}</Txt></Row>
       <Row style={{ marginTop: 4 }}>

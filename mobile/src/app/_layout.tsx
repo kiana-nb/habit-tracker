@@ -31,7 +31,7 @@ function Chrome() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <BottomSheetModalProvider>
         <SheetHost>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'slide_from_right' }} />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'ios_from_right' }} />
         </SheetHost>
       </BottomSheetModalProvider>
     </>

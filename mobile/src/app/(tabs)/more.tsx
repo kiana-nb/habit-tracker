@@ -4,7 +4,7 @@ import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import DraggableFlatList, { ScaleDecorator, type RenderItemParams } from 'react-native-draggable-flatlist'
 import {
-  Bell, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Download, Ellipsis, Eye, EyeOff, FileSpreadsheet, FlaskConical, GripVertical,
+  Bell, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Download, Ellipsis, Eye, EyeOff, FileSpreadsheet, GripVertical,
   HardDrive, House, Languages, Moon, Tags, Upload, type LucideIcon,
 } from 'lucide-react-native'
 import type { AppData, CalendarMode, HomeSection, Lang, Theme } from '../../lib/types'
@@ -38,7 +38,6 @@ export default function More() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const [msg, setMsg] = useState('')
-  const [confirmReset, setConfirmReset] = useState(false)
   const { calendar: cal, lang, theme } = data.settings
   const pinned = navTabs(data.settings.navTabs)
   const rest = NAV_TABS.filter((x) => !pinned.includes(x))
@@ -64,7 +63,7 @@ export default function More() {
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 40 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: 40 }}>
       <Txt w={700} size={30}>{t('moreTab')}</Txt>
 
       <Card style={{ marginTop: 12 }}>
@@ -128,12 +127,6 @@ export default function More() {
         {!!msg && <Hint>{msg}</Hint>}
       </Panel>
 
-      <Panel I={FlaskConical} title={t('demo')}>
-        <Hint style={{ marginTop: 0, marginBottom: 10 }}>{t('demoHint')}</Hint>
-        {confirmReset
-          ? <Btn kind="danger" label={t('demoSure')} onPress={() => { store.resetDemo(); setConfirmReset(false); setMsg(t('demoDone')) }} />
-          : <Btn kind="ghostDanger" label={t('demoReset')} onPress={() => setConfirmReset(true)} />}
-      </Panel>
       <Txt size={12} color={c.faint} style={{ textAlign: 'center', marginTop: 20 }}>{t('appTitle')} · v{num(APP_VERSION)}</Txt>
     </ScrollView>
   )

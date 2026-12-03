@@ -29,42 +29,6 @@ function empty(): AppData {
   return { version: 1, habits: [], checkIns: {}, reminders: [], settings: { ...DEFAULT_SETTINGS }, categories: [], journal: {}, items: [], progress: [], notes: {} }
 }
 
-/** Optional sample data, loaded on request from settings. */
-function seed(): AppData {
-  const t0 = today()
-  const start = toKey(addDays(t0, -40))
-  const mk = (h: Omit<Habit, 'id' | 'startDate' | 'createdAt' | 'reminders' | 'note'> & Partial<Habit>): Habit => ({
-    id: uid(),
-    startDate: start,
-    createdAt: Date.now(),
-    reminders: [],
-    note: '',
-    ...h,
-  })
-  const habits: Habit[] = [
-    mk({ name: t('seedMeditate'), icon: spriteId('meditate'), color: '#d4919c', categoryId: 'self', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['07:30', '22:00'], note: t('seedMorningNight') }),
-    mk({ name: t('seedSkin'), icon: spriteId('skincare'), color: '#6fa3a0', categoryId: 'self', schedule: { type: 'daily', timesPerDay: 2 }, reminders: ['08:00', '22:30'], note: t('seedMorningNight') }),
-    mk({ name: t('seedTeeth'), icon: spriteId('toothbrush'), color: '#7f9cc2', categoryId: 'self', schedule: { type: 'daily', timesPerDay: 3 }, reminders: ['08:00', '14:30', '23:00'] }),
-    mk({ name: t('seedJournal'), icon: spriteId('journal'), color: '#c9a85c', categoryId: 'growth', linkJournal: true, schedule: { type: 'daily', timesPerDay: 1, restDays: [4, 5] }, reminders: ['22:15'], note: t('seedJournalNote') }),
-    mk({ name: t('seedLearn'), icon: spriteId('laptop'), color: '#a092c4', categoryId: 'growth', schedule: { type: 'daily', timesPerDay: 1 }, reminders: ['18:00'], note: t('seedLearnNote') }),
-  ]
-  const checkIns: AppData['checkIns'] = {}
-  for (const h of habits) {
-    checkIns[h.id] = {}
-    for (let i = 1; i <= 40; i++) {
-      const d = addDays(t0, -i)
-      if (isDue(h, d) && Math.random() < 0.72)
-        checkIns[h.id][toKey(d)] = Math.random() < 0.85 ? h.schedule.timesPerDay : 1
-    }
-  }
-  const reminders: Reminder[] = [
-    { id: uid(), title: t('seedRem1'), note: '', date: toKey(addDays(t0, 1)), time: '10:00', repeat: 'none', createdAt: Date.now() },
-    { id: uid(), title: t('seedRem2'), note: t('seedRem2Note'), date: toKey(addDays(t0, -2)), time: '20:30', repeat: 'weekly', createdAt: Date.now() },
-    { id: uid(), title: t('seedTask'), note: '', date: toKey(t0), time: '', repeat: 'none', categoryId: 'work', createdAt: Date.now() },
-  ]
-  return { version: 1, habits, checkIns, reminders, settings: { ...DEFAULT_SETTINGS, lang: getLang() }, categories: defaultCategories(), journal: {}, items: [], progress: [], notes: {} }
-}
-
 /** Seeded habits were first named in Persian; their titles are now English in both languages. */
 const SEED_RENAMES: Record<string, string> = {
   "مدیتیشن": "Meditation", "اسکین‌کر": "Skin care", "مسواک زدن": "Brush teeth", "ژورنال‌نویسی": "Journaling", "یادگیری در LinkedIn Learning": "LinkedIn Learning",
@@ -104,7 +68,7 @@ export function migrate(raw: string | null): AppData {
       return { ...d, habits, reminders: d.reminders ?? [], categories: d.categories ?? defaultCategories(d.settings?.lang), journal: d.journal ?? {}, items: (d.items ?? []).map(migrateItem), progress: d.progress ?? [], notes: d.notes ?? {}, settings: migrateSettings({ ...DEFAULT_SETTINGS, ...(d.settings as Partial<AppData['settings']>) }) }
     }
   } catch {
-    /* fall through to seed data */
+    /* unreadable data: start empty */
   }
   return empty()
 }
@@ -342,12 +306,11 @@ function useStoreState(initial: AppData) {
   }, [])
 
   const replaceAll = useCallback((next: AppData) => setData(next), [])
-  const resetDemo = useCallback(() => setData(seed()), [])
 
   return {
     data, upsertHabit, deleteHabit, cycle, setSettings, reorder, upsertReminder, deleteReminder, toggleReminder,
     toggleSkip, upsertCategory, removeCategory, saveJournal, clearJournal, upsertItem, deleteItem, logProgress, deleteLog, setParts, setNote, toggleLink,
-    replaceAll, resetDemo,
+    replaceAll,
   }
 }
 
@@ -404,7 +367,7 @@ export function parseImport(text: string): AppData {
   return { version: 1, habits: j.habits, checkIns: j.checkIns, reminders: Array.isArray(j.reminders) ? j.reminders : [],
     categories: Array.isArray(j.categories) ? j.categories : defaultCategories(j.settings?.lang),
     journal: j.journal && typeof j.journal === 'object' ? j.journal : {},
-    items: Array.isArray(j.items) ? j.items : [], progress: Array.isArray(j.progress) ? j.progress : [],
+    items: Array.isArray(j.items) ? j.items.map(migrateItem) : [], progress: Array.isArray(j.progress) ? j.progress : [],
     notes: j.notes && typeof j.notes === 'object' ? j.notes : {},
     settings: { ...DEFAULT_SETTINGS, ...(j.settings as Partial<AppData['settings']>) } }
 }

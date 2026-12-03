@@ -54,7 +54,7 @@ export default function CalendarScreen() {
   const h2 = (s: string) => <Txt w={700} size={13} color={c.muted} style={{ marginTop: 14, marginBottom: 8 }}>{s}</Txt>
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 40 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: 40 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt w={700} size={26}>{monthLabel(days[0], cal)}</Txt>
         <Row gap={4}>

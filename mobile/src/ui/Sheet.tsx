@@ -4,7 +4,7 @@ import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, type Bott
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import { useTheme } from './theme'
-import { Tap, Txt } from './kit'
+import { EdgeCtx, Tap, Txt } from './kit'
 
 /** Closes the sheet this component is rendered in (with its slide-down animation). */
 const CloseCtx = createContext<() => void>(() => {})
@@ -26,13 +26,13 @@ function Sheet({ onGone, children }: { onGone: () => void; children: ReactNode }
   }, [close])
   const backdrop = useCallback((p: BottomSheetBackdropProps) => <BottomSheetBackdrop {...p} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior="close" />, [])
   return (
-    <BottomSheetModal ref={ref} onDismiss={onGone} backdropComponent={backdrop} enableDynamicSizing
-      maxDynamicContentSize={Dimensions.get('window').height * 0.9} keyboardBehavior="interactive" keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize" backgroundStyle={{ backgroundColor: c.card, borderRadius: 22 }}
-      handleIndicatorStyle={{ backgroundColor: c.line2, width: 40 }}>
+    <BottomSheetModal ref={ref} stackBehavior="push" onDismiss={onGone} backdropComponent={backdrop} enableDynamicSizing
+      topInset={insets.top + 8} maxDynamicContentSize={Dimensions.get('window').height - insets.top - 8} keyboardBehavior="interactive" keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustResize" backgroundStyle={{ backgroundColor: c.card, borderRadius: 14 }}
+      handleIndicatorStyle={{ backgroundColor: c.faint, width: 36, height: 5 }}>
       <CloseCtx.Provider value={close}>
         <BottomSheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 18 }}>
-          {children}
+          <EdgeCtx.Provider value={18}>{children}</EdgeCtx.Provider>
         </BottomSheetScrollView>
       </CloseCtx.Provider>
     </BottomSheetModal>
