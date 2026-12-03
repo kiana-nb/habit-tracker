@@ -117,8 +117,8 @@ export default function Today() {
     const due = isDue(h, tday)
     return (
       <SwipeRow key={h.id} name={h.name} onEdit={() => open(HabitSheet, { habit: h })} onDelete={() => store.deleteHabit(h.id)}>
-      <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: active ? c.accent : c.line, marginBottom: 8, overflow: 'hidden', opacity: due ? 1 : 0.6, elevation: active ? 6 : 0 }}>
-        <Tap onPress={() => openHabit(h.id)} onLongPress={drag} delayLongPress={350} style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10 }}>
+      <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: active ? c.accent : c.line, marginBottom: 8, overflow: 'hidden', elevation: active ? 6 : 0 }}>
+        <Tap onPress={() => openHabit(h.id)} onLongPress={drag} delayLongPress={350} style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, opacity: due ? 1 : 0.55 }}>
           <Badge habit={h} size={42} />
           <View style={{ flex: 1 }}>
             <FadeText bg={c.card} w={600} size={15.5}>{h.name}</FadeText>
@@ -129,7 +129,7 @@ export default function Today() {
             <LinkedItems items={linked} logs={data.progress} cats={data.categories} />
           </View>
         </Tap>
-        <View style={stacked ? { flexDirection: 'row', paddingHorizontal: 6, paddingBottom: 10 } : { flexDirection: 'row', paddingEnd: 6 }}>
+        <View style={[stacked ? { flexDirection: 'row', paddingHorizontal: 6, paddingBottom: 10 } : { flexDirection: 'row', paddingEnd: 6 }, { opacity: due ? 1 : 0.55 }]}>
           {days.map((d, i) => (
             <View key={i} style={cellStyle}>
               <DayCell habit={h} date={d} size={34} count={data.checkIns[h.id]?.[toKey(d)] ?? 0} isToday={i === span - 1} onTap={() => tap(h, d)} />

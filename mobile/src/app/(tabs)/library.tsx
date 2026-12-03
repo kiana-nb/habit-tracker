@@ -90,8 +90,8 @@ export default function Library() {
     )
     const sub = amountText(item, p) || hostOf(item.url)
     return swipe(
-      <View style={[card, { opacity: item.status === 'done' ? 0.75 : 1 }]}>
-        <Tap onPress={() => goItem(item.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10 }}>
+      <View style={card}>
+        <Tap onPress={() => goItem(item.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, opacity: item.status === 'done' ? 0.7 : 1 }}>
           <ItemTile item={item} cats={categories} />
           <View style={{ flex: 1 }}>
             <FadeText bg={c.card} w={600}>{item.title}</FadeText>
