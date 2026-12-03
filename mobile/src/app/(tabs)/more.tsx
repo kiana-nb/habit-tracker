@@ -13,6 +13,7 @@ import { stats, useStore } from '../../lib/store'
 import { Card, Chip, HabitIcon, Row, Tap, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { PageTabs } from '../../ui/Page'
+import { Swipe } from '../../ui/Swipe'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Heatmap } from '../../ui/Heatmap'
 import { kindLabel, look, pctText, spriteOf } from '../../ui/libui'
@@ -139,6 +140,8 @@ export default function Me() {
 
       <PageTabs value={tab} onChange={setTab} tabs={[{ v: 'wall', label: t('wall') }, { v: 'later', label: t('sSomeday'), n: wishes.length + parked.length }, { v: 'record', label: t('record') }]} />
 
+      <Swipe onStep={(step) => { const order: Tab[] = ['wall', 'later', 'record']; const next = order[order.indexOf(tab) + step]; if (next) setTab(next) }}>
+      <View style={{ minHeight: 360 }}>
       {tab === 'wall' && (wall.length ? (
         <Row gap={6} style={{ alignItems: 'flex-start', paddingHorizontal: 6 }}>
           {[0, 1].map((col) => <View key={col} style={{ flex: 1, gap: 6 }}>{wall.filter((_, i) => i % 2 === col)}</View>)}
@@ -194,6 +197,8 @@ export default function Me() {
           {learned.map((l) => words(l.id, l.note, l.from))}
         </View>
       )}
+      </View>
+      </Swipe>
     </ScrollView>
   )
 }

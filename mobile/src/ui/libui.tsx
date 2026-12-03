@@ -31,12 +31,12 @@ export function amountText(item: LibItem, p: Progress) {
 }
 
 /** Icon and colour of an item: its own pick, else its category's colour, else the kind's default. */
-export function look(item: Pick<LibItem, 'kind' | 'icon' | 'categoryId'>, cats: Category[] = []) {
+export function look(item: Pick<LibItem, 'kind' | 'icon' | 'color' | 'categoryId'>, cats: Category[] = []) {
   const cat = cats.find((c) => c.id === item.categoryId)
-  return { icon: item.icon ?? spriteOf(item.kind), color: cat?.color ?? colorOf(item.kind) }
+  return { icon: item.icon ?? spriteOf(item.kind), color: item.color ?? cat?.color ?? colorOf(item.kind) }
 }
 
-export function ItemTile({ item, cats, size = 44 }: { item: Pick<LibItem, 'kind' | 'icon' | 'categoryId'>; cats: Category[]; size?: number }) {
+export function ItemTile({ item, cats, size = 44 }: { item: Pick<LibItem, 'kind' | 'icon' | 'color' | 'categoryId'>; cats: Category[]; size?: number }) {
   const l = look(item, cats)
   return <Tile color={l.color} size={size} icon={<HabitIcon icon={l.icon} size={size * 0.48} color={l.color} />} />
 }

@@ -51,6 +51,22 @@ function CategoryRow({ value, onChange }: { value?: string; onChange: (id: strin
 
 /* ------------------------------------------------------------ habit sheet */
 
+/** The colour swatches shared by habits and list items. */
+function ColorRow({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  return (
+    <>
+      <Label>{t('color')}</Label>
+      <Row gap={6} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        {COLORS.map((x) => (
+          <Pressable key={x} onPress={() => onChange(x)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: x, alignItems: 'center', justifyContent: 'center' }}>
+            {value === x && <Check size={16} color="#fff" strokeWidth={3} />}
+          </Pressable>
+        ))}
+      </Row>
+    </>
+  )
+}
+
 export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forItem }: {
   habit?: Habit; preset?: Partial<Habit>; startDate?: string; categoryId?: string; forItem?: string
 }) {
@@ -111,14 +127,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   const lookBody = (
     <>
       <IconPicker value={icon} onChange={(i) => i && setIcon(i)} color={color} />
-      <Label>{t('color')}</Label>
-      <Row gap={6} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
-        {COLORS.map((x) => (
-          <Pressable key={x} onPress={() => setColor(x)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: x, alignItems: 'center', justifyContent: 'center' }}>
-            {color === x && <Check size={16} color="#fff" strokeWidth={3} />}
-          </Pressable>
-        ))}
-      </Row>
+      <ColorRow value={color} onChange={setColor} />
     </>
   )
 
@@ -492,7 +501,9 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
   const [due, setDue] = useState<string | undefined>(item?.dueDate)
   const [photo, setPhoto] = useState(item?.photo)
-  const shown = look({ kind, icon, categoryId }, store.data.categories)
+  const [confirmDel, setConfirmDel] = useState(false)
+  const [color, setColor] = useState(item?.color)
+  const shown = look({ kind, icon, color, categoryId }, store.data.categories)
   const hasParts = !!item?.parts?.length
   // A unit the user typed is kept when the type changes.
   const custom = !!unit && !UNITS.includes(unit)
@@ -511,7 +522,7 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
   const save = () => {
     if (!finalTitle) return
     const base: Partial<LibItem> & Pick<LibItem, 'title'> = {
-      id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, categoryId, status, dueDate: status === 'someday' ? due : undefined, photo,
+      id: item?.id, kind, title: finalTitle, url: url.trim() ? normUrl(url) : undefined, icon, color, categoryId, status, dueDate: status === 'someday' ? due : undefined, photo,
     }
     let it: Partial<LibItem> & Pick<LibItem, 'title'>
     if (track === 'amount') it = { ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit: unit.trim(), parts: undefined }
@@ -597,8 +608,9 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
         <PickRow label={t('rowLink')} value={url.trim() ? hostOf(url) : t('rowNone')}>
           <Field inSheet autoFocus value={url} onChangeText={(v) => { setUrl(v); guess(v) }} placeholder={t('libLinkPh')} keyboardType="url" autoCapitalize="none" style={{ marginTop: 10, textAlign: 'left' }} />
         </PickRow>
-        <PickRow label={t('icon')} end={<ItemTile item={{ kind, icon, categoryId }} cats={store.data.categories} size={30} />}>
+        <PickRow label={t('look')} end={<ItemTile item={{ kind, icon, color, categoryId }} cats={store.data.categories} size={30} />}>
           <IconPicker value={shown.icon} onChange={(i) => i && setIcon(i)} color={shown.color} />
+          <ColorRow value={shown.color} onChange={setColor} />
         </PickRow>
         <CategoryRow value={categoryId} onChange={setCategoryId} />
         <Tap onPress={() => void pickPhoto([1, 1]).then((u) => u && setPhoto(u))}>
@@ -612,6 +624,12 @@ export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: strin
       {!!photo && <Btn kind="ghostDanger" label={t('removePhoto')} onPress={() => setPhoto(undefined)} />}
 
       <Btn style={{ marginTop: 20 }} label={editing ? t('saveChanges') : t('libSave')} disabled={!finalTitle} onPress={save} />
+      {editing && <Btn kind="ghostDanger" label={confirmDel ? t('deleteSure') : t('swipeDelete')} onPress={() => {
+        if (!confirmDel) return setConfirmDel(true)
+        close()
+        router.back()
+        store.deleteItem(item!.id)
+      }} />}
     </View>
   )
 }

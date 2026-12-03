@@ -66,6 +66,9 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   open from its gear; each settings group is its own page.
 - **My list:** there is no separate list page; items and parked habits live on Me. Finished items are in the
   record tab.
+- **Detail pages:** habit and list item details share one layout: back and title with a single edit
+  button, a 68pt tile beside the name, flat blocks on the page (never a control boxed inside a card), then
+  swipeable tabs. Delete lives in the edit form.
 - **Icon picker:** swiping the grid steps through every icon group and tab.
 - **Rows:** every row that opens something ends with `RowChevron`.
 - **Choices:** a "new …" action is the last row inside that choice list, not a separate form row. Progress

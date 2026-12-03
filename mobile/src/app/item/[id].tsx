@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Check, ChevronDown, NotebookPen, ExternalLink, ListTodo, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react-native'
+import { Check, ChevronDown, NotebookPen, ExternalLink, ListTodo, Pencil, Plus, Sparkles, X } from 'lucide-react-native'
 import type { ItemStatus, LibItem, Part } from '../../lib/types'
 import { fromKey, shortDate } from '../../lib/date'
 import { num, t } from '../../lib/i18n'
 import { hostOf, partDone, progressOf, togglePart } from '../../lib/library'
 import { uid, useStore } from '../../lib/store'
-import { Badge, Card, Chip, Field, HabitIcon, Hint, Label, Row, Seg, Tap, Tile, Txt, haptic } from '../../ui/kit'
+import { Badge, Btn, Card, Chip, Field, HabitIcon, Hint, Label, Row, Seg, Tap, Tile, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Page, PageTabs } from '../../ui/Page'
+import { Swipe } from '../../ui/Swipe'
 import { Bar, DueTag, ItemTile, amountText, kindLabel, look, pctText, statusLabel, trackOf, unitLabel } from '../../ui/libui'
 import { HabitSheet, ItemSheet, LinkPicker, LogSheet, PartNoteSheet, ReminderSheet } from '../../sheets'
 
@@ -24,7 +25,6 @@ export default function ItemPage() {
   const open = useOpenSheet()
   const item = store.data.items.find((x) => x.id === id)
   const [tab, setTab] = useState<ItemTab | null>(null)
-  const [confirmDel, setConfirmDel] = useState(false)
   const [newPart, setNewPart] = useState('')
   const [openParts, setOpenParts] = useState<Record<string, boolean>>({})
   if (!item) return <Page><Hint>{t('libNoMatch')}</Hint></Page>
@@ -35,6 +35,7 @@ export default function ItemPage() {
   const logs = progress.filter((l) => l.itemId === item.id).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at)
   const track = trackOf(item)
   const cur: ItemTab = tab ?? (track === 'steps' ? 'steps' : 'links')
+  const tabs: ItemTab[] = track === 'steps' ? ['steps', 'links', 'notes'] : ['links', 'notes']
   const set = (patch: Partial<LibItem>) => store.upsertItem({ id: item.id, title: item.title, ...patch })
   const linkedHabits = habits.filter((h) => item.habitIds?.includes(h.id))
   const linkedTasks = reminders.filter((r) => item.taskIds?.includes(r.id))
@@ -90,21 +91,12 @@ export default function ItemPage() {
     )
   }
 
-  const actions = (
-    <Row gap={2}>
-      <Tap onPress={() => open(ItemSheet, { item })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>
-      {confirmDel
-        ? <Tap onPress={() => { store.deleteItem(item.id); router.back() }} style={{ padding: 8, borderRadius: 10, backgroundColor: c.dangerSoft, overflow: 'hidden' }}><Txt w={600} color={c.danger}>{t('deleteSure')}</Txt></Tap>
-        : <Tap onPress={() => setConfirmDel(true)} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Trash2 size={18} color={c.muted} /></Tap>}
-    </Row>
-  )
-
   return (
-    <Page backLabel={t('meTab')} actions={actions}>
+    <Page title={t('details')} actions={<Tap onPress={() => open(ItemSheet, { item })} style={{ padding: 9, borderRadius: 20, overflow: 'hidden' }}><Pencil size={18} color={c.ink} /></Tap>}>
       <Row gap={14} style={{ marginTop: 8 }}>
-        <Tap onPress={() => open(ItemSheet, { item })}><ItemTile item={item} cats={categories} size={64} /></Tap>
+        <Tap onPress={() => open(ItemSheet, { item })}><ItemTile item={item} cats={categories} size={68} /></Tap>
         <View style={{ flex: 1, gap: 4 }}>
-          <Txt w={700} size={21}>{item.title}</Txt>
+          <Txt w={700} size={22}>{item.title}</Txt>
           <Row gap={8} style={{ flexWrap: 'wrap' }}>
             <Txt size={12.5} color={c.muted}>{kindLabel(item.kind)}</Txt>
             {item.status === 'someday' && item.dueDate && <DueTag date={item.dueDate} />}
@@ -114,20 +106,22 @@ export default function ItemPage() {
         </View>
       </Row>
 
-      <Card style={{ marginTop: 16, padding: 14 }}>
-        {track !== 'none' && (
+      {track !== 'none' && (
+        <Card style={{ marginTop: 16, padding: 14 }}>
           <Row>
             <Txt w={700} size={24}>{p.pct !== null ? pctText(p.pct) : num(p.done)}</Txt>
             <Txt size={13} color={c.muted} style={{ flex: 1 }}>{amountText(item, p) || t('libNoTotal')}</Txt>
-            {item.status !== 'done' && <Chip on label={t('libLog')} icon={<Plus size={14} color={c.accentInk} />} onPress={() => open(LogSheet, { itemId: item.id })} />}
           </Row>
-        )}
-        {track !== 'none' && p.pct !== null && <Bar pct={p.pct} color={lk.color} thick />}
-        <View style={{ marginTop: track !== 'none' ? 12 : 0 }}>
-          <Seg value={item.status} onChange={(s: ItemStatus) => set({ status: s, doneAt: s === 'done' ? Date.now() : undefined })}
-            options={(['someday', 'doing', 'done'] as ItemStatus[]).map((s) => ({ v: s, label: statusLabel(s) }))} />
-        </View>
-      </Card>
+          {p.pct !== null && <Bar pct={p.pct} color={lk.color} thick />}
+        </Card>
+      )}
+      {track === 'amount' && item.status !== 'done' && (
+        <Btn style={{ marginTop: 12 }} label={t('libLog')} onPress={() => open(LogSheet, { itemId: item.id })} />
+      )}
+      <View style={{ marginTop: 12 }}>
+        <Seg value={item.status} onChange={(s: ItemStatus) => set({ status: s, doneAt: s === 'done' ? Date.now() : undefined })}
+          options={(['someday', 'doing', 'done'] as ItemStatus[]).map((s) => ({ v: s, label: statusLabel(s) }))} />
+      </View>
 
       <PageTabs value={cur} onChange={setTab} color={lk.color} tabs={[
         ...(track === 'steps' ? [{ v: 'steps' as ItemTab, label: t('libParts') }] : []),
@@ -135,6 +129,8 @@ export default function ItemPage() {
         { v: 'notes', label: t('libNotesTab'), n: logs.length },
       ]} />
 
+      <Swipe onStep={(step) => { const next = tabs[tabs.indexOf(cur) + step]; if (next) setTab(next) }}>
+      <View style={{ minHeight: 320 }}>
       {cur === 'steps' && (
         <View>
           {(item.parts ?? []).map((x) => <Step key={x.id} x={x} />)}
@@ -194,6 +190,8 @@ export default function ItemPage() {
           )}
         </View>
       )}
+      </View>
+      </Swipe>
     </Page>
   )
 }

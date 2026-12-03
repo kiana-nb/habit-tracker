@@ -189,6 +189,8 @@ export interface LibItem {
   categoryId?: string
   /** Optional "by when" date for someday items (YYYY-MM-DD). */
   dueDate?: string
+  /** The user's own colour; unset follows the category, then the type. */
+  color?: string
   /** A picture of the user's own, as a file URI on this device. */
   photo?: string
   createdAt: number

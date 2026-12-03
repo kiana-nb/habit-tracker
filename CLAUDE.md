@@ -24,5 +24,6 @@ Do not fall back to Material patterns (ripples, floating action menus, Material 
 - Whenever the user types, the focused field must rise above the keyboard (screens and sheets alike).
 - Anything with sibling groups or tabs, icon pickers included, steps through them with a sideways swipe.
 - "New …" sits as the last row of its own choice list; every row that opens something has a chevron.
+- Habit and item detail pages share one layout; no boxes nested inside cards.
 - Every form, however small, follows the same layout: name field, grouped rows that open sheets, one
   primary button. Details: mobile/docs/DESIGN.md and mobile/docs/ARCHITECTURE.md.
