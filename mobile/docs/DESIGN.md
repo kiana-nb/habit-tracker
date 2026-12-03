@@ -70,7 +70,8 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   `c.onAccent`; never write the sage hex values in a screen.
 - **Amounts:** entered only with `AmountInput` (round minus and plus either side of a large number).
 - **Destructive actions:** confirm with `useConfirm` (an action sheet), never `Alert.alert`.
-- **Long press:** any card or tile without swipe offers Edit, Move and Delete through `useMenu`.
+- **Long press:** any card or tile without swipe offers Edit, Reorder and Delete through `useMenu`. Reorder
+  is real dragging (the `reorder` screen), never "move up / down" steps.
 - **Pictures:** every Look picker (habit, task, item, type, avatar) offers pixel art, line icons, emoji and
   the user's own photo (`p:` icons).
 - **Avatar:** icons are shown large with no circle; only photos are cropped round.

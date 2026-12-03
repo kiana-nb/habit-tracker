@@ -1,0 +1,46 @@
+import { View } from 'react-native'
+import { useLocalSearchParams } from 'expo-router'
+import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
+import { GripVertical } from 'lucide-react-native'
+import type { ItemStatus } from '../lib/types'
+import { isParked } from '../lib/date'
+import { t } from '../lib/i18n'
+import { sortHabits, useStore } from '../lib/store'
+import { Badge, Tap, Txt, haptic } from '../ui/kit'
+import { ItemTile } from '../ui/libui'
+import { Page } from '../ui/Page'
+import { useTheme } from '../ui/theme'
+
+type Entry = { id: string; name: string; icon: React.ReactNode }
+
+/** Drag rows by holding them. `of` is "habits" or the status of the list items being ordered. */
+export default function Reorder() {
+  const { of } = useLocalSearchParams<{ of: 'habits' | ItemStatus }>()
+  const store = useStore()
+  const { c } = useTheme()
+  const { data } = store
+  const entries: Entry[] = of === 'habits'
+    ? sortHabits(data.habits).filter((h) => !isParked(h)).map((h) => ({ id: h.id, name: h.name, icon: <Badge habit={h} size={36} /> }))
+    : data.items.filter((i) => i.status === of).map((i) => ({ id: i.id, name: i.title, icon: <ItemTile item={i} cats={data.categories} size={36} /> }))
+  const save = (ids: string[]) => {
+    if (of !== 'habits') return store.reorderItems(ids)
+    // Parked habits keep a place after the visible ones.
+    store.reorder([...ids, ...data.habits.map((h) => h.id).filter((id) => !ids.includes(id))])
+  }
+  const render = ({ item, drag, isActive }: RenderItemParams<Entry>) => (
+    <Tap onLongPress={() => { haptic('select'); drag() }} delayLongPress={150}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, marginBottom: 8, borderRadius: 14, backgroundColor: isActive ? c.accentSoft : c.card }}>
+      {item.icon}
+      <Txt style={{ flex: 1 }} numberOfLines={1}>{item.name}</Txt>
+      <GripVertical size={18} color={c.faint} />
+    </Tap>
+  )
+  return (
+    <Page title={t('reorderTitle')} scroll={false}>
+      <View style={{ flex: 1, paddingTop: 8 }}>
+        <DraggableFlatList data={entries} keyExtractor={(x) => x.id} renderItem={render} containerStyle={{ flex: 1 }}
+          onDragEnd={({ data: next }) => save(next.map((x) => x.id))} />
+      </View>
+    </Page>
+  )
+}

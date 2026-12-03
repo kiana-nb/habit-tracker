@@ -173,13 +173,10 @@ export default function Today() {
   const [menu, menuSheet] = useMenu()
   // Grid tiles have no swipe, so a long press offers the same actions.
   const habitMenu = (h: Habit) => {
-    const at = habits.findIndex((x) => x.id === h.id)
-    const move = (to: number) => { const ids = all.map((x) => x.id); const i = ids.indexOf(h.id), j = ids.indexOf(habits[to].id); [ids[i], ids[j]] = [ids[j], ids[i]]; store.reorder(ids) }
     haptic('select')
     menu({ title: h.name, actions: [
       { label: t('edit'), onPress: () => open(HabitSheet, { habit: h }) },
-      ...(at > 0 ? [{ label: t('moveEarlier'), onPress: () => move(at - 1) }] : []),
-      ...(at < habits.length - 1 ? [{ label: t('moveLater'), onPress: () => move(at + 1) }] : []),
+      { label: t('reorderTitle'), onPress: () => router.push('/reorder?of=habits' as never) },
       { label: t('swipeDelete'), danger: true, onPress: () => ask({ title: h.name, message: t('swipeWarn'), onConfirm: () => store.deleteHabit(h.id) }) },
     ] })
   }

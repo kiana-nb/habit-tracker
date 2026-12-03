@@ -33,6 +33,6 @@ Do not fall back to Material patterns (ripples, floating action menus, Material 
 A UI note from the user is a rule, not a one-off fix. When you get one: find every place it applies, fix
 them all in the same change, prefer one shared component so it cannot drift, and write the rule here or in
 mobile/docs/DESIGN.md. Current shared rules: amounts use `AmountInput`; destructive actions use
-`useConfirm` (no system alerts); long press gives Edit / Move / Delete; every Look picker includes a
+`useConfirm` (no system alerts); long press gives Edit / Reorder (by dragging) / Delete; every Look picker includes a
 photo; colours come from the theme because the main colour is user-chosen; forms, swipes and detail pages
 follow mobile/docs/DESIGN.md.

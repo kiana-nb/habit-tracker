@@ -241,13 +241,10 @@ function useStoreState(initial: AppData) {
     return id
   }, [])
 
-  /** Swaps two items' places; lists show items in this order. */
-  const swapItems = useCallback((a: string, b: string) => setData((d) => {
-    const items = [...d.items]
-    const i = items.findIndex((x) => x.id === a), j = items.findIndex((x) => x.id === b)
-    if (i < 0 || j < 0) return d
-    ;[items[i], items[j]] = [items[j], items[i]]
-    return { ...d, items }
+  /** Puts the given items in this order, using the places they already occupy; lists follow it. */
+  const reorderItems = useCallback((ids: string[]) => setData((d) => {
+    const queue = ids.map((id) => d.items.find((x) => x.id === id)).filter(Boolean) as LibItem[]
+    return { ...d, items: d.items.map((x) => (ids.includes(x.id) ? queue.shift()! : x)) }
   }), [])
 
   const deleteItem = useCallback((id: string) => {
@@ -330,7 +327,7 @@ function useStoreState(initial: AppData) {
 
   return {
     data, upsertHabit, deleteHabit, cycle, addCount, setSettings, reorder, upsertReminder, deleteReminder, toggleReminder,
-    toggleSkip, upsertCategory, removeCategory, saveJournal, clearJournal, upsertItem, deleteItem, swapItems, logProgress, deleteLog, setParts, setNote, toggleLink,
+    toggleSkip, upsertCategory, removeCategory, saveJournal, clearJournal, upsertItem, deleteItem, reorderItems, logProgress, deleteLog, setParts, setNote, toggleLink,
     replaceAll,
   }
 }

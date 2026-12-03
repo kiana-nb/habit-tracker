@@ -55,15 +55,11 @@ export default function Me() {
 
   const [ask, confirmSheet] = useConfirm()
   const [menu, menuSheet] = useMenu()
-  // Neighbours are the items of the same status that are on screen with it.
   const itemMenu = (it: LibItem) => {
-    const list = items.filter((x) => x.status === it.status)
-    const at = list.findIndex((x) => x.id === it.id)
     haptic('select')
     menu({ title: it.title, actions: [
       { label: t('edit'), onPress: () => open(ItemSheet, { item: it }) },
-      ...(at > 0 ? [{ label: t('moveEarlier'), onPress: () => store.swapItems(it.id, list[at - 1].id) }] : []),
-      ...(at < list.length - 1 ? [{ label: t('moveLater'), onPress: () => store.swapItems(it.id, list[at + 1].id) }] : []),
+      { label: t('reorderTitle'), onPress: () => router.push(`/reorder?of=${it.status}` as never) },
       { label: t('swipeDelete'), danger: true, onPress: () => ask({ title: it.title, message: t('swipeWarn'), onConfirm: () => store.deleteItem(it.id) }) },
     ] })
   }
