@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import {
-  Bell, CalendarDays, Check, Flame, Library as LibraryIcon, ListTodo, Moon, NotebookPen, Play, Plus, Sparkles, Trash2, Trophy, X,
+  Bell, CalendarDays, Check, Flame, Library as LibraryIcon, ListTodo, Minus, Moon, NotebookPen, Play, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react-native'
 import type { Category, Habit, HomeView, ItemKind, ItemStatus, ItemUnit, LibItem, Part, Priority, Reminder, ReminderRepeat, Schedule } from './lib/types'
 import { addDays, diffDays, fromKey, longDate, isParked, resume, scheduleLabel, shortDate, toKey, today, weekdayName } from './lib/date'
@@ -804,6 +804,7 @@ export function TypeSheet() {
 /** "How much today?": adds to a measurable habit and, if picked, moves one of its books along. */
 export function HabitLogSheet({ habitId, date }: { habitId: string; date: string }) {
   const store = useStore()
+  const { c } = useTheme()
   const close = useCloseSheet()
   const { data } = store
   const habit = data.habits.find((h) => h.id === habitId)
@@ -816,6 +817,12 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const [val, setVal] = useState('')
   if (!habit) return null
   const unit = habit.unit ?? ''
+  // Round buttons on either side of the number, as on iOS.
+  const round = (Icon: typeof Plus, off: boolean, onPress: () => void) => (
+    <Tap disabled={off} onPress={() => { haptic('select'); onPress() }} style={{ width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentSoft, opacity: off ? 0.4 : 1, marginBottom: 22 }}>
+      <Icon size={22} color={c.accentInk} />
+    </Tap>
+  )
   const have = data.checkIns[habitId]?.[date] ?? 0
   const n = Math.round(Number(val)) || 0
   const save = () => {
@@ -832,12 +839,15 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
     <View>
       <SheetHead title={habit.name} end={<Badge habit={habit} size={36} />} />
       <Hint style={{ textAlign: 'center' }}>{t('amountOf', { a: have, b: habit.schedule.timesPerDay, u: unitLabel(unit) })}</Hint>
-      <Row style={{ marginTop: 12 }}>
-        <Stepper value={n} min={0} max={100000} onChange={(v) => setVal(String(v))} />
-        <Field inSheet keyboardType="number-pad" value={val} onChangeText={setVal} placeholder="0" style={{ flex: 1, textAlign: 'center', fontSize: 20 }} />
-        <Txt>{unitLabel(unit)}</Txt>
+      <Row gap={16} style={{ marginTop: 14 }}>
+        {round(Minus, n <= 0, () => setVal(String(Math.max(0, n - 1))))}
+        <View style={{ flex: 1, gap: 4 }}>
+          <Field inSheet keyboardType="number-pad" value={val} onChangeText={setVal} placeholder={num(0)} style={{ textAlign: 'center', fontSize: 34, paddingVertical: 8, borderWidth: 0 }} />
+          <Txt size={12.5} color={c.muted} style={{ textAlign: 'center' }}>{unitLabel(unit)}</Txt>
+        </View>
+        {round(Plus, false, () => setVal(String(n + 1)))}
       </Row>
-      <View style={{ marginTop: 10 }}>
+      <View style={{ marginTop: 12, alignItems: 'center' }}>
         <Chips>{(QUICK[unit] ?? [1, 5, 10]).map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => setVal(String(n + q))} />)}</Chips>
       </View>
       {content.length > 0 && (
