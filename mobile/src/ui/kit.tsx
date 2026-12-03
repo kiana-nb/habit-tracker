@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode, Children, useRef, type ComponentRef } from 'react'
 import {
-  Animated, Image, Pressable, StyleSheet, Text, TextInput, View,
+  Animated, I18nManager, Image, Pressable, StyleSheet, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
@@ -32,7 +32,9 @@ export function Txt({ w = 400, size = 15, color, style, ...rest }: TextProps & {
   const { c } = useTheme()
   const fa = getLang() === 'fa'
   const font: TextStyle = fa ? { fontFamily: FA_FONT[w] } : { fontWeight: String(w) as TextStyle['fontWeight'] }
-  return <Text {...rest} style={[{ fontSize: size, color: color ?? c.ink, textAlign: isRtl() ? 'right' : 'left' }, font, style]} />
+  // Android reads 'left' as the start of the layout direction (the right edge once the app is RTL) and 'right'
+  // as its end, so 'right' is only needed when the language and the native direction disagree.
+  return <Text {...rest} style={[{ fontSize: size, color: color ?? c.ink, textAlign: isRtl() === I18nManager.isRTL ? 'left' : 'right' }, font, style]} />
 }
 
 /** One line that fades out at its end instead of a hard cut or an ellipsis. */
@@ -42,7 +44,7 @@ export function FadeText({ bg, style, wrap, ...p }: Parameters<typeof Txt>[0] & 
     <View style={[{ overflow: 'hidden', flexShrink: 1 }, wrap]}>
       <Txt numberOfLines={1} ellipsizeMode="clip" {...p} style={style} />
       <LinearGradient pointerEvents="none" colors={[bg + '00', bg]} start={{ x: rtl ? 1 : 0, y: 0 }} end={{ x: rtl ? 0 : 1, y: 0 }}
-        style={{ position: 'absolute', top: 0, bottom: 0, width: 22, [rtl ? 'left' : 'right']: 0 }} />
+        style={{ position: 'absolute', top: 0, bottom: 0, width: 22, end: 0 }} />
     </View>
   )
 }
