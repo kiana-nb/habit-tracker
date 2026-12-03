@@ -6,7 +6,7 @@ import {
 } from 'lucide-react-native'
 import type { Category, Habit, HomeView, ItemKind, ItemStatus, ItemUnit, LibItem, Part, Priority, Reminder, ReminderRepeat, Schedule } from './lib/types'
 import { addDays, diffDays, fromKey, longDate, isParked, resume, scheduleLabel, shortDate, toKey, today, weekdayName } from './lib/date'
-import { digits, num, t, type TKey } from './lib/i18n'
+import { digits, isRtl, num, t, type TKey } from './lib/i18n'
 import { HABIT_SPRITES, spriteId } from './lib/icons'
 import { SPRITES } from './lib/sprites'
 import { uid, useStore, type Store } from './lib/store'
@@ -838,10 +838,10 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const habit = data.habits.find((h) => h.id === habitId)
   // Only things measured in the same unit can advance with the habit; linked ones come first.
   const isLinked = (i: LibItem) => !!i.habitIds?.includes(habitId)
-  const content = data.items.filter((i) => i.status === 'doing' && trackOf(i) === 'amount' && i.unit === habit?.unit).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
+  const content = data.items.filter((i) => i.status !== 'done' && !i.parts?.length && i.unit === habit?.unit).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
   const linked = content.filter(isLinked)
   const last = [...data.progress].sort((a, b) => b.at - a.at).find((l) => linked.some((i) => i.id === l.itemId))
-  const [itemId, setItemId] = useState<string | undefined>(last?.itemId ?? linked[0]?.id)
+  const [itemId, setItemId] = useState<string | undefined>(last?.itemId ?? linked[0]?.id ?? content[0]?.id)
   const [val, setVal] = useState('')
   if (!habit) return null
   const unit = habit.unit ?? ''
@@ -853,6 +853,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   )
   const have = data.checkIns[habitId]?.[date] ?? 0
   const n = Math.round(Number(val)) || 0
+  const target = content.find((i) => i.id === itemId)
   const save = () => {
     if (n <= 0) return
     store.addCount(habitId, date, n)
@@ -867,6 +868,32 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
     <View>
       <SheetHead title={habit.name} end={<Badge habit={habit} size={36} />} />
       <Hint style={{ textAlign: 'center' }}>{t('amountOf', { a: have, b: habit.schedule.timesPerDay, u: unitLabel(unit) })}</Hint>
+      {content.length > 0 && (
+        <>
+          <Label>{t('whichContent')}</Label>
+          <Group style={{ marginTop: 0 }}>
+            {content.map((i) => {
+              const p = progressOf(i, data.progress)
+              const on = itemId === i.id
+              const next = on && n > 0 ? p.done + n : p.done
+              return (
+                <Tap key={i.id} onPress={() => { haptic('select'); setItemId(i.id) }} style={{ backgroundColor: on ? c.accentSoft : 'transparent' }}>
+                  <Row gap={10} style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
+                    <ItemTile item={i} cats={data.categories} size={36} />
+                    <View style={{ flex: 1 }}>
+                      <Txt w={on ? 700 : 400} numberOfLines={1}>{i.title}</Txt>
+                      <Txt size={12} color={on ? c.accentInk : c.muted}>{next !== p.done ? `${num(p.done)} ${isRtl() ? '←' : '→'} ` : ''}{amountText(i, { ...p, done: next }) || `${num(0)} ${unitLabel(i.unit)}`}</Txt>
+                      {!!p.total && <Bar pct={Math.min(1, next / p.total)} color={look(i, data.categories).color} />}
+                    </View>
+                    <View style={{ width: 20 }}>{on && <Check size={20} color={c.accentInk} strokeWidth={2.6} />}</View>
+                  </Row>
+                </Tap>
+              )
+            })}
+            <OptionRow stay label={t('noContent')} on={!itemId} onPress={() => setItemId(undefined)} />
+          </Group>
+        </>
+      )}
       <Row gap={16} style={{ marginTop: 14 }}>
         {round(Minus, n <= 0, () => setVal(String(Math.max(0, n - 1))))}
         <View style={{ flex: 1, gap: 4 }}>
@@ -878,16 +905,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
       <View style={{ marginTop: 12, alignItems: 'center' }}>
         <Chips>{(QUICK[unit] ?? [1, 5, 10]).map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => setVal(String(n + q))} />)}</Chips>
       </View>
-      {content.length > 0 && (
-        <>
-          <Label>{t('whichContent')}</Label>
-          <Group style={{ marginTop: 0 }}>
-            {content.map((i) => <OptionRow key={i.id} stay label={`${i.title} · ${amountText(i, progressOf(i, data.progress))}`} on={itemId === i.id} onPress={() => setItemId(i.id)} />)}
-            <OptionRow stay label={t('noContent')} on={!itemId} onPress={() => setItemId(undefined)} />
-          </Group>
-        </>
-      )}
-      <Btn style={{ marginTop: 16 }} label={t('libSave')} disabled={n <= 0} onPress={save} />
+      <Btn style={{ marginTop: 16 }} label={target ? t('saveTo', { name: target.title }) : t('libSave')} disabled={n <= 0} onPress={save} />
       {have > 0 && <Btn kind="ghostDanger" label={t('clearDay')} onPress={() => { store.addCount(habitId, date, -have); close() }} />}
     </View>
   )
