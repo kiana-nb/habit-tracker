@@ -119,7 +119,7 @@ export default function Today() {
   // Linked items stay folded under their habit until asked for.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const habitRow = (h: Habit, drag?: () => void, active?: boolean) => {
-    const linked = continuing.filter((i) => i.habitIds?.includes(h.id))
+    const linked = data.items.filter((i) => i.status !== 'done' && i.habitIds?.includes(h.id))
     const due = isDue(h, tday)
     return (
       <SwipeRow key={h.id} name={h.name} onEdit={() => open(HabitSheet, { habit: h })} onDelete={() => store.deleteHabit(h.id)}>

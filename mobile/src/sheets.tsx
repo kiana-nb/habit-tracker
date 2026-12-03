@@ -14,7 +14,7 @@ import { KINDS, UNITS, guessKind, hostOf, leaves, isStepUnit, looksLikeUrl, norm
 import {
   Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Toggle, Txt, haptic,
 } from './ui/kit'
-import { SheetHead, useCloseSheet, useFullSheet } from './ui/Sheet'
+import { SheetHead, useCloseSheet, useFullSheet, useOpenSheet } from './ui/Sheet'
 import { Group, NameField, OptionRow, PickRow, RowChevron, useRowBg } from './ui/rows'
 import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
@@ -856,10 +856,13 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const habit = data.habits.find((h) => h.id === habitId)
   // Only things measured in the same unit can advance with the habit; linked ones come first.
   const isLinked = (i: LibItem) => !!i.habitIds?.includes(habitId)
-  const content = data.items.filter((i) => i.status !== 'done' && !i.parts?.length && (i.unit ? i.unit === habit?.unit : isLinked(i) || unitOf(i.kind) === habit?.unit)).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
-  const linked = content.filter(isLinked)
+  const open = useOpenSheet()
+  // Everything linked to the habit is listed, whatever its type; unlinked ones only when they share the unit.
+  const advances = (i: LibItem) => !i.parts?.length && (i.unit ? i.unit === habit?.unit : isLinked(i) || unitOf(i.kind) === habit?.unit)
+  const content = data.items.filter((i) => i.status !== 'done' && (isLinked(i) || advances(i))).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
+  const linked = content.filter((i) => isLinked(i) && advances(i))
   const last = [...data.progress].sort((a, b) => b.at - a.at).find((l) => linked.some((i) => i.id === l.itemId))
-  const [itemId, setItemId] = useState<string | undefined>(last?.itemId ?? linked[0]?.id ?? content[0]?.id)
+  const [itemId, setItemId] = useState<string | undefined>(last?.itemId ?? linked[0]?.id ?? content.find(advances)?.id)
   const [val, setVal] = useState('')
   if (!habit) return null
   const unit = habit.unit ?? ''
@@ -897,15 +900,15 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
               const on = itemId === i.id
               const next = on && n > 0 ? p.done + n : p.done
               return (
-                <Tap key={i.id} onPress={() => { haptic('select'); setItemId(i.id) }} style={{ backgroundColor: on ? c.accentSoft : 'transparent' }}>
+                <Tap key={i.id} onPress={() => { haptic('select'); if (advances(i)) setItemId(i.id); else open(LogSheet, { itemId: i.id }) }} style={{ backgroundColor: on ? c.accentSoft : 'transparent' }}>
                   <Row gap={10} style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
                     <ItemTile item={i} cats={data.categories} size={36} />
                     <View style={{ flex: 1 }}>
                       <Txt w={on ? 700 : 400} numberOfLines={1}>{i.title}</Txt>
-                      <Txt size={12} color={on ? c.accentInk : c.muted}>{next !== p.done ? `${num(p.done)} ${isRtl() ? '←' : '→'} ` : ''}{amountText(i, { ...p, done: next }) || `${num(0)} ${unitLabel(i.unit)}`}</Txt>
+                      <Txt size={12} color={on ? c.accentInk : c.muted}>{next !== p.done ? `${num(p.done)} ${isRtl() ? '←' : '→'} ` : ''}{amountText(i, { ...p, done: next }) || `${num(0)} ${unitLabel(i.unit ?? unit)}`}{advances(i) ? '' : ` · ${t('logApart')}`}</Txt>
                       {!!p.total && <Bar pct={Math.min(1, next / p.total)} color={look(i, data.categories).color} />}
                     </View>
-                    <View style={{ width: 20 }}>{on && <Check size={20} color={c.accentInk} strokeWidth={2.6} />}</View>
+                    <View style={{ width: 20 }}>{on ? <Check size={20} color={c.accentInk} strokeWidth={2.6} /> : !advances(i) && <RowChevron />}</View>
                   </Row>
                 </Tap>
               )
