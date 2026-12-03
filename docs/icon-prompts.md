@@ -236,7 +236,8 @@ Scene: <one of the lines below>
 
 ## App logo
 
-Same reference image. Save the chosen result as `mockups/pixel-raw/profile/logo.png`.
+Same reference image. The chosen logo (the teacup) is `mockups/pixel-raw/profile/logo.webp` and `logo-transparent.webp`; the app icon
+files in `mobile/assets` and the `teacup` habit icon are made from them.
 
 ```
 Use the attached image as the style reference: the same cozy pixel art, outlines, shading and soft sage, cream,

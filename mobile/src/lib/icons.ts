@@ -5,7 +5,7 @@
  * - anything else is an emoji
  */
 export const HABIT_SPRITE_GROUPS: { key: string; names: string[] }[] = [
-  { key: 'Basics', names: ['meditate', 'skincare', 'toothbrush', 'journal', 'laptop', 'water', 'run', 'book', 'dumbbell', 'sleep', 'apple', 'tea', 'pill', 'music', 'plant', 'sun'] },
+  { key: 'Basics', names: ['meditate', 'skincare', 'toothbrush', 'journal', 'laptop', 'water', 'run', 'book', 'dumbbell', 'sleep', 'apple', 'tea', 'pill', 'music', 'plant', 'sun', 'teacup'] },
   { key: 'Sport', names: ['swim', 'walk', 'bike', 'yoga', 'stretch', 'hike', 'jumprope', 'football', 'basketball', 'tennis', 'dance', 'stairs', 'boxing', 'climb', 'skate', 'kettlebell'] },
   { key: 'Care', names: ['shower', 'bath', 'shave', 'comb', 'floss', 'nails', 'shampoo', 'sunscreen', 'facemask', 'perfume', 'scale', 'eyemask', 'coldshower', 'checkup', 'shake', 'salad'] },
   { key: 'Home', names: ['bed', 'broom', 'vacuum', 'laundry', 'clothes', 'dishes', 'cook', 'groceries', 'trash', 'wateringcan', 'declutter', 'iron', 'spray', 'petbowl', 'leash', 'lunchbox'] },

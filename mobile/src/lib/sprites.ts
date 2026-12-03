@@ -10,6 +10,7 @@ export const SPRITES: Record<string, number> = {
   'av-fox': require('../../assets/px/av-fox.png'),
   'av-frog': require('../../assets/px/av-frog.png'),
   'av-panda': require('../../assets/px/av-panda.png'),
+  'teacup': require('../../assets/px/teacup.png'),
   'alarm': require('../../assets/px/alarm.png'),
   'apple': require('../../assets/px/apple.png'),
   'appointment': require('../../assets/px/appointment.png'),
