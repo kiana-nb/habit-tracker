@@ -17,6 +17,7 @@ import { getLang, isRtl, num, t } from '../lib/i18n'
 import { isDue, restReason } from '../lib/date'
 import { HABIT_EMOJIS, HABIT_SPRITE_GROUPS, iconId, spriteId } from '../lib/icons'
 import { SPRITES } from '../lib/sprites'
+import { hapticsOn } from '../lib/hapticsSetting'
 import { R, useTheme } from './theme'
 
 /* ------------------------------------------------------------------ text */
@@ -47,6 +48,7 @@ export function FadeText({ bg, style, wrap, ...p }: Parameters<typeof Txt>[0] & 
 /* --------------------------------------------------------------- haptics */
 
 export function haptic(kind: 'tap' | 'select' | 'done' = 'tap') {
+  if (!hapticsOn()) return
   if (kind === 'done') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
   else if (kind === 'select') void Haptics.selectionAsync()
   else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)

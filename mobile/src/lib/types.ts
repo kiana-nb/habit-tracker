@@ -74,6 +74,8 @@ export interface Settings {
   homeHidden?: HomeSection[]
   /** The two tabs shown in the bottom bar next to Today; the others are reached from More. */
   navTabs?: NavTab[]
+  /** Vibration on taps; on unless set to false. */
+  haptics?: boolean
 }
 
 export type NavTab = 'calendar' | 'library' | 'reminders'

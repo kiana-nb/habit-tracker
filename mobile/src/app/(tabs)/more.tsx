@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import DraggableFlatList, { ScaleDecorator, type RenderItemParams } from 'react-native-draggable-flatlist'
 import {
   Bell, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Download, Ellipsis, Eye, EyeOff, FileSpreadsheet, GripVertical,
-  HardDrive, House, Languages, Moon, Tags, Upload, type LucideIcon,
+  HardDrive, House, Vibrate, Languages, Moon, Tags, Upload, type LucideIcon,
 } from 'lucide-react-native'
 import type { AppData, CalendarMode, HomeSection, Lang, Theme } from '../../lib/types'
 import { longDate, today } from '../../lib/date'
@@ -13,7 +13,7 @@ import { getLang, isRtl, num, setLang, t, type TKey } from '../../lib/i18n'
 import { saveData, useStore } from '../../lib/store'
 import { exportCSV, exportJSON, pickImport } from '../../lib/backup'
 import { nextReminder, requestPermission, sendTest, useNotifState } from '../../lib/notifications'
-import { Btn, Card, Hint, Row, Seg, Tap, Txt, haptic } from '../../ui/kit'
+import { Btn, Card, Hint, Row, Seg, SwitchRow, Tap, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { HOME_SECTIONS, NAV_TABS, TAB_META, homeOrder, navTabs, routeOf } from '../../ui/nav'
 import { CategoriesPanel } from '../../sheets'
@@ -108,7 +108,8 @@ export default function More() {
             {ctl}
           </View>
         ))}
-        <Hint style={{ marginTop: 0 }}>{t('todayIs', { d: longDate(today(), cal) })}</Hint>
+        <SwitchRow icon={<Vibrate size={16} color={c.muted} />} label={t('vibration')} value={data.settings.haptics !== false} onChange={(v) => store.setSettings({ haptics: v })} />
+        <Hint>{t('todayIs', { d: longDate(today(), cal) })}</Hint>
       </Panel>
 
       <HomeOrderPanel />

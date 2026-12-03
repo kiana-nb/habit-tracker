@@ -4,6 +4,7 @@ import type { AppData, Category, Habit, JournalEntry, Lang, LibItem, Reminder } 
 import { leaves, progressOf } from './library'
 import { addDays, diffDays, fromKey, isDue, toKey, today } from './date'
 import { getLang, setLang, t } from './i18n'
+import { setHapticsOn } from './hapticsSetting'
 import { spriteId } from './icons'
 
 const KEY = 'habit-tracker:v1'
@@ -320,6 +321,7 @@ const Ctx = createContext<Store | null>(null)
 export function StoreProvider({ initial, children }: { initial: AppData; children: ReactNode }) {
   const store = useStoreState(initial)
   setLang(store.data.settings.lang)
+  setHapticsOn(store.data.settings.haptics !== false)
   return createElement(Ctx.Provider, { value: store }, children)
 }
 
