@@ -32,18 +32,18 @@ export default function Tasks() {
   const open = useOpenSheet()
   const cal = settings.calendar
   const tday = today()
-  const tKey = toKey(tday)
   const [showDone, setShowDone] = useState(false)
   const [quick, setQuick] = useState('')
   const rel = (d: Date) => { const n = diffDays(d, tday); return n === 0 ? t('dToday') : n === 1 ? t('dTomorrow') : shortDate(d, cal) }
   const addQuick = () => {
     if (!quick.trim()) return
-    store.upsertReminder({ title: quick.trim(), date: tKey, time: '', repeat: 'none' })
+    store.upsertReminder({ title: quick.trim(), date: '', time: '', repeat: 'none' })
     setQuick('')
     haptic('tap')
   }
 
-  const overdue = reminders.filter((r) => r.repeat === 'none' && !r.done && fromKey(r.date) < tday)
+  const overdue = reminders.filter((r) => r.repeat === 'none' && !r.done && !!r.date && fromKey(r.date) < tday)
+  const undated = reminders.filter((r) => !r.date && !r.done)
   const todays = reminders.filter((r) => occursOn(r, tday)).sort(byTime)
   const upcoming = reminders
     .filter((r) => !(r.repeat === 'none' && r.done))
@@ -62,13 +62,17 @@ export default function Tasks() {
   todays.forEach((r) => rows.push({ type: 'task', key: 't' + r.id, r, day: tday }))
   rows.push({ type: 'quick', key: 'quick' })
   if (!reminders.length) rows.push({ type: 'empty', key: 'empty' })
+  if (undated.length) {
+    rows.push({ type: 'head', key: 'h-none', title: t('dNone') })
+    undated.forEach((r) => rows.push({ type: 'task', key: 'n' + r.id, r, day: tday }))
+  }
   if (upcoming.length) {
     rows.push({ type: 'head', key: 'h-up', title: t('remUpcoming') })
     upcoming.forEach(({ r, d }) => rows.push({ type: 'task', key: 'u' + r.id, r, day: d, label: rel(d) }))
   }
   if (done.length) {
     rows.push({ type: 'doneToggle', key: 'dt', n: done.length })
-    if (showDone) done.forEach((r) => rows.push({ type: 'task', key: 'd' + r.id, r, day: fromKey(r.date), label: rel(fromKey(r.date)) }))
+    if (showDone) done.forEach((r) => rows.push({ type: 'task', key: 'd' + r.id, r, day: r.date ? fromKey(r.date) : tday, label: r.date ? rel(fromKey(r.date)) : undefined }))
   }
 
   const render = ({ item }: { item: Item }) => {

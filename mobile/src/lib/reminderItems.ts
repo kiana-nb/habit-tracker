@@ -4,6 +4,7 @@ import { num, t } from './i18n'
 
 /** True when the reminder has an occurrence on day `d`. */
 export function occursOn(r: Reminder, d: Date) {
+  if (!r.date) return false
   const diff = diffDays(d, fromKey(r.date))
   if (diff < 0) return false
   switch (r.repeat) {
@@ -20,6 +21,7 @@ export function isDoneOn(r: Reminder, d: Date) {
 
 /** Next occurrence on or after `from` (searching up to a year ahead). */
 export function nextOccurrence(r: Reminder, from: Date): Date | null {
+  if (!r.date) return null
   if (r.repeat === 'none') {
     const d = fromKey(r.date)
     return diffDays(d, from) >= 0 ? d : null

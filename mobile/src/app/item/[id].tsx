@@ -152,7 +152,7 @@ export default function ItemPage() {
             <Card key={r.id} style={{ flexDirection: 'row', alignItems: 'center', opacity: r.repeat === 'none' && r.done ? 0.6 : 1 }}>
               <Tap onPress={() => open(ReminderSheet, { reminder: r })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 }}>
                 <Tile color={c.accent} size={38} icon={r.icon ? <HabitIcon icon={r.icon} size={17} /> : <ListTodo size={17} color={c.accentInk} />} />
-                <View style={{ flex: 1 }}><Txt w={600} numberOfLines={1}>{r.title}</Txt><Txt size={12} color={c.muted}>{t('libSubTask')}{r.repeat === 'none' ? ' · ' + shortDate(fromKey(r.date), cal) : ''}</Txt></View>
+                <View style={{ flex: 1 }}><Txt w={600} numberOfLines={1}>{r.title}</Txt><Txt size={12} color={c.muted}>{t('libSubTask')}{r.repeat === 'none' && r.date ? ' · ' + shortDate(fromKey(r.date), cal) : ''}</Txt></View>
               </Tap>
               <Tap onPress={() => store.toggleLink(item.id, 'task', r.id, false)} style={{ padding: 12 }}><X size={15} color={c.faint} /></Tap>
             </Card>

@@ -190,7 +190,7 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
   const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
   const [title, setTitle] = useState(reminder?.title ?? presetTitle ?? '')
   const [iconOpen, setIconOpen] = useState(false)
-  const [date, setDate] = useState(reminder?.date ?? (initialDate && initialDate > tKey ? initialDate : tKey))
+  const [date, setDate] = useState(reminder ? reminder.date : initialDate ? (initialDate > tKey ? initialDate : tKey) : '')
   const [time, setTime] = useState(reminder?.time || nextHour)
   const [timed, setTimed] = useState(!!reminder?.time)
   const [categoryId, setCategoryId] = useState(reminder ? reminder.categoryId : defCat)
@@ -203,7 +203,7 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
 
   const save = () => {
     if (!title.trim()) return
-    const id = store.upsertReminder({ id: reminder?.id, title: title.trim(), date, time: timed ? time : '', categoryId, icon, repeat, everyDays: repeat === 'everyN' ? everyDays : undefined, note })
+    const id = store.upsertReminder({ id: reminder?.id, title: title.trim(), date, time: date && timed ? time : '', categoryId, icon, repeat: date ? repeat : 'none', everyDays: date && repeat === 'everyN' ? everyDays : undefined, note })
     if (forItem) store.toggleLink(forItem, 'task', id, true)
     haptic('done')
     close()
@@ -222,26 +222,31 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
 
       <Label>{t('date')}</Label>
       <Chips>
+        <Chip label={t('dNone')} on={!date} onPress={() => { setDate(''); setPicking(false) }} />
         <Chip label={t('dToday')} on={date === tKey} onPress={() => setDate(tKey)} />
         <Chip label={t('dTomorrow')} on={date === tomorrow} onPress={() => setDate(tomorrow)} />
-        <Chip label={date !== tKey && date !== tomorrow ? shortDate(fromKey(date), cal) : t('dPick')} on={date !== tKey && date !== tomorrow}
+        <Chip label={date && date !== tKey && date !== tomorrow ? shortDate(fromKey(date), cal) : t('dPick')} on={!!date && date !== tKey && date !== tomorrow}
           onPress={() => setPicking(!picking)} icon={<CalendarDays size={14} color={c.muted} />} />
       </Chips>
       {picking
-        ? <DatePicker value={date} cal={cal} minDate={reminder && reminder.date < tKey ? reminder.date : tKey} onChange={(k) => { setDate(k); setPicking(false) }} />
-        : <Hint>{longDate(fromKey(date), cal)}</Hint>}
+        ? <DatePicker value={date || tKey} cal={cal} minDate={reminder?.date && reminder.date < tKey ? reminder.date : tKey} onChange={(k) => { setDate(k); setPicking(false) }} />
+        : date ? <Hint>{longDate(fromKey(date), cal)}</Hint> : null}
 
+      {!!date && <>
       <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('remindAt')} value={timed} onChange={setTimed} />
       {timed && <View style={{ marginTop: 10, flexDirection: 'row' }}><TimeChip value={time} onChange={setTime} /></View>}
+      </>}
 
       <Label>{t('category')}</Label>
       <CategoryPicker categories={store.data.categories} value={categoryId} onChange={setCategoryId} onCreate={newCategory(store)} />
 
+      {!!date && <>
       <Label>{t('repeat')}</Label>
       <Chips scroll>{REPEATS.map(({ v, k }) => <Chip key={v} label={t(k)} on={repeat === v} onPress={() => setRepeat(v)} />)}</Chips>
       {repeat === 'everyN' && (
         <Row style={{ marginTop: 10 }}><Txt>{t('every')}</Txt><Stepper value={everyDays} min={2} max={90} onChange={setEveryDays} /><Txt>{t('daysOnce')}</Txt></Row>
       )}
+      </>}
 
       <Label>{t('noteOpt')}</Label>
       <Field inSheet multiline value={note} onChangeText={setNote} style={{ minHeight: 60 }} />

@@ -87,7 +87,7 @@ export interface Reminder {
   id: string
   title: string
   note: string
-  /** First occurrence, local date key YYYY-MM-DD. */
+  /** First occurrence, local date key YYYY-MM-DD, or '' for a task with no date (never overdue). */
   date: string
   /** HH:mm, or '' for a task with no reminder time. */
   time: string
