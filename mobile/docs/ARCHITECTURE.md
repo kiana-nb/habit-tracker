@@ -80,3 +80,16 @@ When the shape changes, keep old data readable: make new fields optional or add 
 Add every string to both `fa` and `en` in `lib/i18n.ts` and read it with `t()`. Format numbers with
 `num()` and times with `digits()` so Persian shows Persian digits. Use `start`/`end` style properties, and
 check direction-dependent icons and gestures with `isRtl()`.
+
+## Habits and content
+
+- A habit is either yes/no or **measurable**. A measurable habit has a `unit`; its daily target is
+  `schedule.timesPerDay` and `checkIns` hold the amount for the day. Checking it in opens `HabitLogSheet`.
+- Books, courses and the rest are library items ("Content" in the UI). They exist on their own and may be
+  linked to habits (`habitIds`). Content is never a child habit: it has no schedule or streak.
+- A habit can have several items in progress. Logging asks which one advances; only items counted in the
+  habit's unit are offered.
+- Course steps can carry a note (`Part.note`) about what was learned, offered when a step is ticked.
+- Content in progress shows under its habit on Today; the separate section lists only unlinked content.
+- Choosing which content a habit has happens on the habit page. By default Content is not pinned to the
+  bottom bar and is reached from More.

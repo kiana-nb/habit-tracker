@@ -13,7 +13,7 @@ export const routeOf = (x: NavTab): Route => (x === 'reminders' ? 'tasks' : x)
 /** The two pinned tabs, always two distinct known ones. */
 export function navTabs(saved?: NavTab[]): [NavTab, NavTab] {
   const ok = (saved ?? []).filter((x, i, a) => NAV_TABS.includes(x) && a.indexOf(x) === i)
-  const out = [...ok, ...(['calendar', 'library'] as NavTab[]).filter((x) => !ok.includes(x)), ...NAV_TABS].filter((x, i, a) => a.indexOf(x) === i)
+  const out = [...ok, ...(['calendar', 'reminders'] as NavTab[]).filter((x) => !ok.includes(x)), ...NAV_TABS].filter((x, i, a) => a.indexOf(x) === i)
   return [out[0], out[1]]
 }
 

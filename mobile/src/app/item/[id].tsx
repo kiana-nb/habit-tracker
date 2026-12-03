@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Check, ChevronDown, ExternalLink, ListTodo, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react-native'
+import { Check, ChevronDown, NotebookPen, ExternalLink, ListTodo, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react-native'
 import type { ItemStatus, LibItem, Part } from '../../lib/types'
 import { fromKey, shortDate } from '../../lib/date'
 import { num, t } from '../../lib/i18n'
@@ -12,7 +12,7 @@ import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Page, PageTabs } from '../../ui/Page'
 import { Bar, DueTag, ItemTile, amountText, kindLabel, look, pctText, statusLabel, trackOf, unitLabel } from '../../ui/libui'
-import { HabitSheet, ItemSheet, LinkPicker, LogSheet, ReminderSheet } from '../../sheets'
+import { HabitSheet, ItemSheet, LinkPicker, LogSheet, PartNoteSheet, ReminderSheet } from '../../sheets'
 
 type ItemTab = 'steps' | 'links' | 'notes'
 
@@ -60,14 +60,23 @@ export default function ItemPage() {
     return (
       <View style={{ marginStart: nested ? 26 : 0 }}>
         <Row>
-          <Tap onPress={() => { haptic('tap'); store.setParts(item.id, togglePart(item.parts!, x.id)) }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
+          <Tap onPress={() => {
+            haptic('tap')
+            store.setParts(item.id, togglePart(item.parts!, x.id))
+            // Finishing a step offers to write down what it taught.
+            if (!d && !kids.length && !x.note) open(PartNoteSheet, { itemId: item.id, partId: x.id })
+          }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
             <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: d ? lk.color : c.surface2 }}>{d && <Check size={14} strokeWidth={3} color="#fff" />}</View>
-            <Txt style={{ flex: 1, opacity: d ? 0.55 : 1 }}>{x.title}</Txt>
+            <View style={{ flex: 1 }}>
+              <Txt style={{ opacity: d ? 0.55 : 1 }}>{x.title}</Txt>
+              {!!x.note && <Txt size={12.5} color={c.muted}>{x.note}</Txt>}
+            </View>
             {kids.length > 0 && <Txt size={12} color={c.muted}>{num(kids.filter(partDone).length)}/{num(kids.length)}</Txt>}
           </Tap>
           {kids.length > 0
             ? <Tap onPress={() => setOpenParts({ ...openParts, [x.id]: !isOpen })} style={{ padding: 8 }}><ChevronDown size={16} color={c.muted} style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }} /></Tap>
-            : <Tap onPress={() => removePart(x.id)} style={{ padding: 8 }}><X size={14} color={c.faint} /></Tap>}
+            : <Tap onPress={() => open(PartNoteSheet, { itemId: item.id, partId: x.id })} style={{ padding: 8 }}><NotebookPen size={15} color={x.note ? c.accentInk : c.faint} /></Tap>}
+          {!kids.length && <Tap onPress={() => removePart(x.id)} style={{ padding: 8 }}><X size={14} color={c.faint} /></Tap>}
         </Row>
         {kids.length > 0 && isOpen && (
           <View>

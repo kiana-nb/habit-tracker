@@ -17,8 +17,9 @@ import { useOpenSheet } from '../../ui/Sheet'
 import { setUi, useUi } from '../../ui/uiState'
 import { SwipeRow } from '../../ui/SwipeRow'
 import { TaskRow } from '../../ui/TaskRow'
-import { ItemTile, LinkedItems, doingItems, progressLabel } from '../../ui/libui'
-import { CategoriesSheet, GreetIconSheet, HabitSheet, LogSheet, PRI_COLOR, ReminderSheet, ViewSheet, viewLabel } from '../../sheets'
+import { progressOf } from '../../lib/library'
+import { Bar, ItemTile, LinkedItems, doingItems, look, pctText, progressLabel } from '../../ui/libui'
+import { CategoriesSheet, GreetIconSheet, HabitLogSheet, HabitSheet, LogSheet, PRI_COLOR, ReminderSheet, ViewSheet, viewLabel } from '../../sheets'
 import { MoodIcon } from '../../ui/mood'
 import { homeOrder } from '../../ui/nav'
 
@@ -72,6 +73,7 @@ export default function Today() {
   const cal = data.settings.calendar
 
   const tap = (h: Habit, d: Date) => {
+    if (h.unit) return open(HabitLogSheet, { habitId: h.id, date: toKey(d) })
     const key = toKey(d)
     const next = ((data.checkIns[h.id]?.[key] ?? 0) + 1) % (h.schedule.timesPerDay + 1)
     store.cycle(h, key)
@@ -108,16 +110,19 @@ export default function Today() {
     setQuick('')
     haptic('tap')
   }
+  // Content that belongs to a habit shows under that habit instead.
+  const loose = continuing.filter((i) => !i.habitIds?.some((id) => data.habits.some((h) => h.id === id)))
   const openHabit = (id: string) => router.push(`/habit/${id}`)
   const openItem = (id: string) => router.push(`/item/${id}`)
   const Go = isRtl() ? ChevronLeft : ChevronRight
 
   const habitRow = (h: Habit, drag?: () => void, active?: boolean) => {
-    const linked = data.items.filter((i) => i.habitIds?.includes(h.id))
+    const linked = continuing.filter((i) => i.habitIds?.includes(h.id))
     const due = isDue(h, tday)
     return (
       <SwipeRow key={h.id} name={h.name} onEdit={() => open(HabitSheet, { habit: h })} onDelete={() => store.deleteHabit(h.id)}>
-      <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: active ? c.accent : c.line, marginBottom: 8, overflow: 'hidden', elevation: active ? 6 : 0 }}>
+      <View style={{ backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: active ? c.accent : c.line, marginBottom: 8, overflow: 'hidden', elevation: active ? 6 : 0 }}>
+        <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center' }}>
         <Tap onPress={() => openHabit(h.id)} onLongPress={drag} delayLongPress={350} style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, opacity: due ? 1 : 0.55 }}>
           <Badge habit={h} size={42} />
           <View style={{ flex: 1 }}>
@@ -126,7 +131,6 @@ export default function Today() {
               {h.priority && <Txt size={11} w={700} color={PRI_COLOR[h.priority]}>P{h.priority}</Txt>}
               <FadeText bg={c.card} size={12.5} color={c.muted} wrap={{ flex: 1 }}>{scheduleLabel(h)}</FadeText>
             </Row>
-            <LinkedItems items={linked} logs={data.progress} cats={data.categories} />
           </View>
         </Tap>
         <View style={[stacked ? { flexDirection: 'row', paddingHorizontal: 6, paddingBottom: 10 } : { flexDirection: 'row', paddingEnd: 6 }, { opacity: due ? 1 : 0.55 }]}>
@@ -136,6 +140,20 @@ export default function Today() {
             </View>
           ))}
         </View>
+        </View>
+        {linked.map((it) => {
+          const p = progressOf(it, data.progress)
+          return (
+            <Tap key={it.id} onPress={() => openItem(it.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 0.5, borderColor: c.line }}>
+              <ItemTile item={it} cats={data.categories} size={28} />
+              <View style={{ flex: 1 }}>
+                <FadeText bg={c.card} size={13}>{it.title}</FadeText>
+                {p.pct !== null && <Bar pct={p.pct} color={look(it, data.categories).color} />}
+              </View>
+              {p.pct !== null && <Txt size={12} color={c.muted}>{pctText(p.pct)}</Txt>}
+            </Tap>
+          )
+        })}
       </View>
       </SwipeRow>
     )
@@ -232,11 +250,11 @@ export default function Today() {
         <Go size={18} color={c.faint} />
       </Tap>
     ),
-    continue: continuing.length > 0 ? (
+    continue: loose.length > 0 ? (
       <View key="continue">
         {sectionHead(LibraryIcon, t('libContinue'))}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-          {continuing.map((it: LibItem) => (
+          {loose.map((it: LibItem) => (
             <View key={it.id} style={{ width: 230, flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: c.line, overflow: 'hidden' }}>
               <Tap onPress={() => openItem(it.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 }}>
                 <ItemTile item={it} cats={data.categories} size={40} />

@@ -1,4 +1,8 @@
 import type { ItemKind, ItemUnit, LibItem, Part, ProgressLog } from './types'
+import { t, type TKey } from './i18n'
+
+/** Built-in units are translated; a custom unit is shown as typed. */
+export const unitLabel = (u?: ItemUnit) => (!u ? '' : UNITS.includes(u) ? t(('u' + u[0].toUpperCase() + u.slice(1)) as TKey) : u)
 
 export const KINDS: ItemKind[] = ['book', 'course', 'series', 'movie', 'video', 'trip', 'link', 'custom']
 export const UNITS: ItemUnit[] = ['page', 'minute', 'section', 'episode']

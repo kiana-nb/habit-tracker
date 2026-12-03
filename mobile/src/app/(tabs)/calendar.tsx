@@ -15,7 +15,7 @@ import { setUi, useUi } from '../../ui/uiState'
 import { TaskRow } from '../../ui/TaskRow'
 import { ItemTile } from '../../ui/libui'
 import { MoodIcon } from '../../ui/mood'
-import { AddChooser, ReminderSheet } from '../../sheets'
+import { AddChooser, HabitLogSheet, ReminderSheet } from '../../sheets'
 
 /** Months reachable by swiping on each side of the one first shown. */
 const SPAN = 120
@@ -192,7 +192,7 @@ export default function CalendarScreen() {
             </View>
           </Tap>
           <View style={{ paddingHorizontal: 10 }}>
-            {canCheck ? <DayCell habit={h} date={sel} count={checkIns[h.id]?.[selected] ?? 0} isToday={selected === tKey} onTap={() => store.cycle(h, selected)} /> : <Txt color={c.faint}>·</Txt>}
+            {canCheck ? <DayCell habit={h} date={sel} count={checkIns[h.id]?.[selected] ?? 0} isToday={selected === tKey} onTap={() => (h.unit ? open(HabitLogSheet, { habitId: h.id, date: selected }) : store.cycle(h, selected))} /> : <Txt color={c.faint}>·</Txt>}
           </View>
         </View>
       ))}

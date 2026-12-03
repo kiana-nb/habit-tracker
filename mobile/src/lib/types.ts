@@ -35,6 +35,8 @@ export interface Habit {
   categoryId?: string
   /** Writing a journal entry for a day checks this habit off for that day. */
   linkJournal?: boolean
+  /** Set for a measurable habit (pages, minutes…); its daily target is schedule.timesPerDay and check-ins hold amounts. */
+  unit?: ItemUnit
 }
 
 export interface Category {
@@ -134,6 +136,8 @@ export interface Part {
   id: string
   title: string
   done?: boolean
+  /** What the user learned from this step. */
+  note?: string
   children?: Part[]
 }
 

@@ -306,10 +306,21 @@ function useStoreState(initial: AppData) {
     })
   }, [])
 
+  /** Adds to a measurable habit's amount for a day; the total never goes below zero. */
+  const addCount = useCallback((habitId: string, key: string, amount: number) => {
+    setData((d) => {
+      const forHabit = { ...(d.checkIns[habitId] ?? {}) }
+      const next = Math.max(0, (forHabit[key] ?? 0) + amount)
+      if (next === 0) delete forHabit[key]
+      else forHabit[key] = next
+      return { ...d, checkIns: { ...d.checkIns, [habitId]: forHabit } }
+    })
+  }, [])
+
   const replaceAll = useCallback((next: AppData) => setData(next), [])
 
   return {
-    data, upsertHabit, deleteHabit, cycle, setSettings, reorder, upsertReminder, deleteReminder, toggleReminder,
+    data, upsertHabit, deleteHabit, cycle, addCount, setSettings, reorder, upsertReminder, deleteReminder, toggleReminder,
     toggleSkip, upsertCategory, removeCategory, saveJournal, clearJournal, upsertItem, deleteItem, logProgress, deleteLog, setParts, setNote, toggleLink,
     replaceAll,
   }

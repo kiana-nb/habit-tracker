@@ -1,6 +1,7 @@
 import type { CalendarMode, Habit } from './types'
 import { getLang, num, t } from './i18n'
 import { toJalali } from './jalali'
+import { unitLabel } from './library'
 
 /**
  * Same behaviour as app/src/lib/date.ts, but names come from tables instead of Intl,
@@ -140,7 +141,8 @@ export function scheduleLabel(h: Habit) {
     const w = s.weekdays ?? []
     base = w.length === 1 ? t('sWeeklyOn', { d: weekdayName(w[0]) }) : w.length === 7 ? t('sEveryDay') : t('sWeeklyN', { n: w.length })
   }
-  if (s.timesPerDay > 1) base = `${base} · ${t('sTimes', { n: s.timesPerDay })}`
+  if (h.unit) base = `${base} · ${num(s.timesPerDay)} ${unitLabel(h.unit)}`
+  else if (s.timesPerDay > 1) base = `${base} · ${t('sTimes', { n: s.timesPerDay })}`
   const rest = s.type !== 'weekdays' ? s.restDays ?? [] : []
   if (rest.length) base = `${base} · ${t('restOn', { d: [...rest].sort((a, b) => ((a + 1) % 7) - ((b + 1) % 7)).map((n) => weekdayName(n)).join(getLang() === 'fa' ? '، ' : ', ') })}`
   return base

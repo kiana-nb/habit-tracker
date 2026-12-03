@@ -5,13 +5,13 @@ import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flame, Moon
 import { addDays, dayNum, fromKey, gregDayNum, isDue, monthDays, monthLabel, restReason, satIndex, scheduleLabel, shortDate, toKey, today, weekHeaders } from '../../lib/date'
 import { digits, isRtl, num, t } from '../../lib/i18n'
 import { stats, useStore } from '../../lib/store'
-import { Badge, Card, Chip, Chips, Field, Hint, Row, Tap, Txt, haptic } from '../../ui/kit'
+import { Badge, Btn, Card, Chip, Chips, Field, Hint, Row, Tap, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
 import { useOpenSheet } from '../../ui/Sheet'
 import { Page, PageTabs } from '../../ui/Page'
 import { DatePicker } from '../../ui/DatePicker'
-import { ItemTile, progressLabel } from '../../ui/libui'
-import { HabitSheet, LogSheet, PRI_COLOR } from '../../sheets'
+import { ItemTile, progressLabel, statusLabel, unitLabel } from '../../ui/libui'
+import { HabitLogSheet, HabitSheet, ItemSheet, LogSheet, PRI_COLOR } from '../../sheets'
 
 type DTab = 'cal' | 'notes' | 'lib' | 'about'
 
@@ -24,7 +24,7 @@ export default function HabitDetail() {
   const cal = store.data.settings.calendar
   const [anchor, setAnchor] = useState(today())
   const days = useMemo(() => monthDays(anchor, cal), [anchor, cal])
-  const [tab, setTab] = useState<DTab>('cal')
+  const [tab, setTab] = useState<DTab>(() => (store.data.items.some((i) => i.habitIds?.includes(id)) ? 'lib' : 'cal'))
   if (!habit) return <Page><Hint>{t('habitNotFound')}</Hint></Page>
   const counts = store.data.checkIns[habit.id] ?? {}
   const s = stats(habit, counts)
@@ -66,6 +66,11 @@ export default function HabitDetail() {
         {stat(TrendingUp, '#7d9a7f', num(s.rate) + '%', t('last30'))}
       </Row>
 
+      {!!habit.unit && (
+        <Btn style={{ marginTop: 12 }} label={`${t('logToday')} · ${t('amountOf', { a: counts[tKey] ?? 0, b: habit.schedule.timesPerDay, u: unitLabel(habit.unit) })}`}
+          onPress={() => open(HabitLogSheet, { habitId: habit.id, date: tKey })} />
+      )}
+
       <PageTabs value={tab} onChange={setTab} color={habit.color} tabs={[
         { v: 'cal', label: t('calTab') }, { v: 'notes', label: t('noteDay'), n: noteCount }, { v: 'lib', label: t('libTab'), n: linked.length }, { v: 'about', label: t('about') },
       ]} />
@@ -87,7 +92,7 @@ export default function HabitDetail() {
               const future = k > tKey
               const bg = full ? habit.color : n ? habit.color + '66' : isDue(habit, d) ? c.surface : 'transparent'
               return (
-                <Pressable key={k} disabled={future} onPress={() => { haptic('tap'); store.cycle(habit, k) }} style={{ width: '14.28%', aspectRatio: 1, padding: 2.5 }}>
+                <Pressable key={k} disabled={future} onPress={() => { haptic('tap'); if (habit.unit) open(HabitLogSheet, { habitId: habit.id, date: k }); else store.cycle(habit, k) }} style={{ width: '14.28%', aspectRatio: 1, padding: 2.5 }}>
                   <View style={{ flex: 1, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: k === tKey ? 1.5 : 0, borderColor: c.ink2, opacity: future ? 0.35 : 1 }}>
                     {restReason(habit, d) && !n ? <Moon size={12} color={c.faint} /> : <Txt w={600} size={13} color={full ? '#fff' : c.ink} style={{ textAlign: 'center' }}>{dayNum(d, cal)}</Txt>}
                     {cal === 'both' && <Txt size={8.5} color={full ? '#fff' : c.muted} style={{ textAlign: 'center' }}>{gregDayNum(d)}</Txt>}
@@ -111,7 +116,12 @@ export default function HabitDetail() {
       {tab === 'lib' && (
         <View>
           {!linked.length && <Hint>{t('habitLibEmpty')}</Hint>}
-          {linked.map((it) => (
+          {(['doing', 'someday', 'done'] as const).map((status) => {
+            const group = linked.filter((it) => it.status === status)
+            return group.length ? (
+              <View key={status}>
+                <Txt size={12.5} w={600} color={c.muted} style={{ marginBottom: 8, marginTop: 4 }}>{statusLabel(status)}</Txt>
+                {group.map((it) => (
             <Card key={it.id} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
               <Tap onPress={() => router.push(`/item/${it.id}`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 }}>
                 <ItemTile item={it} cats={store.data.categories} size={40} />
@@ -119,7 +129,13 @@ export default function HabitDetail() {
               </Tap>
               {it.status !== 'done' && (it.total || it.parts?.length) ? <Tap onPress={() => open(LogSheet, { itemId: it.id })} style={{ padding: 12 }}><Plus size={18} color={c.accentInk} /></Tap> : null}
             </Card>
-          ))}
+                ))}
+              </View>
+            ) : null
+          })}
+          <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
+            <Chip label={t('addContent')} icon={<Plus size={14} color={c.muted} />} onPress={() => open(ItemSheet, { forHabit: habit.id })} />
+          </View>
         </View>
       )}
 

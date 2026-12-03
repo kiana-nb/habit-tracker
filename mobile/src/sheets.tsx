@@ -62,7 +62,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   const [icon, setIcon] = useState(habit?.icon ?? preset?.icon ?? spriteId(HABIT_SPRITES[0]))
   const [color, setColor] = useState(habit?.color ?? COLORS[0])
   const [priority, setPriority] = useState<Priority | undefined>(habit?.priority)
-  const [schedule, setSchedule] = useState<Schedule>(habit?.schedule ?? PRESETS[0].s)
+  const [schedule, setSchedule] = useState<Schedule>(habit ? { ...habit.schedule, timesPerDay: habit.unit ? 1 : habit.schedule.timesPerDay } : PRESETS[0].s)
   const [note, setNote] = useState(habit?.note ?? '')
   const [reminders, setReminders] = useState<string[]>(habit?.reminders ?? [])
   const [newTime, setNewTime] = useState('08:00')
@@ -70,6 +70,9 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   const [linkJournal, setLinkJournal] = useState(!!habit?.linkJournal)
   const [confirmDel, setConfirmDel] = useState(false)
   const [remOn, setRemOn] = useState((habit?.reminders.length ?? 0) > 0)
+  const [measurable, setMeasurable] = useState(!!habit?.unit)
+  const [unit, setUnit] = useState(habit?.unit ?? 'page')
+  const [target, setTarget] = useState(String(habit?.unit ? habit.schedule.timesPerDay : 20))
   const same = (a: Schedule, b: Schedule) => JSON.stringify({ ...a, restDays: undefined }) === JSON.stringify({ ...b, restDays: undefined })
   const restDays = schedule.restDays ?? []
   const toggleRest = (d: number) => {
@@ -87,7 +90,9 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
 
   const save = () => {
     if (!name.trim()) return
-    const id = store.upsertHabit({ id: habit?.id, name: name.trim(), icon, color, priority, schedule, note, reminders: remOn ? reminders : [], categoryId, linkJournal, ...(!habit && startDate ? { startDate } : {}) })
+    const id = store.upsertHabit({ id: habit?.id, name: name.trim(), icon, color, priority, note, unit: measurable ? unit.trim() || 'page' : undefined,
+      // A measurable habit's target is its count per day.
+      schedule: measurable ? { ...schedule, timesPerDay: Math.max(1, Math.round(Number(target)) || 1) } : schedule, reminders: remOn ? reminders : [], categoryId, linkJournal, ...(!habit && startDate ? { startDate } : {}) })
     if (forItem) store.toggleLink(forItem, 'habit', id, true)
     haptic('done')
     close()
@@ -117,12 +122,25 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
     <View>
       <SheetHead title={habit ? t('editHabit') : t('newHabit')} />
       <NameField autoFocus={!habit} value={name} onChangeText={setName} placeholder={t('namePh')} />
+      <View style={{ marginTop: 14 }}>
+        <Seg value={measurable ? 'amount' : 'check'} onChange={(v) => { setMeasurable(v === 'amount'); setSchedule({ ...schedule, timesPerDay: 1 }) }}
+          options={[{ v: 'check', label: t('typeCheck') }, { v: 'amount', label: t('typeAmount') }]} />
+      </View>
+      {measurable && (
+        <View style={{ gap: 10 }}>
+          <Row gap={10}>
+            <View style={{ flex: 1 }}><Label>{t('dailyTarget')}</Label><Field inSheet keyboardType="number-pad" value={target} onChangeText={setTarget} /></View>
+            <View style={{ flex: 1 }}><Label>{t('libUnit')}</Label><Field inSheet selectTextOnFocus value={unitLabel(unit)} onChangeText={setUnit} placeholder={t('libUnitPh')} /></View>
+          </Row>
+          <Chips>{UNITS.map((u) => <Chip key={u} label={unitLabel(u)} on={unit === u} onPress={() => setUnit(u)} />)}</Chips>
+        </View>
+      )}
 
       <Group>
         <PickRow label={t('look')} end={<Badge habit={{ icon, color }} size={30} />}>{lookBody}</PickRow>
         <PickRow label={t('repeat')} value={repeatText}>
           <Group>
-            {PRESETS.map((p) => <OptionRow key={p.key} label={t(p.key)} on={!custom && same(p.s, schedule)} onPress={() => { setSchedule({ ...p.s, restDays: schedule.restDays }); setCustom(false) }} />)}
+            {PRESETS.filter((p) => !measurable || p.s.timesPerDay === 1).map((p) => <OptionRow key={p.key} label={t(p.key)} on={!custom && same(p.s, schedule)} onPress={() => { setSchedule({ ...p.s, restDays: schedule.restDays }); setCustom(false) }} />)}
             <OptionRow stay label={t('custom')} on={custom} onPress={() => setCustom(true)} />
           </Group>
           {custom && (
@@ -145,7 +163,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
                   })}
                 </Row>
               )}
-              <Row><Txt>{t('perDay')}</Txt><Stepper value={schedule.timesPerDay} min={1} max={10} onChange={(v) => setSchedule({ ...schedule, timesPerDay: v })} /><Txt>{t('times')}</Txt></Row>
+              {!measurable && <Row><Txt>{t('perDay')}</Txt><Stepper value={schedule.timesPerDay} min={1} max={10} onChange={(v) => setSchedule({ ...schedule, timesPerDay: v })} /><Txt>{t('times')}</Txt></Row>}
             </View>
           )}
         </PickRow>
@@ -435,7 +453,7 @@ export function GreetIconSheet({ auto }: { auto: React.ReactNode }) {
 /* ------------------------------------------------------- library sheets */
 
 /** Add or edit a library item: what it is, how progress is measured, and its look. */
-export function ItemSheet({ item }: { item?: LibItem }) {
+export function ItemSheet({ item, forHabit }: { item?: LibItem; forHabit?: string }) {
   useFullSheet()
   const store = useStore()
   const close = useCloseSheet()
@@ -448,10 +466,10 @@ export function ItemSheet({ item }: { item?: LibItem }) {
   const [kindTouched, setKindTouched] = useState(editing)
   const [track, setTrack] = useState<Track>(item ? trackOf(item) : KIND_TRACK.book)
   const [total, setTotal] = useState(item?.total ? String(item.total) : '')
-  const [unit, setUnit] = useState<ItemUnit>(item?.unit ?? 'page')
+  const [unit, setUnit] = useState<ItemUnit>(item?.unit ?? store.data.habits.find((h) => h.id === forHabit)?.unit ?? 'page')
   const [groups, setGroups] = useState(1)
   const [per, setPer] = useState(10)
-  const [status, setStatus] = useState<ItemStatus>(item?.status ?? 'someday')
+  const [status, setStatus] = useState<ItemStatus>(item?.status ?? (forHabit ? 'doing' : 'someday'))
   const [icon, setIcon] = useState<string | undefined>(item?.icon)
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
   const [due, setDue] = useState<string | undefined>(item?.dueDate)
@@ -487,8 +505,9 @@ export function ItemSheet({ item }: { item?: LibItem }) {
       }
     } else it = { ...base, total: undefined, parts: undefined }
     const id = store.upsertItem(it)
+    if (forHabit) store.toggleLink(id, 'habit', forHabit, true)
     close()
-    if (!editing) setTimeout(() => router.push(`/item/${id}`), 200)
+    if (!editing && !forHabit) setTimeout(() => router.push(`/item/${id}`), 200)
   }
 
   const tday = today()
@@ -698,3 +717,78 @@ export function LinkPicker({ itemId }: { itemId: string }) {
 }
 
 export type { Category }
+
+/* ------------------------------------------------------- measurable habit */
+
+/** "How much today?": adds to a measurable habit and, if picked, moves one of its books along. */
+export function HabitLogSheet({ habitId, date }: { habitId: string; date: string }) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const { data } = store
+  const habit = data.habits.find((h) => h.id === habitId)
+  // Only content measured in the same unit can advance with the habit.
+  const content = data.items.filter((i) => i.status === 'doing' && i.habitIds?.includes(habitId) && trackOf(i) === 'amount' && i.unit === habit?.unit)
+  const last = [...data.progress].sort((a, b) => b.at - a.at).find((l) => content.some((i) => i.id === l.itemId))
+  const [itemId, setItemId] = useState<string | undefined>(last?.itemId ?? content[0]?.id)
+  const [val, setVal] = useState('')
+  if (!habit) return null
+  const unit = habit.unit ?? ''
+  const have = data.checkIns[habitId]?.[date] ?? 0
+  const n = Math.round(Number(val)) || 0
+  const save = () => {
+    if (n <= 0) return
+    store.addCount(habitId, date, n)
+    if (itemId) store.logProgress(itemId, 'add', n, { date })
+    haptic('done')
+    close()
+  }
+  return (
+    <View>
+      <SheetHead title={habit.name} end={<Badge habit={habit} size={36} />} />
+      <Hint style={{ textAlign: 'center' }}>{t('amountOf', { a: have, b: habit.schedule.timesPerDay, u: unitLabel(unit) })}</Hint>
+      <Row style={{ marginTop: 12 }}>
+        <Stepper value={n} min={0} max={100000} onChange={(v) => setVal(String(v))} />
+        <Field inSheet keyboardType="number-pad" value={val} onChangeText={setVal} placeholder="0" style={{ flex: 1, textAlign: 'center', fontSize: 20 }} />
+        <Txt>{unitLabel(unit)}</Txt>
+      </Row>
+      <View style={{ marginTop: 10 }}>
+        <Chips>{(QUICK[unit] ?? [1, 5, 10]).map((q) => <Chip key={q} label={`+${num(q)}`} onPress={() => setVal(String(n + q))} />)}</Chips>
+      </View>
+      {content.length > 0 && (
+        <>
+          <Label>{t('whichContent')}</Label>
+          <Group style={{ marginTop: 0 }}>
+            {content.map((i) => <OptionRow key={i.id} stay label={i.title} on={itemId === i.id} onPress={() => setItemId(i.id)} />)}
+            <OptionRow stay label={t('noContent')} on={!itemId} onPress={() => setItemId(undefined)} />
+          </Group>
+        </>
+      )}
+      <Btn style={{ marginTop: 16 }} label={t('libSave')} disabled={n <= 0} onPress={save} />
+      {have > 0 && <Btn kind="ghostDanger" label={t('clearDay')} onPress={() => { store.addCount(habitId, date, -have); close() }} />}
+    </View>
+  )
+}
+
+/** What was learned from one step of a course; skipping is just closing the sheet. */
+export function PartNoteSheet({ itemId, partId }: { itemId: string; partId: string }) {
+  const store = useStore()
+  const close = useCloseSheet()
+  const item = store.data.items.find((x) => x.id === itemId)
+  const find = (list: Part[]): Part | undefined => list.reduce<Part | undefined>((hit, p) => hit ?? (p.id === partId ? p : find(p.children ?? [])), undefined)
+  const part = find(item?.parts ?? [])
+  const [text, setText] = useState(part?.note ?? '')
+  if (!item || !part) return null
+  const save = () => {
+    const walk = (list: Part[]): Part[] => list.map((p) => (p.id === partId ? { ...p, note: text.trim() || undefined } : p.children ? { ...p, children: walk(p.children) } : p))
+    store.setParts(itemId, walk(item.parts!))
+    close()
+  }
+  return (
+    <View>
+      <SheetHead title={part.title} />
+      <Label>{t('learned')}</Label>
+      <Field inSheet autoFocus multiline value={text} onChangeText={setText} placeholder={t('learnedPh')} />
+      <Btn style={{ marginTop: 14 }} label={t('libSave')} onPress={save} />
+    </View>
+  )
+}

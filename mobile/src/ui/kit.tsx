@@ -263,6 +263,8 @@ export function DayCell({ habit, date, count, isToday, onTap, size = 34 }: {
         <Txt w={700} size={size * 0.4} color={habit.color} style={{ textAlign: 'center' }}>{num(count)}</Txt>
       </Pressable>
     )
+  if (habit.unit && isToday)
+    return <Pressable onPress={press} style={[box, { backgroundColor: c.surface, borderWidth: 1.5, borderColor: c.line2 }]}><Plus size={size * 0.5} color={c.accentInk} /></Pressable>
   if (!isToday)
     return <Pressable onPress={press} style={[box, { backgroundColor: c.surface }]}><X size={size * 0.36} strokeWidth={2.5} color={c.faint} /></Pressable>
   return <Pressable onPress={press} style={[box, { backgroundColor: c.surface, borderWidth: 1.5, borderColor: c.line2 }]} />
