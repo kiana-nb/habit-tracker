@@ -1,0 +1,73 @@
+# Design system
+
+Follow Apple's Human Interface Guidelines, on Android too. No Material ripples, switches, floating menus
+or dashed placeholders.
+
+## Colour
+
+Defined in `src/ui/theme.tsx`; never hard-code a colour a token covers.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `bg` | `#f2f2f7` | `#0e100e` | Page and sheet background |
+| `card` | `#ffffff` | `#232824` | Cards, rows, chips, the tab bar |
+| `surface` | `#efeff4` | `#30362f` | A fill inside a card |
+| `surface2` | `#e5e5ea` | `#3d453d` | Segmented control, stepper, quiet buttons |
+| `ink`, `ink2`, `muted`, `faint` | | | Text, from strongest to weakest |
+| `accent` | `#6f8f64` | `#a6c796` | Sage accent; `accentInk` for accent text, `accentSoft` for tints |
+| `danger`, `warm` | | | Destructive actions; overdue and weekend highlights |
+
+**Layering.** Light theme is grey page, white things on it, on screens and in sheets alike. Sheets are
+wrapped in `SheetTheme`, which turns `surface` white there. In dark mode each layer is lighter than the
+one below. Habit, category and item colours come from the muted palette `COLORS` in `sheets.tsx`.
+
+## Type
+
+- English uses the system font; Persian uses Vazirmatn. Always use `Txt`, never a bare `Text`.
+- Weights stop at 700.
+- Large screen title 30, section title 18, body 15, secondary 12.5, tab label 10.
+- Text that does not fit fades out (`FadeText`); no ellipsis in list rows.
+- No emoji in the interface. Emoji appear only when the user picks one as a habit or task icon.
+
+## Shape and spacing
+
+- Screen side padding 16, sheet side padding 18.
+- List cards: radius 16, hairline border, 8 apart. Grouped rows: radius 12, at least 48 high.
+- Tab screens start `insets.top + 28` from the top.
+
+## Components (`src/ui/`)
+
+| Component | Use |
+|---|---|
+| `Tap` | Every pressable; dims on press |
+| `Toggle` | Switches |
+| `Btn` | Primary, soft and destructive buttons |
+| `Chip`, `Chips` | Short choices and suggestions; unselected chips are white with a hairline |
+| `Seg` | Two to four exclusive options |
+| `Stepper` | Small counts |
+| `Field` | Text input; pass `inSheet` inside a sheet |
+| `Group`, `PickRow`, `OptionRow`, `NameField` | Grouped lists and forms (`rows.tsx`) |
+| `Sheet`, `SheetHead`, `useOpenSheet` | Bottom sheets |
+| `Page` | A pushed page with a back button |
+| `SwipeRow` | Swipe a list card to Edit or Delete |
+| `TaskRow` | A task in any list |
+| `DatePicker`, `TimeChip` | Dates in the chosen calendar; the system time picker |
+| `IconPicker`, `CategoryPicker` | Icons and categories |
+
+## Patterns
+
+- **Forms:** the name field first, then grouped rows that show the current value. Tapping a row opens its
+  choices in a sheet on top. A single choice closes the sheet when picked. Do not hide fields behind
+  "more options".
+- **More and settings:** More is a list of rows; each settings group is its own page.
+- **Lists:** tap opens, swipe reveals Edit and Delete, long press reorders habits. Delete always asks first.
+- **Gestures:** do not add a horizontal gesture where another already owns that direction.
+- **Calendar:** months are native pages, six weeks tall. The year view is a contribution heatmap that
+  fits the screen without scrolling.
+- **Haptics:** light feedback through `haptic()`, which respects the vibration setting.
+- **Keyboard:** the focused field stays above it; the tab bar hides while typing.
+- **Language:** both directions are first class; check Persian for every layout change.
+
+## Known gaps
+
+- The delete confirmation and the time picker use the Android system dialogs.

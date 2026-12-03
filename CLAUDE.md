@@ -1,6 +1,8 @@
 # Habit Tracker
 
 - `mobile/` is the phone app (Expo + React Native). `app/` is the older web app, kept as reference.
+- Read `mobile/README.md`, `mobile/docs/ARCHITECTURE.md` and `mobile/docs/DESIGN.md` before changing the app,
+  and update them in the same change when behaviour or design rules change.
 
 ## Design: follow Apple's design system
 
