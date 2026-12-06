@@ -106,6 +106,30 @@ export function monthDays(d: Date, mode: CalendarMode) {
   return days
 }
 
+/** Year and month (1 to 12) of a date in the chosen calendar. */
+export function yearMonth(d: Date, mode: CalendarMode) {
+  const { y, m } = ymd(d, calOf(mode))
+  return { y, m }
+}
+
+/** Month names of the chosen calendar in the current language. */
+export const monthNames = (mode: CalendarMode) => MONTHS[calOf(mode)][getLang()]
+
+/** The first day of month `m` of year `y` in the chosen calendar. */
+export function monthStart(y: number, m: number, mode: CalendarMode) {
+  const cal = calOf(mode)
+  if (cal === 'gregory') return new Date(y, m - 1, 1)
+  // Start near the month and walk towards it: the Jalali year begins around 21 March.
+  let guess = new Date(y + 621, 2, 21 + Math.round((m - 1) * 30.4))
+  for (let i = 0; i < 40; i++) {
+    const x = ymd(guess, cal)
+    const diff = x.y * 12 + x.m - (y * 12 + m)
+    if (diff === 0) return addDays(guess, -(x.d - 1))
+    guess = addDays(guess, diff > 0 ? -10 : 10)
+  }
+  return guess
+}
+
 /** Column index in a Saturday-first week. */
 export const satIndex = (d: Date) => (d.getDay() + 1) % 7
 export const weekHeaders = () =>

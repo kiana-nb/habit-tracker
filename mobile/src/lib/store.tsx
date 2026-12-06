@@ -191,6 +191,12 @@ function useStoreState(initial: AppData) {
     return id
   }, [])
 
+  /** Puts the categories in this order; the filters and pickers everywhere follow it. */
+  const reorderCategories = useCallback((ids: string[]) => setData((d) => ({
+    ...d,
+    categories: [...d.categories].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)),
+  })), [])
+
   /** Removes a category; its habits and tasks become uncategorised. */
   const removeCategory = useCallback((id: string) => {
     setData((d) => ({
@@ -327,7 +333,7 @@ function useStoreState(initial: AppData) {
 
   return {
     data, upsertHabit, deleteHabit, cycle, addCount, setSettings, reorder, upsertReminder, deleteReminder, toggleReminder,
-    toggleSkip, upsertCategory, removeCategory, saveJournal, clearJournal, upsertItem, deleteItem, reorderItems, logProgress, deleteLog, setParts, setNote, toggleLink,
+    toggleSkip, upsertCategory, removeCategory, reorderCategories, saveJournal, clearJournal, upsertItem, deleteItem, reorderItems, logProgress, deleteLog, setParts, setNote, toggleLink,
     replaceAll,
   }
 }

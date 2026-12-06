@@ -5,7 +5,8 @@ import { BookOpen, CalendarDays, Flag, TrendingUp, Check, ChevronDown, NotebookP
 import type { ItemStatus, LibItem, Part } from '../../lib/types'
 import { fromKey, shortDate } from '../../lib/date'
 import { num, t } from '../../lib/i18n'
-import { hostOf, partDone, progressOf, togglePart } from '../../lib/library'
+import { groupWord, hostOf, partDone, progressOf, togglePart } from '../../lib/library'
+import { useConfirm } from '../../ui/Confirm'
 import { uid, useStore } from '../../lib/store'
 import { Badge, Btn, Card, Chip, Field, HabitIcon, Hint, Label, Row, Seg, Tap, Tile, Txt, haptic } from '../../ui/kit'
 import { useTheme } from '../../ui/theme'
@@ -13,7 +14,7 @@ import { useOpenSheet } from '../../ui/Sheet'
 import { Page, PageTabs, Stats } from '../../ui/Page'
 import { Swipe } from '../../ui/Swipe'
 import { Bar, DueTag, ItemTile, amountText, kindLabel, look, pctText, statusLabel, trackOf, unitLabel } from '../../ui/libui'
-import { HabitSheet, ItemSheet, LinkPicker, LogSheet, PartNoteSheet, ReminderSheet } from '../../sheets'
+import { AddPartsSheet, HabitSheet, ItemSheet, LinkPicker, LogSheet, PartNoteSheet, ReminderSheet } from '../../sheets'
 
 type ItemTab = 'steps' | 'links' | 'notes'
 
@@ -27,6 +28,7 @@ export default function ItemPage() {
   const [tab, setTab] = useState<ItemTab | null>(null)
   const [newPart, setNewPart] = useState('')
   const [openParts, setOpenParts] = useState<Record<string, boolean>>({})
+  const [ask, confirmSheet] = useConfirm()
   if (!item) return <Page><Hint>{t('libNoMatch')}</Hint></Page>
   const { habits, reminders, progress, categories } = store.data
   const cal = store.data.settings.calendar
@@ -41,20 +43,23 @@ export default function ItemPage() {
   const linkedTasks = reminders.filter((r) => item.taskIds?.includes(r.id))
   const cat = categories.find((x) => x.id === item.categoryId)
 
-  const addPart = (parentId?: string) => {
-    const parts = item.parts ?? []
-    const title = parentId ? t('libEpisode', { n: (parts.find((x) => x.id === parentId)?.children?.length ?? 0) + 1 }) : newPart.trim()
+  const addPart = () => {
+    const title = newPart.trim()
     if (!title) return
-    const part: Part = { id: uid(), title }
-    store.setParts(item.id, parentId ? parts.map((x) => (x.id === parentId ? { ...x, children: [...(x.children ?? []), part] } : x)) : [...parts, part])
-    if (!parentId) setNewPart('')
+    store.setParts(item.id, [...(item.parts ?? []), { id: uid(), title }])
+    setNewPart('')
   }
+  const grouped = !!item.parts?.some((x) => x.children)
+  // A series is always laid out in seasons; other items get groups once they have one.
+  const groupable = grouped || item.kind === 'series'
+  const stepWord = unitLabel(item.unit) || t('libParts')
   const removePart = (pid: string) => {
     const strip = (list: Part[]): Part[] => list.filter((x) => x.id !== pid).map((x) => (x.children ? { ...x, children: strip(x.children) } : x))
     store.setParts(item.id, strip(item.parts ?? []))
   }
   const Step = ({ x, nested }: { x: Part; nested?: boolean }) => {
     const kids = x.children ?? []
+    const isGroup = !!x.children
     const firstOpen = !nested && (item.parts ?? []).find((y) => !partDone(y))?.id === x.id
     const isOpen = openParts[x.id] ?? firstOpen
     const d = partDone(x)
@@ -63,27 +68,29 @@ export default function ItemPage() {
         <Row>
           <Tap onPress={() => {
             haptic('tap')
+            // An empty group has nothing to tick yet: it opens so episodes can be added.
+            if (isGroup && !kids.length) return setOpenParts({ ...openParts, [x.id]: !isOpen })
             store.setParts(item.id, togglePart(item.parts!, x.id))
             // Finishing a step offers to write down what it taught.
-            if (!d && !kids.length && !x.note) open(PartNoteSheet, { itemId: item.id, partId: x.id })
+            if (!d && !isGroup && !x.note) open(PartNoteSheet, { itemId: item.id, partId: x.id })
           }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
             <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: d ? lk.color : c.surface2 }}>{d && <Check size={14} strokeWidth={3} color="#fff" />}</View>
             <View style={{ flex: 1 }}>
               <Txt style={{ opacity: d ? 0.55 : 1 }}>{x.title}</Txt>
               {!!x.note && <Txt size={12.5} color={c.muted}>{x.note}</Txt>}
             </View>
-            {kids.length > 0 && <Txt size={12} color={c.muted}>{num(kids.filter(partDone).length)}/{num(kids.length)}</Txt>}
+            {isGroup && <Txt size={12} color={c.muted}>{num(kids.filter(partDone).length)}/{num(kids.length)}</Txt>}
           </Tap>
-          {kids.length > 0
+          {isGroup
             ? <Tap onPress={() => setOpenParts({ ...openParts, [x.id]: !isOpen })} style={{ padding: 8 }}><ChevronDown size={16} color={c.muted} style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }} /></Tap>
             : <Tap onPress={() => open(PartNoteSheet, { itemId: item.id, partId: x.id })} style={{ padding: 8 }}><NotebookPen size={15} color={x.note ? c.accentInk : c.faint} /></Tap>}
-          {!kids.length && <Tap onPress={() => removePart(x.id)} style={{ padding: 8 }}><X size={14} color={c.faint} /></Tap>}
+          <Tap onPress={() => (isGroup && kids.length ? ask({ title: x.title, message: t('swipeWarn'), onConfirm: () => removePart(x.id) }) : removePart(x.id))} style={{ padding: 8 }}><X size={14} color={c.faint} /></Tap>
         </Row>
-        {kids.length > 0 && isOpen && (
+        {isGroup && isOpen && (
           <View>
             {kids.map((k) => <Step key={k.id} x={k} nested />)}
             <View style={{ marginStart: 26, alignItems: 'flex-start', marginVertical: 4 }}>
-              <Chip label={t('libEpisode', { n: kids.length + 1 })} icon={<Plus size={13} color={c.muted} />} onPress={() => addPart(x.id)} />
+              <Chip label={t('libAddSteps')} icon={<Plus size={13} color={c.muted} />} onPress={() => open(AddPartsSheet, { itemId: item.id, groupId: x.id })} />
             </View>
           </View>
         )}
@@ -112,7 +119,7 @@ export default function ItemPage() {
       {track !== 'none' && (
         <>
           <Stats items={[
-            { icon: BookOpen, color: lk.color, value: num(p.done), label: item.parts?.length ? t('libStepsU') : unitLabel(item.unit) || t('libParts') },
+            { icon: BookOpen, color: lk.color, value: num(p.done), label: stepWord },
             // Without a total there is nothing to be left or a percentage of, so the history is shown instead.
             ...(p.total
               ? [{ icon: Flag, color: c.warm, value: num(Math.max(0, p.total - p.done)), label: t('leftStat') }, { icon: TrendingUp, color: c.accent, value: pctText(p.pct ?? 0), label: t('doneStat') }]
@@ -127,7 +134,7 @@ export default function ItemPage() {
       </View>
 
       <PageTabs value={cur} onChange={setTab} color={lk.color} tabs={[
-        ...(track === 'steps' ? [{ v: 'steps' as ItemTab, label: t('libParts') }] : []),
+        ...(track === 'steps' ? [{ v: 'steps' as ItemTab, label: stepWord }] : []),
         { v: 'links', label: t('libLinked'), n: linkedHabits.length + linkedTasks.length },
         { v: 'notes', label: t('libNotesTab'), n: logs.length },
       ]} />
@@ -137,10 +144,18 @@ export default function ItemPage() {
       {cur === 'steps' && (
         <View>
           {(item.parts ?? []).map((x) => <Step key={x.id} x={x} />)}
-          <Row style={{ marginTop: 8 }}>
-            <Field value={newPart} onChangeText={setNewPart} placeholder={t('libPartPh')} onSubmitEditing={() => addPart()} style={{ flex: 1, backgroundColor: c.card }} />
-            {!!newPart.trim() && <Chip on label={t('add')} onPress={() => addPart()} />}
-          </Row>
+          {groupable && (
+            <View style={{ alignItems: 'flex-start', marginTop: 8 }}>
+              <Chip label={t('libAddGroup', { what: groupWord(item) })} icon={<Plus size={13} color={c.muted} />} onPress={() => open(AddPartsSheet, { itemId: item.id, groups: true })} />
+            </View>
+          )}
+          {!grouped && (
+            <Row style={{ marginTop: 8 }}>
+              <Field value={newPart} onChangeText={setNewPart} placeholder={t('libPartPh')} onSubmitEditing={addPart} style={{ flex: 1, backgroundColor: c.card }} />
+              {!!newPart.trim() && <Chip on label={t('add')} onPress={addPart} />}
+            </Row>
+          )}
+          {confirmSheet}
         </View>
       )}
 

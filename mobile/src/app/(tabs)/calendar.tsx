@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, ScrollView, View } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react-native'
+import { ChevronDown, ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react-native'
 import type { CalendarMode, Habit } from '../../lib/types'
 import { addDays, dayNum, diffDays, fromKey, gregDayNum, isDue, longDate, monthDays, monthLabel, restReason, satIndex, toKey, today, weekdayName, weekHeaders } from '../../lib/date'
 import { isRtl, num, t } from '../../lib/i18n'
@@ -18,10 +18,10 @@ import { ItemTile, progressLabel, unitLabel } from '../../ui/libui'
 import { ratio, tally, type CheckIns } from '../../ui/Heatmap'
 import { ProgressCard } from '../../ui/ProgressCard'
 import { MoodIcon } from '../../ui/mood'
-import { AddChooser, HabitLogSheet, ReminderSheet } from '../../sheets'
+import { AddChooser, CalendarJumpSheet, HabitLogSheet, ReminderSheet } from '../../sheets'
 
 /** Months reachable by swiping on each side of the one first shown. */
-const SPAN = 120
+const SPAN = 600
 const CELL = 70
 
 /** The first day of the month `n` months away from the base, in the chosen calendar. */
@@ -35,13 +35,13 @@ function monthPager(base: Date, cal: CalendarMode) {
     seen.set(n, d)
     return d
   }
-  const offsetOf = (date: Date) => {
+  const offsetOf = (date: Date): number | null => {
     const key = toKey(monthDays(date, cal)[0])
     for (let n = 0; n <= SPAN; n++) {
       if (toKey(first(n)) === key) return n
       if (toKey(first(-n)) === key) return -n
     }
-    return 0
+    return null
   }
   return { first, offsetOf }
 }
@@ -85,12 +85,21 @@ export default function CalendarScreen() {
   // Months are pages of a native horizontal list, so the swipe tracks the finger and settles without bouncing.
   const [pageWidth, setPageWidth] = useState(0)
   const list = useRef<FlatList<number>>(null)
-  const shown = pager.offsetOf(anchor)
+  const shown = pager.offsetOf(anchor) ?? 0
   const goTo = (offset: number) => {
     if (Math.abs(offset) > SPAN) return
     // Far jumps are instant: animating across many months would show blank pages.
     list.current?.scrollToIndex({ index: offset + SPAN, animated: Math.abs(offset - shown) <= 1 })
     setAnchor(pager.first(offset))
+  }
+  // From the jump sheet: any month within reach, instantly. The sheet keeps the first copy of this function,
+  // so it reads only refs and values that never change for this calendar.
+  const jump = (key: string, pick: boolean) => {
+    const offset = pager.offsetOf(fromKey(key))
+    if (offset === null) return
+    list.current?.scrollToIndex({ index: offset + SPAN, animated: false })
+    setAnchor(pager.first(offset))
+    if (pick) setUi({ calDate: key })
   }
   const pagerRef = useRef(pager)
   pagerRef.current = pager
@@ -145,10 +154,13 @@ export default function CalendarScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: 40 }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Txt w={700} size={26}>{monthLabel(days[0], cal)}</Txt>
+        <Tap accessibilityLabel={t('calJump')} onPress={() => { haptic('select'); open(CalendarJumpSheet, { date: selected, cal, onGo: jump }) }} style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Txt w={700} size={26} numberOfLines={1} style={{ flexShrink: 1 }}>{monthLabel(days[0], cal)}</Txt>
+          <ChevronDown size={20} color={c.muted} />
+        </Tap>
         <Row gap={4}>
           <Tap style={{ padding: 8 }} onPress={() => goTo(shown - 1)}><Prev size={20} color={c.ink2} /></Tap>
-          <Chip label={t('today')} onPress={() => { goTo(pager.offsetOf(tday)); select(tKey) }} />
+          <Chip label={t('today')} onPress={() => { goTo(pager.offsetOf(tday) ?? 0); select(tKey) }} />
           <Tap style={{ padding: 8 }} onPress={() => goTo(shown + 1)}><Next size={20} color={c.ink2} /></Tap>
         </Row>
       </Row>

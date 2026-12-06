@@ -37,4 +37,6 @@ mobile/docs/DESIGN.md. Current shared rules: amounts use `AmountInput`; destruct
 `useConfirm` (no system alerts); long press gives Edit / Reorder (by dragging) / Delete; every Look picker includes a
 photo; colours come from the theme because the main colour is user-chosen; forms, swipes and detail pages
 follow mobile/docs/DESIGN.md. Icon avatars have no circle; placeholders are soft theme gradients, not
-illustrations.
+illustrations. Text and inputs align with `startAlign()` (`mobile/src/ui/kit.tsx`), never a hand-written left or
+right: Android reads `right` as the end of the layout, which pushed Persian to the left. Categories, types, habits
+and items are reordered by dragging on the `reorder` screen.

@@ -90,6 +90,12 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
   icon, and selected text can be bold, italic, mono or a link (`lib/richtext`). One-line previews use `plain`.
 - **Writing pages** scroll as one: cover, icon and mood move up with the text; only the back bar and the
   writing tools stay put. Never a fixed block above a text editor.
+- **Alignment:** text and inputs start at the start edge through `startAlign()` (the journal editor included), so
+  Persian sits on the right and English on the left.
+- **Calendar:** the month title opens a jump sheet: type a year, tap a month, or pick an exact day.
+- **Steps and groups:** an item counted in steps (episodes, sections) never gets invented numbers. Seasons and
+  episodes per season are optional when creating; the item page adds seasons and episodes (one or several at a
+  time). The group word (Season, Module…) is the item's `groupName`. Labels use the item's unit (episodes), not "steps".
 - **Today view** starts as the grid and then stays as the user last left it.
 - **Swiping between pages:** always `Swipe` (`src/ui/Swipe.tsx`). The page follows the finger and the next one
   slides in beside it, like the emoji keyboard; never a gesture that only switches after release. Applies to

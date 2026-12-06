@@ -6,7 +6,7 @@ import type { Mood } from '../../lib/types'
 import { fromKey, longDate } from '../../lib/date'
 import { getLang, isRtl, num, t } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
-import { Btn, Field, HabitIcon, IconPicker, Row, Tap, Txt, haptic } from '../../ui/kit'
+import { Btn, Field, HabitIcon, IconPicker, Row, Tap, Txt, haptic, startAlign } from '../../ui/kit'
 import { addLink, pieces, toggleMark } from '../../lib/richtext'
 import { Sheet, SheetHead, useCloseSheet, useFullSheet } from '../../ui/Sheet'
 import { CoverImage } from '../../ui/Cover'
@@ -94,7 +94,7 @@ export default function JournalPage() {
         ))}
       </Row>
       <TextInput multiline autoFocus scrollEnabled={false} onChangeText={write} onSelectionChange={(e) => setSel(e.nativeEvent.selection)} placeholder={t('journalPh')} placeholderTextColor={c.faint}
-        style={{ minHeight: 320, marginTop: 14, fontSize: 17, lineHeight: 28, color: c.ink, textAlignVertical: 'top', textAlign: isRtl() ? 'right' : 'left', fontFamily: getLang() === 'fa' ? 'Vazirmatn_400Regular' : undefined }}>
+        style={{ minHeight: 320, marginTop: 14, fontSize: 17, lineHeight: 28, color: c.ink, textAlignVertical: 'top', textAlign: startAlign(), writingDirection: isRtl() ? 'rtl' : 'ltr', fontFamily: getLang() === 'fa' ? 'Vazirmatn_400Regular' : undefined }}>
         {/* Styled while typing; the markers stay, faded. */}
         {pieces(text).map((p, i) => <Text key={i} style={p.marker ? { color: c.faint } : p.mark && styles[p.mark]}>{p.text}</Text>)}
       </TextInput>

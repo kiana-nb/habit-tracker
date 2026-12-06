@@ -1,5 +1,5 @@
 import type { ItemKind, ItemType, ItemUnit, LibItem, Part, ProgressLog } from './types'
-import { t, type TKey } from './i18n'
+import { num, t, type TKey } from './i18n'
 
 /** Built-in units are translated; a custom unit is shown as typed. */
 export const unitLabel = (u?: ItemUnit) => (!u ? '' : UNITS.includes(u) ? t(('u' + u[0].toUpperCase() + u.slice(1)) as TKey) : u)
@@ -53,9 +53,9 @@ export const normUrl = (u: string) => {
 
 export const looksLikeUrl = (s: string) => /^(https?:\/\/|www\.)\S+$/i.test(s.trim()) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(s.trim())
 
-/** All steps without children: episodes of a season, or plain sections. */
+/** All steps that are not groups: episodes of a season, or plain sections. A group with no steps adds none. */
 export function leaves(parts: Part[] = []): Part[] {
-  return parts.flatMap((p) => (p.children?.length ? leaves(p.children) : [p]))
+  return parts.flatMap((p) => (p.children ? leaves(p.children) : [p]))
 }
 
 export interface Progress {
@@ -66,7 +66,7 @@ export interface Progress {
 }
 
 export function progressOf(item: LibItem, logs: ProgressLog[]): Progress {
-  if (item.parts?.length) {
+  if (item.parts) {
     const l = leaves(item.parts)
     const done = l.filter((p) => p.done).length
     return { done, total: l.length, pct: l.length ? done / l.length : null }
@@ -80,7 +80,7 @@ export function progressOf(item: LibItem, logs: ProgressLog[]): Progress {
 export function togglePart(parts: Part[], id: string): Part[] {
   const walk = (list: Part[]): Part[] => list.map((p) => {
     if (p.id === id) {
-      const to = !(p.children?.length ? leaves([p]).every((x) => x.done) : p.done)
+      const to = !(p.children ? partDone(p) : p.done)
       const set = (q: Part): Part => q.children?.length ? { ...q, children: q.children.map(set) } : { ...q, done: to }
       return set(p)
     }
@@ -89,4 +89,11 @@ export function togglePart(parts: Part[], id: string): Part[] {
   return walk(parts)
 }
 
-export const partDone = (p: Part) => (p.children?.length ? leaves([p]).every((x) => x.done) : !!p.done)
+/** A group is done when it has steps and all of them are; an empty group is not. */
+export const partDone = (p: Part): boolean => (p.children ? p.children.length > 0 && leaves(p.children).every((x) => x.done) : !!p.done)
+
+/** The word for one group of steps (a season, a module…): the user's own, else Season for a series, else Part. */
+export const groupWord = (item: Pick<LibItem, 'kind' | 'groupName'>) => item.groupName?.trim() || t(item.kind === 'series' ? 'libSeasonWord' : 'libGroupWord')
+export const groupTitle = (item: Pick<LibItem, 'kind' | 'groupName'>, n: number) => `${groupWord(item)} ${num(n)}`
+/** Title of the nth step; episodes are named as such, other steps are "Part n". */
+export const stepTitle = (unit: ItemUnit | undefined, n: number) => t(unit === 'episode' ? 'libEpisode' : 'libStepN', { n })

@@ -27,14 +27,19 @@ import { R, useTheme } from './theme'
 type W = 400 | 500 | 600 | 700
 const FA_FONT: Record<W, string> = { 400: 'Vazirmatn_400Regular', 500: 'Vazirmatn_500Medium', 600: 'Vazirmatn_700Bold', 700: 'Vazirmatn_700Bold' }
 
+/**
+ * Text alignment from the start edge. Android reads 'left' as the start of the layout direction (the right
+ * edge once the app is RTL) and 'right' as its end, so 'right' is only needed when the language and the
+ * native direction disagree. Every text and input uses this, never a hand-written left/right.
+ */
+export const startAlign = (): 'left' | 'right' => (isRtl() === I18nManager.isRTL ? 'left' : 'right')
+
 /** Text in Vazirmatn for Persian and the system font for English, weights up to 700. */
 export function Txt({ w = 400, size = 15, color, style, ...rest }: TextProps & { w?: W; size?: number; color?: string }) {
   const { c } = useTheme()
   const fa = getLang() === 'fa'
   const font: TextStyle = fa ? { fontFamily: FA_FONT[w] } : { fontWeight: String(w) as TextStyle['fontWeight'] }
-  // Android reads 'left' as the start of the layout direction (the right edge once the app is RTL) and 'right'
-  // as its end, so 'right' is only needed when the language and the native direction disagree.
-  return <Text {...rest} style={[{ fontSize: size, color: color ?? c.ink, textAlign: isRtl() === I18nManager.isRTL ? 'left' : 'right' }, font, style]} />
+  return <Text {...rest} style={[{ fontSize: size, color: color ?? c.ink, textAlign: startAlign() }, font, style]} />
 }
 
 /** One line that fades out at its end instead of a hard cut or an ellipsis. */
@@ -148,7 +153,7 @@ export function Field({ inSheet, style, multiline, ...p }: TextInputProps & { in
   const fa = getLang() === 'fa'
   return (
     <Cmp placeholderTextColor={c.faint} multiline={multiline} {...p}
-      style={[st.field, { backgroundColor: c.surface, color: c.ink, borderColor: c.line, textAlign: isRtl() ? 'right' : 'left' },
+      style={[st.field, { backgroundColor: c.surface, color: c.ink, borderColor: c.line, textAlign: startAlign() },
         fa && { fontFamily: FA_FONT[400] }, multiline && { minHeight: 80, textAlignVertical: 'top' }, style]} />
   )
 }

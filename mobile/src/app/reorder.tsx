@@ -14,19 +14,22 @@ import { useTheme } from '../ui/theme'
 
 type Entry = { id: string; name: string; sub?: string; icon: React.ReactNode }
 
-/** Drag rows by holding them. `of` is "habits" or the status of the list items being ordered, or "types". */
+/** Drag rows by holding them. `of` is "habits", "types", "categories" or the status of the list items being ordered. */
 export default function Reorder() {
-  const { of } = useLocalSearchParams<{ of: 'habits' | 'types' | ItemStatus }>()
+  const { of } = useLocalSearchParams<{ of: 'habits' | 'types' | 'categories' | ItemStatus }>()
   const store = useStore()
   const { c } = useTheme()
   const { data } = store
   const entries: Entry[] = of === 'types'
     ? typeIds().map((k) => ({ id: k, name: kindLabel(k), icon: <HabitIcon icon={spriteOf(k)} size={24} /> }))
+    : of === 'categories'
+    ? data.categories.map((x) => ({ id: x.id, name: x.name, icon: <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: x.color }} /></View> }))
     : of === 'habits'
     ? sortHabits(data.habits).filter((h) => !isParked(h)).map((h) => ({ id: h.id, name: h.name, icon: <Badge habit={h} size={36} /> }))
     : data.items.filter((i) => i.status === of).map((i) => ({ id: i.id, name: i.title, sub: progressLabel(i, data.progress), icon: <ItemTile item={i} cats={data.categories} size={36} /> }))
   const save = (ids: string[]) => {
     if (of === 'types') return store.setSettings({ typeOrder: ids })
+    if (of === 'categories') return store.reorderCategories(ids)
     if (of !== 'habits') return store.reorderItems(ids)
     // Parked habits keep a place after the visible ones.
     store.reorder([...ids, ...data.habits.map((h) => h.id).filter((id) => !ids.includes(id))])

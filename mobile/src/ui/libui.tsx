@@ -23,13 +23,13 @@ export const kindLabel = (k: ItemKind) => savedType(k)?.name || t(KINDS.includes
 export { unitLabel }
 export const statusLabel = (s: ItemStatus) => t(s === 'someday' ? 'sSomeday' : s === 'doing' ? 'sDoing' : 'sDone')
 /** A unit alone is enough to count an amount; the total is optional. */
-export const trackOf = (it: Pick<LibItem, 'parts' | 'total' | 'unit'>): Track => (it.parts?.length ? 'steps' : it.total || it.unit ? 'amount' : 'none')
+export const trackOf = (it: Pick<LibItem, 'parts' | 'total' | 'unit'>): Track => (it.parts ? 'steps' : it.total || it.unit ? 'amount' : 'none')
 export const pctText = (p: number) => num(Math.round(p * 100)) + '%'
 
 export function amountText(item: LibItem, p: Progress) {
   // Anything counted in a unit shows it, even before the first log.
   if (p.total === undefined) return p.done || item.unit ? `${num(p.done)} ${unitLabel(item.unit)}`.trim() : ''
-  return `${num(p.done)} / ${num(p.total)} ${item.parts?.length ? t('libStepsU') : unitLabel(item.unit)}`.trim()
+  return `${num(p.done)} / ${num(p.total)} ${unitLabel(item.unit) || (item.parts ? t('libStepsU') : '')}`.trim()
 }
 
 /** Icon and colour of an item: its own pick, else its category's colour, else the kind's default. */

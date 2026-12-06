@@ -4,13 +4,13 @@ import { router } from 'expo-router'
 import {
   Bell, CalendarDays, Check, Flame, Library as LibraryIcon, ListTodo, Minus, Moon, NotebookPen, Play, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react-native'
-import type { Category, Habit, HomeView, ItemKind, ItemStatus, ItemUnit, LibItem, Part, Priority, Reminder, ReminderRepeat, Schedule } from './lib/types'
-import { addDays, diffDays, fromKey, longDate, isParked, resume, scheduleLabel, shortDate, toKey, today, weekdayName } from './lib/date'
+import type { CalendarMode, Category, Habit, HomeView, ItemKind, ItemStatus, ItemUnit, LibItem, Part, Priority, Reminder, ReminderRepeat, Schedule } from './lib/types'
+import { addDays, diffDays, fromKey, longDate, isParked, monthNames, monthStart, resume, scheduleLabel, shortDate, toKey, today, weekdayName, yearMonth } from './lib/date'
 import { digits, isRtl, num, t, type TKey } from './lib/i18n'
 import { HABIT_SPRITES, spriteId } from './lib/icons'
 import { SPRITES } from './lib/sprites'
 import { uid, useStore, type Store } from './lib/store'
-import { KINDS, UNITS, guessKind, hostOf, leaves, isStepUnit, looksLikeUrl, normUrl, progressOf, savedType, togglePart, typeIds, unitOf } from './lib/library'
+import { KINDS, UNITS, groupTitle, groupWord, guessKind, hostOf, leaves, stepTitle, isStepUnit, looksLikeUrl, normUrl, progressOf, savedType, togglePart, typeIds, unitOf } from './lib/library'
 import {
   Badge, Btn, CategoryPicker, Chip, Chips, Disclosure, Field, HabitIcon, FillGrid, Hint, IconPicker, Label, Row, Seg, Stepper, SwitchRow, Tap, Tile, Toggle, Txt, haptic,
 } from './ui/kit'
@@ -380,6 +380,7 @@ export function AddChooser({ date, categoryId }: { date: string; categoryId?: st
 export function CategoriesPanel({ inSheet }: { inSheet?: boolean }) {
   const store = useStore()
   const { c } = useTheme()
+  const close = useCloseSheet()
   const cats = store.data.categories
   const [name, setName] = useState('')
   const [ask, confirmSheet] = useConfirm()
@@ -424,6 +425,13 @@ export function CategoriesPanel({ inSheet }: { inSheet?: boolean }) {
         {!!name.trim() && <Chip on label={t('add')} onPress={add} />}
       </Row>
       {open === 'new' && !!name.trim() && <Palette value={newColor} onPick={setNewColor} />}
+      {cats.length > 1 && (
+        <Tap onPress={() => { close(); router.push('/reorder?of=categories' as never) }} style={{ marginTop: 8 }}>
+          <Row style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: c.card }}>
+            <Txt style={{ flex: 1 }}>{t('reorderTitle')}</Txt><RowChevron />
+          </Row>
+        </Tap>
+      )}
     </View>
   )
 }
@@ -498,8 +506,11 @@ export function ItemSheet({ item, forHabit, preset }: { item?: LibItem; forHabit
   const habitUnit = store.data.habits.find((h) => h.id === forHabit)?.unit
   const [total, setTotal] = useState(item?.total ? String(item.total) : '')
   const [unit, setUnit] = useState<ItemUnit>(() => (item ? (trackOf(item) === 'none' ? '' : item.unit ?? (item.parts?.length ? 'section' : 'page')) : habitUnit ?? unitOf(preset?.kind ?? (typeIds().includes('book') ? 'book' : typeIds()[0])) ?? ''))
-  const [groups, setGroups] = useState(1)
-  const [per, setPer] = useState(10)
+  // Steps can be grouped (seasons of a series, modules of a course). Both counts are optional: what is left
+  // empty is added later on the item page, so nothing is invented for the user.
+  const [groupsPicked, setGroups] = useState<number | undefined>()
+  const [per, setPer] = useState('')
+  const [groupName, setGroupName] = useState(item?.groupName ?? '')
   const [status, setStatus] = useState<ItemStatus>(item?.status ?? preset?.status ?? (forHabit ? 'doing' : 'someday'))
   const [icon, setIcon] = useState<string | undefined>(item?.photo ? 'p:' + item.photo : item?.icon)
   const [categoryId, setCategoryId] = useState<string | undefined>(item?.categoryId)
@@ -507,7 +518,7 @@ export function ItemSheet({ item, forHabit, preset }: { item?: LibItem; forHabit
   const [ask, confirmSheet] = useConfirm()
   const [color, setColor] = useState(item?.color)
   const shown = look({ kind, icon, color, categoryId }, store.data.categories)
-  const hasParts = !!item?.parts?.length
+  const hasParts = !!item?.parts
   // A unit the user typed is kept when the type changes.
   const custom = !!unit && !UNITS.includes(unit)
 
@@ -521,6 +532,9 @@ export function ItemSheet({ item, forHabit, preset }: { item?: LibItem; forHabit
   // The unit alone decides how progress is counted. An amount already being counted stays an amount.
   const track = hasParts ? 'steps' : !unit ? 'none' : isStepUnit(unit) && !item?.total && !habitUnit ? 'steps' : 'amount'
   const finalTitle = title.trim() || hostOf(url)
+  const groups = groupsPicked ?? (kind === 'series' ? 1 : 0)
+  const grouped = groups > 0 || !!item?.parts?.some((x) => x.children)
+  const naming = { kind, groupName: groupName.trim() || undefined }
 
   const save = () => {
     if (!finalTitle) return
@@ -530,13 +544,14 @@ export function ItemSheet({ item, forHabit, preset }: { item?: LibItem; forHabit
     let it: Partial<LibItem> & Pick<LibItem, 'title'>
     if (track === 'amount') it = { ...base, total: Number(total) > 0 ? Math.round(Number(total)) : undefined, unit: unit.trim(), parts: undefined }
     else if (track === 'steps') {
-      if (hasParts) it = { ...base, total: undefined, unit }
+      if (hasParts) it = { ...base, total: undefined, unit, groupName: naming.groupName }
       else {
-        const nested = kind === 'series' && groups > 1
-        const parts: Part[] = nested
-          ? Array.from({ length: groups }, (_, s) => ({ id: uid(), title: t('libSeason', { n: s + 1 }), children: Array.from({ length: per }, (_, e) => ({ id: uid(), title: t('libEpisode', { n: e + 1 }) })) }))
-          : Array.from({ length: per }, (_, e) => ({ id: uid(), title: t(unit === 'episode' ? 'libEpisode' : 'libStepN', { n: e + 1 }) }))
-        it = { ...base, parts, total: undefined, unit }
+        const count = Math.max(0, Math.min(500, Math.round(Number(per)) || 0))
+        const steps = () => Array.from({ length: count }, (_, e) => ({ id: uid(), title: stepTitle(unit, e + 1) }))
+        const parts: Part[] = groups > 0
+          ? Array.from({ length: groups }, (_, s) => ({ id: uid(), title: groupTitle(naming, s + 1), children: steps() }))
+          : steps()
+        it = { ...base, parts, total: undefined, unit, groupName: naming.groupName }
       }
     } else it = { ...base, total: undefined, parts: undefined, unit: undefined }
     const id = store.upsertItem(it)
@@ -586,12 +601,28 @@ export function ItemSheet({ item, forHabit, preset }: { item?: LibItem; forHabit
               <Hint>{t('libUnitHint')}</Hint>
             </View>
           )}
-          {track === 'steps' && (hasParts ? <Hint>{t('libStepsOnPage')}</Hint> : (
+          {track === 'steps' && (
             <View style={{ gap: 10, marginTop: 10 }}>
-              {kind === 'series' && <Row style={{ justifyContent: 'space-between' }}><Txt>{t('libSeasons')}</Txt><Stepper value={groups} min={1} max={30} onChange={setGroups} /></Row>}
-              <Row style={{ justifyContent: 'space-between' }}><Txt>{t(kind === 'series' ? 'libEps' : 'libStepsCount')}</Txt><Stepper value={per} min={1} max={200} onChange={setPer} /></Row>
+              {hasParts
+                ? <Hint>{t('libStepsOnPage')}</Hint>
+                : (
+                  <>
+                    <Row style={{ justifyContent: 'space-between' }}><Txt>{t(kind === 'series' ? 'libSeasons' : 'libGroups')}</Txt><Stepper value={groups} min={0} max={30} onChange={setGroups} /></Row>
+                    <Row style={{ justifyContent: 'space-between' }}>
+                      <Txt style={{ flex: 1 }}>{groups > 0 ? t(kind === 'series' ? 'libEps' : 'libPerGroup') : t(kind === 'series' ? 'libEpsTotal' : 'libStepsCount')}</Txt>
+                      <Field inSheet keyboardType="number-pad" value={per} onChangeText={(v) => setPer(v.replace(/\D/g, '').slice(0, 3))} placeholder="—" style={{ width: 84, textAlign: 'center', paddingVertical: 8 }} />
+                    </Row>
+                    <Hint>{t('libCountLater')}</Hint>
+                  </>
+                )}
+              {grouped && (
+                <View>
+                  <Label>{t('libGroupName')}</Label>
+                  <Field inSheet value={groupName} onChangeText={setGroupName} placeholder={groupWord({ kind, groupName: undefined })} />
+                </View>
+              )}
             </View>
-          ))}
+          )}
           </View>
         </PickRow>
         {(!editing || item?.status === 'someday') && (
@@ -643,8 +674,8 @@ export function LogSheet({ itemId }: { itemId: string }) {
   const lk = look(item, store.data.categories)
   const unit = item.unit ?? 'page'
   const n = Number(val) || 0
-  const stepped = !!item.parts?.length
-  const steps = (item.parts ?? []).flatMap((x) => (x.children?.length ? x.children.map((k) => ({ ...k, group: x.title })) : [{ ...x, group: '' }]))
+  const stepped = !!item.parts
+  const steps = (item.parts ?? []).flatMap((x) => (x.children ? x.children.map((k) => ({ ...k, group: x.title })) : [{ ...x, group: '' }]))
   const remaining = item.total !== undefined ? Math.max(0, item.total - p.done) : undefined
   const after = mode === 'add' ? p.done + n : n
   const afterPct = item.total ? Math.min(1, after / item.total) : null
@@ -914,7 +945,7 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
   const isLinked = (i: LibItem) => !!i.habitIds?.includes(habitId)
   const [apart, setApart] = useState<string | null>(null)
   // Everything linked to the habit is listed, whatever its type; unlinked ones only when they share the unit.
-  const advances = (i: LibItem) => !i.parts?.length && (i.unit ? i.unit === habit?.unit : isLinked(i) || unitOf(i.kind) === habit?.unit)
+  const advances = (i: LibItem) => !i.parts && (i.unit ? i.unit === habit?.unit : isLinked(i) || unitOf(i.kind) === habit?.unit)
   const content = data.items.filter((i) => i.status !== 'done' && (isLinked(i) || advances(i))).sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)))
   const linked = content.filter((i) => isLinked(i) && advances(i))
   const last = [...data.progress].sort((a, b) => b.at - a.at).find((l) => linked.some((i) => i.id === l.itemId))
@@ -971,6 +1002,79 @@ export function HabitLogSheet({ habitId, date }: { habitId: string; date: string
       {apart && <Sheet onGone={() => setApart(null)}><LogSheet itemId={apart} /></Sheet>}
       <Btn style={{ marginTop: 16 }} label={target ? t('saveTo', { name: target.title }) : t('libSave')} disabled={n <= 0} onPress={save} />
       {have > 0 && <Btn kind="ghostDanger" label={t('clearDay')} onPress={() => { store.addCount(habitId, date, -have); close() }} />}
+    </View>
+  )
+}
+
+/** Adds several steps to a group, or, with `groups`, several groups (seasons) to an item, numbered after the existing ones. */
+export function AddPartsSheet({ itemId, groupId, groups }: { itemId: string; groupId?: string; groups?: boolean }) {
+  useFullSheet()
+  const store = useStore()
+  const close = useCloseSheet()
+  const item = store.data.items.find((x) => x.id === itemId)
+  const [n, setN] = useState('1')
+  if (!item) return null
+  const count = Math.max(0, Math.min(200, Math.round(Number(n)) || 0))
+  const make = (have: number, group: boolean): Part[] => Array.from({ length: count }, (_, i) => (
+    group ? { id: uid(), title: groupTitle(item, have + i + 1), children: [] } : { id: uid(), title: stepTitle(item.unit, have + i + 1) }
+  ))
+  const save = () => {
+    if (!count) return
+    const list = item.parts ?? []
+    store.setParts(itemId, groupId
+      ? list.map((x) => (x.id === groupId ? { ...x, children: [...(x.children ?? []), ...make(x.children?.length ?? 0, false)] } : x))
+      : [...list, ...make(list.length, !!groups)])
+    haptic('done')
+    close()
+  }
+  return (
+    <View>
+      <SheetHead title={groups ? t('libAddGroup', { what: groupWord(item) }) : t('libAddSteps')} />
+      <Label>{t('libHowMany')}</Label>
+      <Field inSheet autoFocus keyboardType="number-pad" value={n} onChangeText={(v) => setN(v.replace(/\D/g, '').slice(0, 3))} onSubmitEditing={save} />
+      <Btn style={{ marginTop: 16 }} label={t('add')} disabled={!count} onPress={save} />
+    </View>
+  )
+}
+
+const latinDigits = (s: string) => s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\D/g, '')
+
+/** Jump the calendar to a year and month by typing the year and tapping the month, or to an exact day. */
+export function CalendarJumpSheet({ date, cal, onGo }: { date: string; cal: CalendarMode; onGo: (key: string, select: boolean) => void }) {
+  useFullSheet()
+  const close = useCloseSheet()
+  const { c } = useTheme()
+  const now = yearMonth(today(), cal)
+  const shown = yearMonth(fromKey(date), cal)
+  const [yText, setYText] = useState(String(shown.y))
+  const typed = Number(latinDigits(yText))
+  // A half-typed year keeps the last good one so the grid below never jumps around.
+  const y = typed >= now.y - 50 && typed <= now.y + 50 ? typed : shown.y
+  const step = (n: number) => setYText(String(Math.min(now.y + 50, Math.max(now.y - 50, y + n))))
+  const go = (key: string, select: boolean) => { onGo(key, select); close() }
+  return (
+    <View>
+      <SheetHead title={t('calJump')} />
+      <Label>{t('calYear')}</Label>
+      <Row gap={10}>
+        <Tap accessibilityLabel="-" onPress={() => { haptic('select'); step(-1) }} style={{ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.card, overflow: 'hidden' }}><Minus size={18} color={c.ink2} /></Tap>
+        <Field inSheet keyboardType="number-pad" value={num(yText)} onChangeText={(v) => setYText(latinDigits(v).slice(0, 4))} style={{ flex: 1, textAlign: 'center', fontSize: 18 }} />
+        <Tap accessibilityLabel="+" onPress={() => { haptic('select'); step(1) }} style={{ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.card, overflow: 'hidden' }}><Plus size={18} color={c.ink2} /></Tap>
+      </Row>
+      <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 14 }}>
+        {monthNames(cal).map((name, i) => {
+          const on = y === shown.y && i + 1 === shown.m
+          const current = y === now.y && i + 1 === now.m
+          return (
+            <Tap key={name} onPress={() => { haptic('select'); go(toKey(monthStart(y, i + 1, cal)), false) }}
+              style={{ width: '31%', flexGrow: 1, paddingVertical: 12, borderRadius: 12, alignItems: 'center', backgroundColor: on ? c.accent : c.card, borderWidth: current && !on ? 1.5 : 0, borderColor: c.accent, overflow: 'hidden' }}>
+              <Txt w={on ? 700 : 500} color={on ? c.onAccent : c.ink} style={{ textAlign: 'center' }}>{name}</Txt>
+            </Tap>
+          )
+        })}
+      </Row>
+      <Label>{t('calPickDay')}</Label>
+      <DatePicker key={`${y}-${shown.m}`} value={date} showMonth={toKey(monthStart(y, shown.m, cal))} cal={cal} onChange={(k) => go(k, true)} />
     </View>
   )
 }

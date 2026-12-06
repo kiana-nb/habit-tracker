@@ -188,7 +188,9 @@ export interface LibItem {
   /** Progress target for items tracked by amount (pages, minutes…). */
   total?: number
   unit?: ItemUnit
-  /** Items tracked by steps (episodes, sections) use this instead of a total. */
+  /** The word for one group of steps ("Season", "Module"…); unset means Season for a series, else Part. */
+  groupName?: string
+  /** Items tracked by steps (episodes, sections) use this instead of a total. An empty list is still step tracking. */
   parts?: Part[]
   /** Habits that go with this item: finishing one offers to log progress here. */
   habitIds?: string[]

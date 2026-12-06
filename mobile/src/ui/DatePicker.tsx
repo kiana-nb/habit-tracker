@@ -9,11 +9,13 @@ import { Chip, Row, Tap, Txt } from './kit'
 import { useTheme } from './theme'
 
 /** Month grid that follows the calendar setting (Jalali, Gregorian or both). */
-export function DatePicker({ value, onChange, cal, minDate, maxDate, marks }: {
+export function DatePicker({ value, onChange, cal, minDate, maxDate, marks, showMonth }: {
   value: string; onChange: (key: string) => void; cal: CalendarMode; minDate?: string; maxDate?: string; marks?: Set<string>
+  /** A date key in the month to show first, when it is not the selected day's month. */
+  showMonth?: string
 }) {
   const { c } = useTheme()
-  const [anchor, setAnchor] = useState(() => fromKey(value))
+  const [anchor, setAnchor] = useState(() => fromKey(showMonth ?? value))
   const days = useMemo(() => monthDays(anchor, cal), [anchor, cal])
   const lead = satIndex(days[0])
   const tKey = toKey(today())

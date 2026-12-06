@@ -99,6 +99,9 @@ the UI: a book, course, trip…) is a specific thing that can be finished.
   user can add types; both live in `settings.types`. No unit means the item is only ticked off. Read type
   data through `kindLabel`, `spriteOf`, `colorOf`, `unitOf` and `trackFor`, never from a fixed table.
 - Course steps can carry a note (`Part.note`) about what was learned, offered when a step is ticked.
+- Step tracking means `LibItem.parts` exists, even as an empty list. A `Part` with `children` is a group (a season,
+  a module), possibly with no children yet; only parts without `children` are counted as steps (`leaves`).
+  `groupName` names the groups, and `AddPartsSheet` adds several steps or groups at once.
 - Items in progress show under their habit on Today; the separate section lists only unlinked ones.
 
 ## Profile and photos
