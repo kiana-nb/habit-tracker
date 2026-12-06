@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode, Children, useRef, type ComponentRef } from 'react'
 import {
-  Animated, I18nManager, Image, Pressable, StyleSheet, Text, TextInput, View,
+  Animated, I18nManager, Platform, Image, Pressable, StyleSheet, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
@@ -32,7 +32,7 @@ const FA_FONT: Record<W, string> = { 400: 'Vazirmatn_400Regular', 500: 'Vazirmat
  * edge once the app is RTL) and 'right' as its end, so 'right' is only needed when the language and the
  * native direction disagree. Every text and input uses this, never a hand-written left/right.
  */
-export const startAlign = (): 'left' | 'right' => (isRtl() === I18nManager.isRTL ? 'left' : 'right')
+export const startAlign = (): 'left' | 'right' => (Platform.OS === 'web' ? (isRtl() ? 'right' : 'left') : isRtl() === I18nManager.isRTL ? 'left' : 'right')
 
 /** Text in Vazirmatn for Persian and the system font for English, weights up to 700. */
 export function Txt({ w = 400, size = 15, color, style, ...rest }: TextProps & { w?: W; size?: number; color?: string }) {

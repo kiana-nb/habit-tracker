@@ -1,10 +1,8 @@
 import { Alert } from 'react-native'
-import { Directory, File, Paths } from 'expo-file-system'
 import { t } from './i18n'
-import { uid } from './store'
 
 /**
- * Lets the user choose a photo and keeps a private copy of it; returns its URI, or null.
+ * Lets the user choose a photo; returns it as a small data URI (so it travels with the account to every device), or null.
  * The picker is a native module, so an older app build is told to update instead of crashing.
  */
 export async function pickPhoto(aspect: [number, number]): Promise<string | null> {
@@ -15,11 +13,8 @@ export async function pickPhoto(aspect: [number, number]): Promise<string | null
     Alert.alert(t('photoNeedsUpdate'))
     return null
   }
-  const res = await picker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect, quality: 0.7 })
-  if (res.canceled || !res.assets.length) return null
-  const dir = new Directory(Paths.document, 'photos')
-  if (!dir.exists) dir.create()
-  const copy = new File(dir, `${uid()}.jpg`)
-  await new File(res.assets[0].uri).copy(copy)
-  return copy.uri
+  const res = await picker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect, quality: 0.5, base64: true })
+  const img = res.canceled ? undefined : res.assets[0]
+  if (!img?.base64) return null
+  return `data:image/jpeg;base64,${img.base64}`
 }
