@@ -7,6 +7,9 @@ create table if not exists public.user_data (
 
 alter table public.user_data enable row level security;
 
+-- New projects do not give signed-in users access to new tables by themselves; the policies below then narrow it to their own row.
+grant select, insert, update, delete on public.user_data to authenticated;
+
 -- Each user can read and write only their own row.
 create policy "own row: select" on public.user_data for select using (auth.uid() = user_id);
 create policy "own row: insert" on public.user_data for insert with check (auth.uid() = user_id);
