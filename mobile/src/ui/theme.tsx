@@ -38,10 +38,14 @@ export const R = 12
 
 const Ctx = createContext<{ c: Colors; dark: boolean }>({ c: light, dark: false })
 
+/** The main colour in use, for places that colour things outside a component (a custom type's default tile). */
+export let currentAccent = '#6f8f64'
+
 export function ThemeProvider({ theme, accent, children }: { theme: Theme; accent?: AccentName; children: ReactNode }) {
   const sys = useColorScheme()
   const isDark = theme === 'dark' || (theme === 'system' && sys === 'dark')
   const c = { ...(isDark ? dark : light), ...(isDark && accent === 'mono' ? monoDark : null), ...ACCENTS[accent ?? 'sage'][isDark ? 1 : 0] }
+  currentAccent = c.accent
   return <Ctx.Provider value={{ c, dark: isDark }}>{children}</Ctx.Provider>
 }
 

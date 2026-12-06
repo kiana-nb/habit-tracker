@@ -6,7 +6,7 @@ import type { AppData, Category, ItemKind, ItemStatus, ItemUnit, LibItem, Progre
 import { KINDS, progressOf, savedType, unitLabel, type Progress, type Track } from '../lib/library'
 import { num, t, type TKey } from '../lib/i18n'
 import { HabitIcon, Row, Tile, Txt } from './kit'
-import { useTheme } from './theme'
+import { currentAccent, useTheme } from './theme'
 
 export type { Track }
 
@@ -36,7 +36,7 @@ export function amountText(item: LibItem, p: Progress) {
 export function look(item: Pick<LibItem, 'kind' | 'icon' | 'photo' | 'color' | 'categoryId'>, cats: Category[] = []) {
   const cat = cats.find((c) => c.id === item.categoryId)
   // `photo` is how earlier builds stored an item's picture.
-  return { icon: item.photo ? 'p:' + item.photo : item.icon ?? spriteOf(item.kind), color: item.color ?? cat?.color ?? colorOf(item.kind) }
+  return { icon: item.photo ? 'p:' + item.photo : item.icon ?? spriteOf(item.kind), color: item.color ?? cat?.color ?? (KIND_COLOR[item.kind] ?? currentAccent) }
 }
 
 export function ItemTile({ item, cats, size = 44 }: { item: Pick<LibItem, 'kind' | 'icon' | 'photo' | 'color' | 'categoryId'>; cats: Category[]; size?: number }) {

@@ -228,6 +228,7 @@ export const HABIT_LINE: Record<string, LucideIcon> = {
 }
 
 export function HabitIcon({ icon, size = 22, color }: { icon: string; size?: number; color?: string }) {
+  const { c } = useTheme()
   // A picture of the user's own, stored like any other icon.
   if (icon.startsWith('p:')) {
     const s = Math.round(size * 1.9)
@@ -240,7 +241,7 @@ export function HabitIcon({ icon, size = 22, color }: { icon: string; size?: num
   }
   if (icon.startsWith('i:')) {
     const Cmp = HABIT_LINE[icon.slice(2)] ?? Leaf
-    return <Cmp size={size} strokeWidth={1.8} color={color} />
+    return <Cmp size={size} strokeWidth={1.8} color={color ?? c.accent} />
   }
   return <Text style={{ fontSize: size * 0.9, lineHeight: size * 1.2 }}>{icon}</Text>
 }
