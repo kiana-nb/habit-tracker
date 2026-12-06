@@ -14,6 +14,8 @@ import { useOpenSheet } from '../../ui/Sheet'
 import { getUi } from '../../ui/uiState'
 import { AddChooser, ReminderSheet } from '../../sheets'
 
+const BAR = 50
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function TabBar({ state, navigateToTab }: any) {
   const store = useStore()
@@ -40,28 +42,30 @@ function TabBar({ state, navigateToTab }: any) {
   const items: (Route | 'add')[] = ['index', pinned[0], 'add', pinned[1], 'more']
   if (typing) return null
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderTopWidth: 0.5, borderColor: c.line, paddingBottom: insets.bottom, paddingTop: 6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderTopWidth: 0.5, borderColor: c.line, paddingBottom: insets.bottom }}>
       {items.map((id) => {
         if (id === 'add')
           return (
-            <View key="add" style={{ flex: 1, alignItems: 'center' }}>
-              <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.accent, overflow: 'hidden' }}>
-                <Tap onPress={onAdd} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                  <Plus size={26} color={c.onAccent} />
-                </Tap>
+            // Same weight as the other tabs: adding is occasional, checking things off is the daily job.
+            <Tap key="add" accessibilityLabel={t('add')} onPress={onAdd} style={{ flex: 1, height: BAR, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 30, height: 30, borderRadius: 9, borderWidth: 1.8, borderColor: c.ink2, alignItems: 'center', justifyContent: 'center' }}>
+                <Plus size={18} color={c.ink2} strokeWidth={2.2} />
               </View>
-            </View>
+            </Tap>
           )
         const { I, k } = META[id]
         // More stays lit while one of its tabs is open.
         const on = current === id || (id === 'more' && current !== 'index' && !pinned.includes(current))
         const col = on ? c.accentInk : c.muted
         return (
-          <Tap key={id} onPress={() => go(id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 6, gap: 3 }}>
-            {id === 'more'
-              ? <View style={{ height: 22, justifyContent: 'center', alignItems: 'center' }}><Avatar value={avatar} size={28} icon={32} /></View>
-              : <I size={22} color={col} strokeWidth={on ? 2.2 : 1.8} />}
-            <Txt size={10} w={on ? 700 : 500} color={col} numberOfLines={1} style={{ textAlign: 'center' }}>{t(k)}</Txt>
+          <Tap key={id} accessibilityLabel={t(k)} accessibilityState={{ selected: on }} onPress={() => go(id)} style={{ flex: 1, height: BAR, alignItems: 'center', justifyContent: 'center' }}>
+            {/* The active tab is filled and names itself; the others are bare line icons. */}
+            <View style={{ alignItems: 'center', gap: 2, marginTop: on ? -2 : 0 }}>
+              {id === 'more'
+                ? <View style={{ padding: 1.5, borderRadius: 18, borderWidth: on ? 1.8 : 0, borderColor: c.accentInk }}><Avatar value={avatar} size={26} icon={30} /></View>
+                : <I size={25} color={col} strokeWidth={on ? 2.1 : 1.7} fill={on ? c.accentSoft : 'none'} />}
+              {on && <Txt size={10} w={700} color={col} numberOfLines={1} style={{ textAlign: 'center' }}>{t(k)}</Txt>}
+            </View>
           </Tap>
         )
       })}

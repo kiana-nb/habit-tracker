@@ -145,3 +145,8 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
 
 - Habits (`time`, `duration`) and tasks (`time`, `duration`) can have a start and a length in minutes; the end is derived (`lib/slot.ts`). Edit them with `TimeFields` in `sheets.tsx`: changing the end sets the duration.
 - The calendar has Month, Week, 3 days and Day. The last three share `ui/TimeGrid.tsx`: an hour axis, an all-day strip for entries without a time, side-by-side blocks for overlaps, and a long press on an empty spot adds something at that time.
+
+## Tab bar
+
+- Icons only: the active tab is drawn filled and shows its name below; the others are bare line icons. Every tab keeps an accessibility label.
+- Add is a quiet outlined plus the same weight as the other tabs, not a raised button: checking things off is the daily job, adding is occasional.
