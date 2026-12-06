@@ -127,7 +127,7 @@ export default function Today() {
       <SwipeRow key={h.id} name={h.name} onEdit={() => open(HabitSheet, { habit: h })} onDelete={() => store.deleteHabit(h.id)}>
       <View style={{ backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: active ? c.accent : c.line, marginBottom: 8, overflow: 'hidden', elevation: active ? 6 : 0 }}>
         <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center' }}>
-        <Tap onPress={() => openHabit(h.id)} onLongPress={drag} delayLongPress={350} style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, opacity: due ? 1 : 0.55 }}>
+        <Tap needsOffscreenAlphaCompositing onPress={() => openHabit(h.id)} onLongPress={drag} delayLongPress={350} style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, opacity: due ? 1 : 0.55 }}>
           <Badge habit={h} size={42} />
           <View style={{ flex: 1 }}>
             <FadeText bg={c.card} w={600} size={15.5}>{h.name}</FadeText>
@@ -184,7 +184,7 @@ export default function Today() {
   const tile = (h: Habit) => {
     const n = data.checkIns[h.id]?.[tKey] ?? 0
     return (
-      <View key={h.id} style={{ width: '48.5%', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: c.line, padding: 12, marginBottom: 10, opacity: isDue(h, tday) ? 1 : 0.6 }}>
+      <View key={h.id} needsOffscreenAlphaCompositing style={{ width: '48.5%', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: c.line, padding: 12, marginBottom: 10, opacity: isDue(h, tday) ? 1 : 0.6 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Badge habit={h} size={40} />
           <DayCell habit={h} date={tday} count={n} isToday onTap={() => tap(h, tday)} />

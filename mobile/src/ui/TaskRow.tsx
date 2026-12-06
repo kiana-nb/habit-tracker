@@ -22,7 +22,7 @@ export function TaskRow({ r, day, label, categories, linked, onToggle, onEdit }:
   return (
     <SwipeRow key={r.id} name={r.title} onEdit={onEdit} onDelete={() => store.deleteReminder(r.id)}>
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 16, borderWidth: 0.5, borderColor: c.line, marginBottom: 8, overflow: 'hidden' }}>
-      <Tap onPress={onEdit} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, opacity: done ? 0.55 : 1 }}>
+      <Tap needsOffscreenAlphaCompositing onPress={onEdit} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, opacity: done ? 0.55 : 1 }}>
         <Tile color={color} size={40} icon={r.icon ? <HabitIcon icon={r.icon} size={19} color={color} /> : <ListTodo size={18} color={color} />} />
         <View style={{ flex: 1 }}>
           <FadeText bg={c.card} w={600} style={done ? { textDecorationLine: 'line-through' } : undefined}>{r.title}</FadeText>
