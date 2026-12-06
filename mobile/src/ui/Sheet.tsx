@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { BackHandler, Dimensions, View } from 'react-native'
+import { BackHandler, Dimensions, View, useWindowDimensions } from 'react-native'
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, type BottomSheetBackdropProps } from '@gorhom/bottom-sheet'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import { SheetTheme, useTheme } from './theme'
 import { EdgeCtx, FullCtx, Tap, Txt, useFullSheet } from './kit'
+import { useDesktop } from './useDesktop'
 
 /** Closes the sheet this component is rendered in (with its slide-down animation). */
 const CloseCtx = createContext<() => void>(() => {})
@@ -22,6 +23,8 @@ export function Sheet({ onGone, children }: { onGone: () => void; children: Reac
   const { c, dark } = useTheme()
   const insets = useSafeAreaInsets()
   const [full, setFull] = useState(false)
+  const desktop = useDesktop()
+  const { width } = useWindowDimensions()
   useEffect(() => { ref.current?.present() }, [])
   const close = useCallback(() => ref.current?.dismiss(), [])
   useEffect(() => {
@@ -34,6 +37,8 @@ export function Sheet({ onGone, children }: { onGone: () => void; children: Reac
     <BottomSheetModal ref={ref} stackBehavior="push" onDismiss={onGone} backdropComponent={backdrop} enableDynamicSizing={!full} snapPoints={full ? ['100%'] : undefined}
       topInset={insets.top + 8} maxDynamicContentSize={Dimensions.get('window').height - insets.top - 8} keyboardBehavior="interactive" keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustPan"
+      // On a wide window the sheet is a centred panel, not a strip across the screen.
+      style={desktop ? { marginHorizontal: (width - 620) / 2 } : undefined}
       // The sheet only takes vertical drags, so sideways swipes (icon groups) reach the content.
       activeOffsetY={[-10, 10]} failOffsetX={[-15, 15]} backgroundStyle={{ backgroundColor: dark ? c.card : c.bg, borderRadius: 14 }}
       handleIndicatorStyle={{ backgroundColor: c.faint, width: 36, height: 5 }}>

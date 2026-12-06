@@ -19,6 +19,8 @@ import { AuthProvider, useAuth } from '../lib/auth'
 import { SyncProvider } from '../lib/sync'
 import { AccountPanel } from '../ui/AccountPanel'
 import { Txt } from '../ui/kit'
+import { Sidebar } from '../ui/Sidebar'
+import { useDesktop } from '../ui/useDesktop'
 
 /** On the web the app opens on the account page until someone signs in or chooses to go on without one. */
 function AuthGate({ onGuest }: { onGuest: () => void }) {
@@ -49,6 +51,7 @@ function Chrome() {
   const [guest, setGuest] = useState(false)
   useEffect(() => { void SystemUI.setBackgroundColorAsync(c.bg) }, [c.bg])
   const onWeb = Platform.OS === 'web'
+  const desktop = useDesktop()
   if (onWeb && auth.configured && auth.loading) return null
   if (onWeb && auth.configured && !auth.session && !guest) return <AuthGate onGuest={() => setGuest(true)} />
   return (
@@ -61,9 +64,14 @@ function Chrome() {
         <SheetHost>
           {/* Shrinks the screens above the keyboard; the scroll view then keeps the focused field in sight. */}
           <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
-            {/* Wide screens get a centred column rather than a stretched phone layout. */}
-            <View style={{ flex: 1, width: '100%', maxWidth: onWeb ? 760 : undefined, alignSelf: 'center' }}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'ios_from_right' }} />
+            {/* A wide browser window gets a side navigation and a roomy content column; a narrow one keeps the phone layout. */}
+            <View style={{ flex: 1, flexDirection: 'row' }}>
+              {desktop && <Sidebar />}
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <View style={{ flex: 1, width: '100%', maxWidth: desktop ? 1040 : onWeb ? 760 : undefined }}>
+                  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: desktop ? 'none' : 'ios_from_right' }} />
+                </View>
+              </View>
             </View>
           </KeyboardAvoidingView>
         </SheetHost>

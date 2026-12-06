@@ -13,6 +13,7 @@ import { Avatar } from '../../ui/Avatar'
 import { useOpenSheet } from '../../ui/Sheet'
 import { getUi } from '../../ui/uiState'
 import { AddChooser, ReminderSheet } from '../../sheets'
+import { useDesktop } from '../../ui/useDesktop'
 
 const BAR = 50
 
@@ -73,8 +74,10 @@ function TabBar({ state, navigateToTab }: any) {
 
 export default function TabsLayout() {
   const { c } = useTheme()
+  const desktop = useDesktop()
   return (
-    <Tabs backBehavior="firstRoute" tabBar={(p) => <TabBar {...p} />}
+    // The desktop sidebar replaces the bottom bar.
+    <Tabs backBehavior="firstRoute" tabBar={(p) => (desktop ? null : <TabBar {...p} />)}
       screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: c.bg } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="calendar" />
