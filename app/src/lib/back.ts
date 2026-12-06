@@ -44,6 +44,13 @@ if (typeof window !== 'undefined') {
   })
 }
 
+/** Closes the newest open layer through history. Returns false when nothing is open. */
+export function backOne() {
+  if (!stack.some((l) => l.pushed)) return false
+  history.back()
+  return true
+}
+
 export function useBackClose(open: boolean, close: () => void) {
   const latest = useRef(close)
   latest.current = close
