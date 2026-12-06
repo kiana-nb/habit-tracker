@@ -1,4 +1,4 @@
-import { KeyboardAvoidingView } from 'react-native'
+import { KeyboardAvoidingView, View } from 'react-native'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import * as SystemUI from 'expo-system-ui'
 import { useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from '@expo-google-fonts/vazirmatn'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { applyDirection } from '../lib/direction'
 import type { AppData } from '../lib/types'
@@ -26,9 +26,13 @@ function Themed({ children }: { children: ReactNode }) {
 
 function Chrome() {
   const { c, dark } = useTheme()
+  const insets = useSafeAreaInsets()
   useEffect(() => { void SystemUI.setBackgroundColorAsync(c.bg) }, [c.bg])
   return (
-    <>
+    // The app stops above the system navigation bar, which just shows the page colour behind it.
+    // Screens then see no bottom inset, so nothing pads for it twice.
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingBottom: insets.bottom }}>
+    <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <BottomSheetModalProvider>
         <SheetHost>
@@ -38,7 +42,8 @@ function Chrome() {
           </KeyboardAvoidingView>
         </SheetHost>
       </BottomSheetModalProvider>
-    </>
+    </SafeAreaInsetsContext.Provider>
+    </View>
   )
 }
 
