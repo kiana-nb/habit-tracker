@@ -8,7 +8,7 @@ const light = {
   faint: '#c4c4c7', line: 'rgba(60,60,67,0.10)', line2: 'rgba(60,60,67,0.18)', track: '#e5e5ea', accent: '#6f8f64', accentInk: '#4f6e46',
   accentSoft: '#e4eee0', onAccent: '#ffffff', danger: '#ff3b30', dangerSoft: '#ffe9e7', warm: '#e07800', scrim: 'rgba(0,0,0,0.3)', knob: '#ffffff',
 }
-// Near-black sage page with clearly lifted cards; off-white text avoids the glare of pure white.
+// Sage-tinted dark base; the theme overrides it with neutral greys (monoDark) so the main colour never tints the page.
 const dark: typeof light = {
   bg: '#0e100e', card: '#232824', surface: '#30362f', surface2: '#3d453d', ink: '#f2f4f0', ink2: '#dee2db', muted: '#adb5ac',
   faint: '#737b73', line: 'rgba(231,234,229,0.13)', line2: 'rgba(231,234,229,0.26)', track: '#3a413a', accent: '#a6c796', accentInk: '#bcd3b0',
@@ -29,7 +29,7 @@ export const ACCENTS: Record<AccentName, [Tint, Tint]> = {
   // No colour at all: the controls are drawn in the ink itself.
   mono: [tint('#1c1c1e', '#1c1c1e', '#e5e5ea'), tint('#ebebf0', '#ebebf0', '#3a3a3c', '#1c1c1e')],
 }
-// Monochrome also drops the green cast of the dark page, and darkens the switch knob that sits on a white track.
+// Dark mode is always neutral grey, whatever the main colour: no green cast on the page, and a darker switch knob on the white track.
 const monoDark: Partial<Colors> = {
   bg: '#000000', card: '#1c1c1e', surface: '#2c2c2e', surface2: '#3a3a3c', ink: '#ffffff', ink2: '#e5e5ea', muted: '#98989f',
   faint: '#636366', line: 'rgba(84,84,88,0.45)', line2: 'rgba(84,84,88,0.8)', track: '#3a3a3c', knob: '#1c1c1e',
@@ -44,7 +44,7 @@ export let currentAccent = '#6f8f64'
 export function ThemeProvider({ theme, accent, children }: { theme: Theme; accent?: AccentName; children: ReactNode }) {
   const sys = useColorScheme()
   const isDark = theme === 'dark' || (theme === 'system' && sys === 'dark')
-  const c = { ...(isDark ? dark : light), ...(isDark && accent === 'mono' ? monoDark : null), ...ACCENTS[accent ?? 'sage'][isDark ? 1 : 0] }
+  const c = { ...(isDark ? dark : light), ...(isDark ? monoDark : null), ...ACCENTS[accent ?? 'sage'][isDark ? 1 : 0] }
   currentAccent = c.accent
   return <Ctx.Provider value={{ c, dark: isDark }}>{children}</Ctx.Provider>
 }
