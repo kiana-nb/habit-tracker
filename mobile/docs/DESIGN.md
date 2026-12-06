@@ -140,3 +140,8 @@ one below. Habit, category and item colours come from the muted palette `COLORS`
 ## Known gaps
 
 - The delete confirmation and the time picker use the Android system dialogs.
+
+## Time of day and calendar views
+
+- Habits (`time`, `duration`) and tasks (`time`, `duration`) can have a start and a length in minutes; the end is derived (`lib/slot.ts`). Edit them with `TimeFields` in `sheets.tsx`: changing the end sets the duration.
+- The calendar has Month, Week, 3 days and Day. The last three share `ui/TimeGrid.tsx`: an hour axis, an all-day strip for entries without a time, side-by-side blocks for overlaps, and a long press on an empty spot adds something at that time.

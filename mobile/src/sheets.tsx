@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Image, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import {
-  Bell, CalendarDays, Check, Flame, Library as LibraryIcon, ListTodo, Minus, Moon, NotebookPen, Play, Plus, Sparkles, Trash2, Trophy, X,
+  Bell, CalendarDays, Check, Clock, Flame, Library as LibraryIcon, ListTodo, Minus, Moon, NotebookPen, Play, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react-native'
 import type { CalendarMode, Category, Habit, HomeView, ItemKind, ItemStatus, ItemUnit, LibItem, Part, Priority, Reminder, ReminderRepeat, Schedule } from './lib/types'
 import { addDays, diffDays, fromKey, longDate, isParked, monthNames, monthStart, resume, scheduleLabel, shortDate, toKey, today, weekdayName, yearMonth } from './lib/date'
@@ -21,6 +21,7 @@ import { CoverImage, COVERS } from './ui/Cover'
 import { DEFAULT_AVATAR, Avatar } from './ui/Avatar'
 import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
+import { durationText, endOf, slotText, spanOf } from './lib/slot'
 import { useTheme } from './ui/theme'
 import { Bar, ItemTile, amountText, kindLabel, look, progressLabel, spriteOf, colorOf, trackOf, unitLabel } from './ui/libui'
 
@@ -70,8 +71,8 @@ function ColorRow({ value, onChange }: { value: string; onChange: (color: string
   )
 }
 
-export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forItem }: {
-  habit?: Habit; preset?: Partial<Habit>; startDate?: string; categoryId?: string; forItem?: string
+export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forItem, time: atTime }: {
+  habit?: Habit; preset?: Partial<Habit>; startDate?: string; categoryId?: string; forItem?: string; time?: string
 }) {
   useFullSheet()
   const store = useStore()
@@ -88,6 +89,9 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
   const [note, setNote] = useState(habit?.note ?? '')
   const [reminders, setReminders] = useState<string[]>(habit?.reminders ?? [])
   const [newTime, setNewTime] = useState('08:00')
+  const [slotOn, setSlotOn] = useState(!!(habit?.time ?? atTime))
+  const [slotStart, setSlotStart] = useState(habit?.time ?? atTime ?? '08:00')
+  const [slotLen, setSlotLen] = useState(habit?.duration ?? 0)
   const [categoryId, setCategoryId] = useState(habit ? habit.categoryId : defCat)
   const [linkJournal, setLinkJournal] = useState(!!habit?.linkJournal)
   const [ask, confirmSheet] = useConfirm()
@@ -115,7 +119,7 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
     const id = store.upsertHabit({ id: habit?.id, name: name.trim(), icon, color, priority, note, unit: measurable ? unit.trim() || 'page' : undefined,
       ...(parked ? { later: habit && isParked(habit) ? habit.later : toKey(today()), startOn } : habit?.later && isParked(habit) ? resume(habit) : {}),
       // A measurable habit's target is its count per day.
-      schedule: measurable ? { ...schedule, timesPerDay: Math.max(1, Math.round(Number(target)) || 1) } : schedule, reminders: remOn ? reminders : [], categoryId, linkJournal, ...(!habit && startDate ? { startDate } : {}) })
+      schedule: measurable ? { ...schedule, timesPerDay: Math.max(1, Math.round(Number(target)) || 1) } : schedule, reminders: remOn ? reminders : [], time: slotOn ? slotStart : undefined, duration: slotOn && slotLen ? slotLen : undefined, categoryId, linkJournal, ...(!habit && startDate ? { startDate } : {}) })
     if (forItem) store.toggleLink(forItem, 'habit', id, true)
     haptic('done')
     close()
@@ -184,6 +188,10 @@ export function HabitSheet({ habit, preset, startDate, categoryId: defCat, forIt
           )}
         </PickRow>
         <CategoryRow value={categoryId} onChange={setCategoryId} />
+        <PickRow label={t('timeOfDay')} value={slotOn ? slotText(slotStart, slotLen) : t('rowOff')}>
+          <SwitchRow icon={<Clock size={16} color={c.muted} />} label={t('timeOfDay')} value={slotOn} onChange={setSlotOn} />
+          {slotOn && <TimeFields start={slotStart} duration={slotLen} onChange={(a, b) => { setSlotStart(a); setSlotLen(b) }} />}
+        </PickRow>
         <PickRow label={t('reminder')} value={remOn && reminders.length ? reminders.map((r) => digits(r)).join('  ') : t('rowOff')}>
           <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('reminder')} value={remOn} onChange={setReminder} />
           {remOn && (
@@ -261,8 +269,8 @@ function PickDate({ onChange, ...p }: Parameters<typeof DatePicker>[0]) {
   return <DatePicker {...p} onChange={(k) => { onChange(k); close() }} />
 }
 
-export function ReminderSheet({ reminder, presetTitle, date: initialDate, categoryId: defCat, forItem }: {
-  reminder?: Reminder; presetTitle?: string; date?: string; categoryId?: string; forItem?: string
+export function ReminderSheet({ reminder, presetTitle, date: initialDate, categoryId: defCat, forItem, time: atTime }: {
+  reminder?: Reminder; presetTitle?: string; date?: string; categoryId?: string; forItem?: string; time?: string
 }) {
   useFullSheet()
   const store = useStore()
@@ -274,8 +282,9 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
   const nextHour = `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`
   const [title, setTitle] = useState(reminder?.title ?? presetTitle ?? '')
   const [date, setDate] = useState(reminder ? reminder.date : initialDate ? (initialDate > tKey ? initialDate : tKey) : '')
-  const [time, setTime] = useState(reminder?.time || nextHour)
-  const [timed, setTimed] = useState(!!reminder?.time)
+  const [time, setTime] = useState(reminder?.time || atTime || nextHour)
+  const [timed, setTimed] = useState(!!(reminder?.time || atTime))
+  const [len, setLen] = useState(reminder?.duration ?? 0)
   const [categoryId, setCategoryId] = useState(reminder ? reminder.categoryId : defCat)
   const [icon, setIcon] = useState(reminder?.icon)
   const [repeat, setRepeat] = useState<ReminderRepeat>(reminder?.repeat ?? 'none')
@@ -285,7 +294,7 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
 
   const save = () => {
     if (!title.trim()) return
-    const id = store.upsertReminder({ id: reminder?.id, title: title.trim(), date, time: date && timed ? time : '', categoryId, icon, repeat: date ? repeat : 'none', everyDays: date && repeat === 'everyN' ? everyDays : undefined, note })
+    const id = store.upsertReminder({ id: reminder?.id, title: title.trim(), date, time: date && timed ? time : '', duration: date && timed && len ? len : undefined, categoryId, icon, repeat: date ? repeat : 'none', everyDays: date && repeat === 'everyN' ? everyDays : undefined, note })
     if (forItem) store.toggleLink(forItem, 'task', id, true)
     haptic('done')
     close()
@@ -309,9 +318,9 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
           {!!date && <Hint>{longDate(fromKey(date), cal)}</Hint>}
         </PickRow>
         {!!date && (
-          <PickRow label={t('remindAt')} value={timed ? digits(time) : t('rowOff')}>
+          <PickRow label={t('remindAt')} value={timed ? slotText(time, len) : t('rowOff')}>
             <SwitchRow icon={<Bell size={16} color={c.muted} />} label={t('remindAt')} value={timed} onChange={setTimed} />
-            {timed && <View style={{ marginTop: 10, flexDirection: 'row' }}><TimeChip value={time} onChange={setTime} /></View>}
+            {timed && <TimeFields start={time} duration={len} onChange={(a, b) => { setTime(a); setLen(b) }} />}
           </PickRow>
         )}
         {!!date && (
@@ -348,7 +357,7 @@ export function ReminderSheet({ reminder, presetTitle, date: initialDate, catego
 /* ---------------------------------------------------------- add chooser */
 
 /** Asks what to add for a day: a habit, a task, a library item or the journal. */
-export function AddChooser({ date, categoryId }: { date: string; categoryId?: string }) {
+export function AddChooser({ date, categoryId, time }: { date: string; categoryId?: string; time?: string }) {
   const store = useStore()
   const close = useCloseSheet()
   const { c } = useTheme()
@@ -360,8 +369,8 @@ export function AddChooser({ date, categoryId }: { date: string; categoryId?: st
       <View style={{ flex: 1 }}><Txt w={700}>{title}</Txt><Txt size={12.5} color={c.muted}>{hint}</Txt></View>
     </Tap>
   )
-  if (pick === 'habit') return <HabitSheet startDate={date} categoryId={categoryId} />
-  if (pick === 'task') return <ReminderSheet date={date} categoryId={categoryId} />
+  if (pick === 'habit') return <HabitSheet startDate={date} categoryId={categoryId} time={time} />
+  if (pick === 'task') return <ReminderSheet date={date} categoryId={categoryId} time={time} />
   if (pick === 'library') return <ItemSheet />
   return (
     <View style={{ gap: 9 }}>
@@ -801,6 +810,30 @@ export function HabitItemsSheet({ habitId }: { habitId: string }) {
         </PickRow>
       </Group>
       {!!habit?.unit && <Hint>{t('sameUnitHint', { u: unitLabel(habit.unit) })}</Hint>}
+    </View>
+  )
+}
+
+/* ------------------------------------------------------------ time of day */
+
+const DURATIONS = [15, 30, 45, 60, 90, 120]
+
+/** Start, end and duration of something that happens at a time of day; changing one keeps the others consistent. */
+export function TimeFields({ start, duration, onChange }: { start: string; duration: number; onChange: (start: string, duration: number) => void }) {
+  const { c } = useTheme()
+  return (
+    <View style={{ marginTop: 10, gap: 12 }}>
+      <Row gap={8} style={{ flexWrap: 'wrap' }}>
+        <Txt color={c.muted}>{t('timeStart')}</Txt>
+        <TimeChip value={start} onChange={(v) => onChange(v, duration)} />
+        <Txt color={c.muted}>{t('timeEnd')}</Txt>
+        <TimeChip value={endOf(start, duration)} onChange={(v) => onChange(start, spanOf(start, v))} />
+      </Row>
+      <Chips scroll>
+        <Chip label={t('timeNoDuration')} on={!duration} onPress={() => onChange(start, 0)} />
+        {DURATIONS.map((m) => <Chip key={m} label={durationText(m)} on={duration === m} onPress={() => onChange(start, m)} />)}
+        {!!duration && !DURATIONS.includes(duration) && <Chip on label={durationText(duration)} />}
+      </Chips>
     </View>
   )
 }

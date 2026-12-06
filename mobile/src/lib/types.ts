@@ -27,6 +27,10 @@ export interface Habit {
   note: string
   /** Reminder times as HH:mm. */
   reminders: string[]
+  /** When in the day the habit happens (HH:mm); unset means any time. */
+  time?: string
+  /** How long it takes, in minutes. */
+  duration?: number
   createdAt: number
   /** Manual position in the list (set by long-press drag). */
   order?: number
@@ -124,6 +128,8 @@ export interface Reminder {
   date: string
   /** HH:mm, or '' for a task with no reminder time. */
   time: string
+  /** How long the task takes, in minutes; with a time it gives the task an end. */
+  duration?: number
   categoryId?: string
   /** Optional icon, same format as a habit icon. */
   icon?: string

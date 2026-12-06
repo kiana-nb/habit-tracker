@@ -17,8 +17,11 @@ import { TaskRow } from '../../ui/TaskRow'
 import { ItemTile, progressLabel, unitLabel } from '../../ui/libui'
 import { ratio, tally, type CheckIns } from '../../ui/Heatmap'
 import { ProgressCard } from '../../ui/ProgressCard'
+import { TimeGrid, type GridEvent } from '../../ui/TimeGrid'
 import { MoodIcon } from '../../ui/mood'
 import { AddChooser, CalendarJumpSheet, HabitLogSheet, ReminderSheet } from '../../sheets'
+
+type View_ = 'month' | 'week' | '3day' | 'day'
 
 /** Months reachable by swiping on each side of the one first shown. */
 const SPAN = 600
@@ -58,6 +61,7 @@ export default function CalendarScreen() {
   const cal = settings.calendar
   const tday = today()
   const tKey = toKey(tday)
+  const [view, setView] = useState<View_>('month')
   const [anchor, setAnchor] = useState(() => fromKey(selected))
   const pager = useMemo(() => monthPager(anchor, cal), [cal]) // eslint-disable-line react-hooks/exhaustive-deps
   const days = useMemo(() => monthDays(anchor, cal), [anchor, cal])
@@ -95,12 +99,15 @@ export default function CalendarScreen() {
   // From the jump sheet: any month within reach, instantly. The sheet keeps the first copy of this function,
   // so it reads only refs and values that never change for this calendar.
   const jump = (key: string, pick: boolean) => {
+    if (viewRef.current !== 'month') { setUi({ calDate: key }); return }
     const offset = pager.offsetOf(fromKey(key))
     if (offset === null) return
     list.current?.scrollToIndex({ index: offset + SPAN, animated: false })
     setAnchor(pager.first(offset))
     if (pick) setUi({ calDate: key })
   }
+  const viewRef = useRef(view)
+  viewRef.current = view
   const pagerRef = useRef(pager)
   pagerRef.current = pager
   const onViewable = useRef(({ viewableItems }: { viewableItems: { item: unknown }[] }) => {
@@ -139,6 +146,26 @@ export default function CalendarScreen() {
       </Pressable>
     )
   }
+  // Day, three-day and week views share one time grid; they move by their own length.
+  const span = view === 'day' ? 1 : view === '3day' ? 3 : 7
+  const gridStart = view === 'week' ? addDays(sel, -satIndex(sel)) : sel
+  const gridDays = Array.from({ length: span }, (_, i) => addDays(gridStart, i))
+  const shiftGrid = (n: number) => setUi({ calDate: toKey(addDays(sel, n * span)) })
+  const eventsOn = (d: Date): GridEvent[] => {
+    const k = toKey(d)
+    const rems = remindersOn(d).map((r) => ({
+      id: r.id, title: r.title, color: categories.find((x) => x.id === r.categoryId)?.color ?? c.accent, start: r.time, duration: r.duration ?? 0,
+      done: isDoneOn(r, d), onPress: () => open(ReminderSheet, { reminder: r }),
+    }))
+    const hs = sorted.filter((h) => isDue(h, d)).map((h) => ({
+      id: h.id, title: h.name, color: h.color, start: h.time ?? '', duration: h.duration ?? 0,
+      done: (checkIns[h.id]?.[k] ?? 0) >= h.schedule.timesPerDay, onPress: () => router.push(`/habit/${h.id}`),
+    }))
+    const due = dueOn(k).map((x) => ({ id: x.id, title: x.title, color: '#c9a85c', start: '', duration: 0, done: false, onPress: () => router.push(`/item/${x.id}`) }))
+    return [...rems, ...hs, ...due]
+  }
+  const gridTitle = view === 'day' ? longDate(sel, cal) : monthLabel(gridDays[0], cal)
+
   const monthPage = ({ item }: { item: number }) => {
     const monthOf = monthDays(pager.first(item), cal)
     const cells = [...Array.from({ length: satIndex(monthOf[0]) }, () => null), ...monthOf]
@@ -155,17 +182,28 @@ export default function CalendarScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: 40 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Tap accessibilityLabel={t('calJump')} onPress={() => { haptic('select'); open(CalendarJumpSheet, { date: selected, cal, onGo: jump }) }} style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Txt w={700} size={26} numberOfLines={1} style={{ flexShrink: 1 }}>{monthLabel(days[0], cal)}</Txt>
+          <Txt w={700} size={26} numberOfLines={1} style={{ flexShrink: 1 }}>{view === 'month' ? monthLabel(days[0], cal) : gridTitle}</Txt>
           <ChevronDown size={20} color={c.muted} />
         </Tap>
         <Row gap={4}>
-          <Tap style={{ padding: 8 }} onPress={() => goTo(shown - 1)}><Prev size={20} color={c.ink2} /></Tap>
-          <Chip label={t('today')} onPress={() => { goTo(pager.offsetOf(tday) ?? 0); select(tKey) }} />
-          <Tap style={{ padding: 8 }} onPress={() => goTo(shown + 1)}><Next size={20} color={c.ink2} /></Tap>
+          <Tap style={{ padding: 8 }} onPress={() => (view === 'month' ? goTo(shown - 1) : shiftGrid(-1))}><Prev size={20} color={c.ink2} /></Tap>
+          <Chip label={t('today')} onPress={() => { if (view === 'month') goTo(pager.offsetOf(tday) ?? 0); select(tKey) }} />
+          <Tap style={{ padding: 8 }} onPress={() => (view === 'month' ? goTo(shown + 1) : shiftGrid(1))}><Next size={20} color={c.ink2} /></Tap>
         </Row>
       </Row>
 
-      <Card style={{ marginTop: 12, padding: 6 }}>
+      <View style={{ marginTop: 12 }}>
+        <Seg value={view} onChange={(v) => { haptic('select'); if (v === 'month') setAnchor(sel); setView(v) }} options={[{ v: 'month', label: t('calMonth') }, { v: 'week', label: t('calWeek') }, { v: '3day', label: t('cal3Day') }, { v: 'day', label: t('calDay') }]} />
+      </View>
+
+      {view !== 'month' && (
+        <Card style={{ marginTop: 12, padding: 6 }}>
+          <TimeGrid days={gridDays} cal={cal} selected={selected} today={tKey} events={eventsOn} onPickDay={(k) => { haptic('select'); select(k) }}
+            onAddAt={(k, time) => { haptic('select'); open(AddChooser, { date: k, time }) }} />
+        </Card>
+      )}
+
+      {view === 'month' && <Card style={{ marginTop: 12, padding: 6 }}>
         <View onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}>
           <View style={{ flexDirection: 'row' }}>
             {weekHeaders().map((w) => <Txt key={w} size={11.5} color={c.muted} style={{ width: '14.28%', textAlign: 'center', paddingVertical: 5 }}>{w}</Txt>)}
@@ -181,7 +219,7 @@ export default function CalendarScreen() {
             )}
           </View>
         </View>
-      </Card>
+      </Card>}
 
       <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>
         <Txt w={700} size={16} style={{ flex: 1 }}>{longDate(sel, cal)}</Txt>
