@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Keyboard, View } from 'react-native'
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Plus } from 'lucide-react-native'
+import { NavPlusIcon } from '../../ui/navIcons'
 import { t } from '../../lib/i18n'
 import { TAB_META as META, navTabs, routeOf, type Route } from '../../ui/nav'
 import { toKey, today } from '../../lib/date'
@@ -48,9 +48,7 @@ function TabBar({ state, navigateToTab }: any) {
           return (
             // Same weight as the other tabs: adding is occasional, checking things off is the daily job.
             <Tap key="add" accessibilityLabel={t('add')} onPress={onAdd} style={{ flex: 1, height: BAR, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: 30, height: 30, borderRadius: 9, borderWidth: 1.8, borderColor: c.ink2, alignItems: 'center', justifyContent: 'center' }}>
-                <Plus size={18} color={c.ink2} strokeWidth={2.2} />
-              </View>
+              <NavPlusIcon size={27} color={c.ink2} />
             </Tap>
           )
         const { I, k } = META[id]
@@ -63,7 +61,7 @@ function TabBar({ state, navigateToTab }: any) {
             <View style={{ alignItems: 'center', gap: 2, marginTop: on ? -2 : 0 }}>
               {id === 'more'
                 ? <View style={{ padding: 1.5, borderRadius: 18, borderWidth: on ? 1.8 : 0, borderColor: c.accentInk }}><Avatar value={avatar} size={26} icon={30} /></View>
-                : <I size={25} color={col} strokeWidth={on ? 2.1 : 1.7} fill={on ? c.accentSoft : 'none'} />}
+                : <I size={25} color={col} filled={on} />}
               {on && <Txt size={10} w={700} color={col} numberOfLines={1} style={{ textAlign: 'center' }}>{t(k)}</Txt>}
             </View>
           </Tap>

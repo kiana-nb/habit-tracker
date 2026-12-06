@@ -1,11 +1,13 @@
-import { CalendarDays, CircleUserRound, ListTodo, Sun, type LucideIcon } from 'lucide-react-native'
+import { CircleUserRound } from 'lucide-react-native'
+import type { ComponentType } from 'react'
+import { NavCalendarIcon, NavTasksIcon, NavTodayIcon, type NavIconProps } from './navIcons'
 import type { NavTab } from '../lib/types'
 import type { TKey } from '../lib/i18n'
 
 export type Route = 'index' | 'calendar' | 'tasks' | 'more'
-export const TAB_META: Record<Route, { I: LucideIcon; k: TKey }> = {
-  index: { I: Sun, k: 'today' }, calendar: { I: CalendarDays, k: 'calTab' },
-  tasks: { I: ListTodo, k: 'remTab' }, more: { I: CircleUserRound, k: 'meTab' },
+export const TAB_META: Record<Route, { I: ComponentType<NavIconProps>; k: TKey }> = {
+  index: { I: NavTodayIcon, k: 'today' }, calendar: { I: NavCalendarIcon, k: 'calTab' },
+  tasks: { I: NavTasksIcon, k: 'remTab' }, more: { I: CircleUserRound as ComponentType<NavIconProps>, k: 'meTab' },
 }
 export const NAV_TABS: NavTab[] = ['calendar', 'reminders']
 export const routeOf = (x: NavTab): Route => (x === 'calendar' ? 'calendar' : 'tasks')
