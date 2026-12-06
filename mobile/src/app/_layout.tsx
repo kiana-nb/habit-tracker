@@ -1,4 +1,4 @@
-import { KeyboardAvoidingView, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -10,11 +10,29 @@ import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'reac
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { applyDirection } from '../lib/direction'
 import type { AppData } from '../lib/types'
-import { setLang } from '../lib/i18n'
+import { setLang, t } from '../lib/i18n'
 import { loadData, StoreProvider, useStore } from '../lib/store'
 import { useReminderSchedule } from '../lib/notifications'
 import { ThemeProvider, useTheme } from '../ui/theme'
 import { SheetHost } from '../ui/Sheet'
+import { AuthProvider, useAuth } from '../lib/auth'
+import { SyncProvider } from '../lib/sync'
+import { AccountPanel } from '../ui/AccountPanel'
+import { Txt } from '../ui/kit'
+
+/** On the web the app opens on the account page until someone signs in or chooses to go on without one. */
+function AuthGate({ onGuest }: { onGuest: () => void }) {
+  const { c } = useTheme()
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+      <View style={{ width: '100%', maxWidth: 400, gap: 14 }}>
+        <Txt w={700} size={28}>{t('appTitle')}</Txt>
+        <Txt color={c.muted}>{t('account')}</Txt>
+        <AccountPanel onGuest={onGuest} />
+      </View>
+    </ScrollView>
+  )
+}
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -27,7 +45,12 @@ function Themed({ children }: { children: ReactNode }) {
 function Chrome() {
   const { c, dark } = useTheme()
   const insets = useSafeAreaInsets()
+  const auth = useAuth()
+  const [guest, setGuest] = useState(false)
   useEffect(() => { void SystemUI.setBackgroundColorAsync(c.bg) }, [c.bg])
+  const onWeb = Platform.OS === 'web'
+  if (onWeb && auth.configured && auth.loading) return null
+  if (onWeb && auth.configured && !auth.session && !guest) return <AuthGate onGuest={() => setGuest(true)} />
   return (
     // The app stops above the system navigation bar, which just shows the page colour behind it.
     // Screens then see no bottom inset, so nothing pads for it twice.
@@ -38,7 +61,10 @@ function Chrome() {
         <SheetHost>
           {/* Shrinks the screens above the keyboard; the scroll view then keeps the focused field in sight. */}
           <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
+            {/* Wide screens get a centred column rather than a stretched phone layout. */}
+            <View style={{ flex: 1, width: '100%', maxWidth: onWeb ? 760 : undefined, alignSelf: 'center' }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'ios_from_right' }} />
+            </View>
           </KeyboardAvoidingView>
         </SheetHost>
       </BottomSheetModalProvider>
@@ -64,7 +90,7 @@ export default function Root() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <StoreProvider initial={data}>
-          <Themed><Chrome /></Themed>
+          <Themed><AuthProvider><SyncProvider><Chrome /></SyncProvider></AuthProvider></Themed>
         </StoreProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

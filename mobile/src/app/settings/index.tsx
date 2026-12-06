@@ -8,7 +8,7 @@ import { SECTION_ICON, SECTION_TITLE, type SettingsSection } from '../../ui/sett
 import { router } from 'expo-router'
 
 const APP_VERSION = '2.0.0'
-const SETTINGS: SettingsSection[][] = [['appearance', 'language', 'notifications'], ['today', 'navbar', 'categories', 'types'], ['backup']]
+const SETTINGS: SettingsSection[][] = [['account'], ['appearance', 'language', 'notifications'], ['today', 'navbar', 'categories', 'types'], ['backup']]
 
 export default function SettingsIndex() {
   const { c } = useTheme()

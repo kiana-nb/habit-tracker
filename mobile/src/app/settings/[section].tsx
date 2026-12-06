@@ -16,6 +16,7 @@ import { useConfirm } from '../../ui/Confirm'
 import { ACCENTS, useTheme } from '../../ui/theme'
 import { Group, OptionRow, PickRow } from '../../ui/rows'
 import { Page } from '../../ui/Page'
+import { AccountPanel } from '../../ui/AccountPanel'
 import { HOME_SECTIONS, NAV_TABS, TAB_META, homeOrder, navTabs, routeOf } from '../../ui/nav'
 import { SECTION_TITLE, type SettingsSection } from '../../ui/settingsSections'
 import { CategoriesPanel, TypesList } from '../../sheets'
@@ -30,6 +31,7 @@ export default function Settings() {
   const { section } = useLocalSearchParams<{ section: SettingsSection }>()
   const { data } = useStore()
   const body: Record<SettingsSection, React.ReactNode> = {
+    account: <Panel><AccountPanel /></Panel>,
     appearance: <Appearance />,
     language: <Language />,
     navbar: <NavOrderPanel />,
