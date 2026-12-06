@@ -9,7 +9,7 @@ import { t } from '../lib/i18n'
 import { sortHabits, useStore } from '../lib/store'
 import { typeIds } from '../lib/library'
 import { Badge, HabitIcon, Tap, Txt, haptic } from '../ui/kit'
-import { ItemTile, kindLabel, progressLabel, spriteOf } from '../ui/libui'
+import { ItemTile, kindLabel, progressLabel, spriteOf, colorOf } from '../ui/libui'
 import { Page } from '../ui/Page'
 import { useTheme } from '../ui/theme'
 
@@ -22,7 +22,7 @@ export default function Reorder() {
   const { c } = useTheme()
   const { data } = store
   const fresh: Entry[] = of === 'types'
-    ? typeIds().map((k) => ({ id: k, name: kindLabel(k), icon: <HabitIcon icon={spriteOf(k)} size={24} /> }))
+    ? typeIds().map((k) => ({ id: k, name: kindLabel(k), icon: <HabitIcon icon={spriteOf(k)} size={24} color={colorOf(k)} /> }))
     : of === 'categories'
     ? data.categories.map((x) => ({ id: x.id, name: x.name, icon: <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: x.color }} /></View> }))
     : of === 'habits'

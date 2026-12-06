@@ -18,7 +18,7 @@ const KIND_SPRITE: Record<string, string> = {
   book: 's:book', course: 's:study', series: 's:ticket', movie: 's:ticket', video: 's:camera', trip: 's:suitcase', link: 's:document', custom: 's:plant',
 }
 export const spriteOf = (k: ItemKind) => savedType(k)?.icon ?? KIND_SPRITE[k] ?? 's:plant'
-export const colorOf = (k: ItemKind) => KIND_COLOR[k] ?? '#8fae84'
+export const colorOf = (k: ItemKind) => savedType(k)?.color ?? KIND_COLOR[k] ?? currentAccent
 export const kindLabel = (k: ItemKind) => savedType(k)?.name || t(KINDS.includes(k) ? (('k' + k[0].toUpperCase() + k.slice(1)) as TKey) : 'kCustom')
 export { unitLabel }
 export const statusLabel = (s: ItemStatus) => t(s === 'someday' ? 'sSomeday' : s === 'doing' ? 'sDoing' : 'sDone')
@@ -36,7 +36,7 @@ export function amountText(item: LibItem, p: Progress) {
 export function look(item: Pick<LibItem, 'kind' | 'icon' | 'photo' | 'color' | 'categoryId'>, cats: Category[] = []) {
   const cat = cats.find((c) => c.id === item.categoryId)
   // `photo` is how earlier builds stored an item's picture.
-  return { icon: item.photo ? 'p:' + item.photo : item.icon ?? spriteOf(item.kind), color: item.color ?? cat?.color ?? (KIND_COLOR[item.kind] ?? currentAccent) }
+  return { icon: item.photo ? 'p:' + item.photo : item.icon ?? spriteOf(item.kind), color: item.color ?? cat?.color ?? colorOf(item.kind) }
 }
 
 export function ItemTile({ item, cats, size = 44 }: { item: Pick<LibItem, 'kind' | 'icon' | 'photo' | 'color' | 'categoryId'>; cats: Category[]; size?: number }) {

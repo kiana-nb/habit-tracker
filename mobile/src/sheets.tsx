@@ -22,7 +22,7 @@ import { DEFAULT_AVATAR, Avatar } from './ui/Avatar'
 import { pickPhoto } from './lib/photo'
 import { DatePicker, TimeChip } from './ui/DatePicker'
 import { useTheme } from './ui/theme'
-import { Bar, ItemTile, amountText, kindLabel, look, progressLabel, spriteOf, trackOf, unitLabel } from './ui/libui'
+import { Bar, ItemTile, amountText, kindLabel, look, progressLabel, spriteOf, colorOf, trackOf, unitLabel } from './ui/libui'
 
 // Muted, earthy colours that sit well next to the sage accent and the pixel sprites.
 export const COLORS = ['#8fae84', '#6fa3a0', '#7f9cc2', '#a092c4', '#d4919c', '#d39b76', '#c9a85c', '#9a958c']
@@ -577,7 +577,7 @@ export function ItemSheet({ item, forHabit, preset }: { item?: LibItem; forHabit
       <Group>
         <PickRow label={t('rowType')} value={kindLabel(kind)}>
           <Group>
-            {typeIds().map((k) => <OptionRow key={k} label={kindLabel(k)} on={kind === k} onPress={() => { setKindTouched(true); applyKind(k) }} icon={<HabitIcon icon={spriteOf(k)} size={18} />} />)}
+            {typeIds().map((k) => <OptionRow key={k} label={kindLabel(k)} on={kind === k} onPress={() => { setKindTouched(true); applyKind(k) }} icon={<HabitIcon icon={spriteOf(k)} size={18} color={colorOf(k)} />} />)}
             <PickRow label={t('newType')} icon={<Plus size={18} color={c.accentInk} />}>
               <TypeForm onSaved={(k) => { setKindTouched(true); applyKind(k) }} />
             </PickRow>
@@ -814,7 +814,9 @@ export function TypeForm({ id, onSaved }: { id?: ItemKind; onSaved?: (id: ItemKi
   const close = useCloseSheet()
   const types = store.data.settings.types ?? []
   const [name, setName] = useState(id ? kindLabel(id) : '')
-  const [icon, setIcon] = useState(id ? spriteOf(id) : spriteId('puzzle'))
+  // A new type starts as just a colour, like a category.
+  const [icon, setIcon] = useState(id ? spriteOf(id) : '')
+  const [color, setColor] = useState(id ? colorOf(id) : COLORS[types.length % COLORS.length])
   const [unit, setUnit] = useState<ItemUnit>(id ? unitOf(id) ?? '' : '')
   const builtIn = !!id && KINDS.includes(id)
   const [ask, confirmSheet] = useConfirm()
@@ -833,6 +835,7 @@ export function TypeForm({ id, onSaved }: { id?: ItemKind; onSaved?: (id: ItemKi
       // An untouched built-in name keeps following the app's language.
       name: builtIn && !old?.name && name.trim() === kindLabel(key) ? undefined : name.trim(),
       icon,
+      color,
       unit: builtIn && old?.unit === undefined && unit === (unitOf(key) ?? '') ? undefined : unit.trim(),
     }
     store.setSettings({ types: old ? types.map((x) => (x.id === key ? next : x)) : [...types, next] })
@@ -844,8 +847,17 @@ export function TypeForm({ id, onSaved }: { id?: ItemKind; onSaved?: (id: ItemKi
     <View>
       <NameField autoFocus={!id} value={name} onChangeText={setName} placeholder={t('typeName')} />
       <Group>
-        <PickRow label={t('icon')} end={<HabitIcon icon={icon} size={22} />}>
-          <IconPicker value={icon} onChange={(i) => i && setIcon(i)} />
+        <PickRow label={t('color')} end={<View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: color }} />}>
+          <Row gap={9} style={{ flexWrap: 'wrap', paddingVertical: 8 }}>
+            {COLORS.map((x) => (
+              <Pressable key={x} onPress={() => setColor(x)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: x, alignItems: 'center', justifyContent: 'center' }}>
+                {color === x && <Check size={14} color="#fff" strokeWidth={3} />}
+              </Pressable>
+            ))}
+          </Row>
+        </PickRow>
+        <PickRow label={t('icon')} end={<HabitIcon icon={icon} size={22} color={color} />}>
+          <IconPicker value={icon || undefined} onChange={(i) => setIcon(i ?? '')} color={color} allowNone />
         </PickRow>
         <PickRow label={t('libUnit')} value={unitLabel(unit) || t('noUnit')}>
           <Group>
@@ -871,7 +883,7 @@ export function TypesList({ onReorder }: { onReorder: () => void }) {
     <>
       <Group>
         {typeIds().map((k) => (
-          <PickRow key={k} icon={<HabitIcon icon={spriteOf(k)} size={20} />} label={kindLabel(k)} value={unitLabel(unitOf(k)) || t('noUnit')}>
+          <PickRow key={k} icon={<HabitIcon icon={spriteOf(k)} size={20} color={colorOf(k)} />} label={kindLabel(k)} value={unitLabel(unitOf(k)) || t('noUnit')}>
             <TypeForm id={k} />
           </PickRow>
         ))}

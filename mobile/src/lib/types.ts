@@ -160,7 +160,9 @@ export type ItemKind = 'book' | 'course' | 'series' | 'movie' | 'video' | 'trip'
 export interface ItemType {
   id: string
   name?: string
+  /** A pixel, line or emoji icon; '' means none, so the type is just its colour. */
   icon?: string
+  color?: string
   unit?: ItemUnit
 }
 export type ItemStatus = 'someday' | 'doing' | 'done'

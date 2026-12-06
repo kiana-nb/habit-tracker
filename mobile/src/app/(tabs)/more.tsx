@@ -17,7 +17,7 @@ import { useOpenSheet } from '../../ui/Sheet'
 import { JournalList } from '../../ui/JournalList'
 import { plain } from '../../lib/richtext'
 import { ProgressCard } from '../../ui/ProgressCard'
-import { Bar, ItemTile, TypeTag, progressLabel, amountText, kindLabel, look, pctText, spriteOf } from '../../ui/libui'
+import { Bar, ItemTile, TypeTag, progressLabel, amountText, kindLabel, look, pctText, spriteOf, colorOf } from '../../ui/libui'
 import { CoverImage } from '../../ui/Cover'
 import { Avatar, isPhoto } from '../../ui/Avatar'
 import { useConfirm, useMenu } from '../../ui/Confirm'
@@ -169,7 +169,7 @@ export default function Me() {
       {/* The same shortcut bar as Today's categories: all, each type, then managing them. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16 }} contentContainerStyle={{ gap: 7, paddingHorizontal: 16 }}>
         <Chip label={t('all')} on={!kind} onPress={() => setFilter(null)} />
-        {typeIds().map((k) => <Chip key={k} label={kindLabel(k)} on={kind === k} icon={<HabitIcon icon={spriteOf(k)} size={13} />} onPress={() => { haptic('select'); setFilter(kind === k ? null : k) }} />)}
+        {typeIds().map((k) => <Chip key={k} label={kindLabel(k)} on={kind === k} icon={<HabitIcon icon={spriteOf(k)} size={13} color={colorOf(k)} />} onPress={() => { haptic('select'); setFilter(kind === k ? null : k) }} />)}
         <Chip icon={<Settings2 size={15} color={c.muted} />} onPress={() => open(TypesSheet, {})} />
       </ScrollView>
 
